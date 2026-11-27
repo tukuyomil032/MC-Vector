@@ -24,8 +24,7 @@ public struct MorphingBar: View {
                         }
                         .padding(.horizontal, 4)
                         .padding(.vertical, 2)
-                        .glassSurface(Capsule(), interactive: true)
-                        .glassIdentity(group.id, in: namespace)
+                        .glassPressSurface(Capsule(), ids: [], identity: group.id, in: namespace)
                         .transition(
                             appearance.usesLiquidGlass
                                 ? .identity : .scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
