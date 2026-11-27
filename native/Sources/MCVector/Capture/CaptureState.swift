@@ -42,6 +42,8 @@
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case "VERIFY-customize-toolbar":
+                await verifyToolbarCustomization(app: app)
             case "SHELL-ROOT":
                 app.navigate(to: .dashboard)
             case "CONTENT-noserver-empty", "CONTENT-noserver-select":
@@ -49,10 +51,7 @@
             case let id where id.hasPrefix("SERVERSETTINGS-") || id.hasPrefix("SETTINGS-"):
                 await showSettings(id, app: app)
             case "SEARCH-open":
-                app.isSearchFocused = true
-            case "SEARCH-filtered":
-                app.isSearchFocused = true
-                app.searchText = "con"
+                app.isPaletteOpen = true
             case "TOAST-success":
                 feedback.toast(.success, L10n.t("server.toast.cloned"))
             case "TOAST-error":

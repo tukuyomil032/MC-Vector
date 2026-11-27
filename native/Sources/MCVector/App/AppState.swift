@@ -117,11 +117,10 @@ final class AppState {
 
     // MARK: Chrome
 
-    /// Toolbar search text. It replaces React's ⌘K command palette: the search
-    /// suggestions list the views and servers (CMDK-* features).
-    var searchText = ""
-    /// Set by ⌘K to move keyboard focus into the toolbar search field.
-    var isSearchFocused = false
+    /// React's ⌘K command palette (CMDK-* features): views, server actions, servers.
+    /// It is not a toolbar search field: AppKit's toolbar customization sheet
+    /// crashes while it measures an NSSearchToolbarItem.
+    var isPaletteOpen = false
 
     /// Bumped when automatic backups changed a server's catalog; the Backups view reloads.
     private(set) var backupsRevision: [String: Int] = [:]

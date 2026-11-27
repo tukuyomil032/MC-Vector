@@ -122,8 +122,7 @@ struct ShellCommands: Commands {
                 .keyboardShortcut(",", modifiers: .command)
         }
         CommandGroup(after: .sidebar) {
-            // React's ⌘K palette is the toolbar search field here.
-            Button(L10n.t("commandPalette.label")) { app.isSearchFocused = true }
+            Button(L10n.t("commandPalette.label")) { app.isPaletteOpen.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
             Button(L10n.t("native.menu.nextView")) { app.cycleServerView(forward: true) }
                 .keyboardShortcut(.tab, modifiers: .control)

@@ -9,6 +9,28 @@
             signal(passed ? "[e2e] ok \(name)" : "[e2e] fail \(name): \(detail)")
         }
 
+        /// "Customize Toolbar…" on every view. AppKit used to crash while the
+        /// sheet measured the toolbar search field.
+        static func verifyToolbarCustomization(app: AppState) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }),
+                let toolbar = main.toolbar
+            else {
+                check("toolbar", false, "no main window toolbar")
+                return
+            }
+            for route in AppRoute.serverViews {
+                app.navigate(to: route)
+                try? await Task.sleep(for: .milliseconds(400))
+                toolbar.runCustomizationPalette(nil)
+                try? await Task.sleep(for: .milliseconds(800))
+                let sheet = main.attachedSheet
+                check("customize sheet on \(route.rawValue)", sheet != nil)
+                if let sheet { main.endSheet(sheet) }
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            check("customization completed", NSApp.isRunning)
+        }
+
         static func verifyNavigation(app: AppState) async {
             let main = NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
             for route in AppRoute.allCases {
