@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import GlassKit
 import MCVectorCore
 import SwiftUI
 
@@ -56,12 +57,32 @@ struct MCVectorApp: App {
     @State private var app = AppState()
     @State private var feedback: FeedbackCenter
     @State private var runtime: ServerRuntime
+    /// How held glass moves, app-wide. The UI Playground's Motion switch sets
+    /// it while spring and shader are being compared.
+    @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
+    static let pressStyleKey = "glass.pressStyle"
 
     init() {
+        #if DEBUG
+            Self.traceGlassMotion()
+        #endif
         let feedback = FeedbackCenter()
         _feedback = State(initialValue: feedback)
         _runtime = State(initialValue: ServerRuntime(feedback: feedback))
     }
+
+    #if DEBUG
+        /// MCVECTOR_GLASS_LOG=<file> writes GlassKit's motion trace there
+        /// (debug captures that chase a glass animation bug).
+        private static func traceGlassMotion() {
+            guard let path = ProcessInfo.processInfo.environment["MCVECTOR_GLASS_LOG"], !path.isEmpty else { return }
+            FileManager.default.createFile(atPath: path, contents: nil)
+            guard let handle = FileHandle(forWritingAtPath: path) else { return }
+            GlassDebug.sink = { line in
+                handle.write(Data((line + "\n").utf8))
+            }
+        }
+    #endif
 
     var body: some Scene {
         // One window, like the Tauri app (ui-parity-a D1). Minimum 720x520, default 1200x800.
@@ -73,6 +94,7 @@ struct MCVectorApp: App {
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
+                .environment(\.glassPressStyle, pressStyle)
                 .onAppear { appDelegate.attach(app: app, feedback: feedback, runtime: runtime) }
         }
         .defaultSize(width: 1200, height: 800)
@@ -92,6 +114,7 @@ struct MCVectorApp: App {
                 .environment(app)
                 .environment(runtime)
                 .environment(\.locale, Locale(identifier: L10n.language))
+                .environment(\.glassPressStyle, pressStyle)
         }
         .defaultSize(width: 900, height: 680)
         .windowToolbarStyle(.unified)
@@ -103,8 +126,18 @@ struct MCVectorApp: App {
             Window("UI Playground", id: PlaygroundWindow.windowID) {
                 PlaygroundWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
             }
             .defaultSize(width: 1180, height: 760)
+            .restorationBehavior(.disabled)
+
+            // The Files toolbar candidates need a real window toolbar.
+            Window("Files Sample", id: FilesSampleWindow.windowID) {
+                FilesSampleWindow()
+                    .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
+            }
+            .defaultSize(width: 1100, height: 720)
             .restorationBehavior(.disabled)
         #endif
     }

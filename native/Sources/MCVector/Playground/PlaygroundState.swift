@@ -18,12 +18,16 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case morphingBar, segmented, search, choice, buttons, textField, numbers, pluginsHeader, icons, iconsList
+        case glassMotion, filesWindow, palette, pluginsHeader
+        case morphingBar, segmented, search, choice, buttons, textField, numbers, icons, iconsList
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .glassMotion: playgroundText("ガラスの動き", "Glass Motion")
+            case .filesWindow: playgroundText("ファイル画面のツールバー", "Files Toolbar")
+            case .palette: playgroundText("⌘K パレット", "⌘K Palette")
             case .morphingBar: playgroundText("形が変わるバー", "Morphing Bar")
             case .segmented: playgroundText("滑る切り替え", "Sliding Switch")
             case .search: playgroundText("検索欄", "Search Field")
@@ -39,6 +43,9 @@
 
         var symbol: String {
             switch self {
+            case .glassMotion: "drop"
+            case .filesWindow: "macwindow"
+            case .palette: "command"
             case .morphingBar: "rectangle.3.group"
             case .segmented: "slider.horizontal.below.rectangle"
             case .search: "magnifyingglass"
@@ -57,7 +64,28 @@
     @MainActor
     @Observable
     final class PlaygroundState {
-        var part: PlaygroundPart = .morphingBar
+        var part: PlaygroundPart = .glassMotion
+        /// The app-wide motion (MCVectorApp.pressStyleKey): switching it here
+        /// switches every window, so it can be tried on the real screens.
+        var press: PressVariant = .saved {
+            didSet { UserDefaults.standard.set(press.style.rawValue, forKey: MCVectorApp.pressStyleKey) }
+        }
+        var melt: MeltVariant = .apple
+        var isSearchScreen = false
+        var isEditorScreen = false
+        var splitsTrash = false
+        /// Presses played by the Glass Motion sample's autoplay.
+        var iosPress: GlassScriptedPress?
+        var filesPress: GlassScriptedPress?
+        /// Bumped to (re)start the autoplay.
+        var autoplayRun = 0
+        /// Seconds before the autoplay starts (longer for captures, so the recording catches it).
+        var autoplayDelay = 0.3
+        /// Captures play it several times, so one whole run lands in the recording.
+        var autoplayRepeats = 1
+        var palette: PaletteVariant = .tauri
+        var isPaletteOpen = false
+        var pluginsHeader: PluginsHeaderVariant = .sourcesBelow
         var isDark = true
         var reducesMotion = false
         var forcesFallback = false

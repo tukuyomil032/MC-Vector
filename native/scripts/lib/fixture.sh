@@ -159,8 +159,9 @@ launch_fixture() {
   # VERIFY-real-* states run the real Java from PATH instead of the stand-in.
   java_override="$STAND_IN_JAVA"
   case "$id" in VERIFY-real-*) java_override="" ;; esac
+  # MCVECTOR_GLASS_LOG=<file> passes on, so the app traces GlassKit's motion there.
   if ! open -n -F "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
-    --env "MCVECTOR_DEBUG_JAVA=$java_override" \
+    --env "MCVECTOR_DEBUG_JAVA=$java_override" --env "MCVECTOR_GLASS_LOG=${MCVECTOR_GLASS_LOG:-}" \
     --args --capture-state "$id" 2>>"$log_file"; then
     return 1
   fi
