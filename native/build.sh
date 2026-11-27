@@ -256,6 +256,29 @@ build_swift() {
   log_ok "Swift built ($ARCH_LABEL)" "$(timer_elapsed "$t0")"
 }
 
+# GlassKit's Metal shaders (Sources/GlassKit/Shaders, excluded from SwiftPM) are
+# compiled into Contents/Resources/GlassKit.metallib, which GlassShaders.swift
+# loads from Bundle.main. Without the Metal toolchain the file is left out and
+# GlassKit skips the shader effects.
+compile_glass_shaders() {
+  local dest="$1" work="$BUILD_DIR/shaders" source air
+  local -a airs=()
+  if ! xcrun -f metal >/dev/null 2>&1; then
+    log_warn "Metal toolchain not found: GlassKit shader effects are left out (xcodebuild -downloadComponent MetalToolchain)"
+    return 0
+  fi
+  ensure_inside_build "$work"
+  rm -rf "$work" && mkdir -p "$work" || return 1
+  for source in "$NATIVE_DIR/Sources/GlassKit/Shaders/"*.metal; do
+    [ -f "$source" ] || continue
+    air="$work/$(basename "${source%.metal}").air"
+    run_logged "metal-$(basename "$source")" xcrun metal -c -mmacosx-version-min=15.0 "$source" -o "$air" || return 1
+    airs+=("$air")
+  done
+  [ "${#airs[@]}" -gt 0 ] || return 0
+  run_logged "metallib" xcrun metallib "${airs[@]}" -o "$dest/GlassKit.metallib" || return 1
+}
+
 # Tree-sitter highlight queries ship in Contents/Resources/TreeSitterQueries/<Lang>/.
 # SwiftPM's Bundle.module only looks next to the .app or in the build folder,
 # and bundles beside Contents/ would break code signing, so the app reads the
@@ -370,6 +393,7 @@ assemble_app() {
   # Material Icon Theme SVGs (MIT, see ThirdPartyNotices.txt) for the Files view.
   mkdir -p "$staged_app/Contents/Resources/MaterialIcons" || return 1
   cp "$NATIVE_DIR/Resources/MaterialIcons/"*.svg "$staged_app/Contents/Resources/MaterialIcons/" || return 1
+  compile_glass_shaders "$staged_app/Contents/Resources" || return 1
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi

@@ -35,7 +35,7 @@ public struct GlassSearchField: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .glassSurface(Capsule(), interactive: true)
+            .glassPressSurface(Capsule(), stretches: false)
             .overlay(Capsule().stroke(Color.accentColor.opacity(focused ? 0.8 : 0), lineWidth: 1.5))
             .animation(motion.quick, value: focused)
         }

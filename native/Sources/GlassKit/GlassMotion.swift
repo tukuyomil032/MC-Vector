@@ -20,9 +20,43 @@ struct GlassMotion {
         reduces ? nil : .spring(response: 0.34 * appearance.slowdown, dampingFraction: 0.82)
     }
 
+    /// Glass swelling under a press and following the pointer: quick and firm.
+    var press: Animation? {
+        reduces ? nil : .spring(response: 0.2 * appearance.slowdown, dampingFraction: 0.72)
+    }
+
+    /// Letting go: loose enough to dip below rest size once before settling,
+    /// like iOS glass does.
+    var release: Animation? {
+        reduces ? nil : .spring(response: 0.38 * appearance.slowdown, dampingFraction: 0.48)
+    }
+
+    /// Groups melting together, tearing apart and trading places; a little
+    /// overshoot so they settle a few points past and come back.
+    var liquid: Animation? {
+        reduces ? nil : .spring(response: 0.36 * appearance.slowdown, dampingFraction: 0.68)
+    }
+
     /// Small state changes such as a focus ring or a chevron turning.
     var quick: Animation? {
         reduces ? nil : .easeOut(duration: 0.15 * appearance.slowdown)
+    }
+}
+
+/// Blurs a piece of glass while it changes shape (see AnyTransition.glassBlur).
+private struct GlassBlur: ViewModifier {
+    let radius: CGFloat
+
+    func body(content: Content) -> some View {
+        content.blur(radius: radius)
+    }
+}
+
+extension AnyTransition {
+    /// Glass coming in or going out blurs through the change, as iOS glass
+    /// does while it flows into a new shape. Combine it with a move or scale.
+    public static var glassBlur: AnyTransition {
+        .modifier(active: GlassBlur(radius: GlassTuning.morphBlur), identity: GlassBlur(radius: 0))
     }
 }
 
