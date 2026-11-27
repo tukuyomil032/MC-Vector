@@ -10,14 +10,27 @@
         static let windowID = "playground"
         /// Capture tooling: the part, look and selection to open with.
         static var capturePreset: CapturePreset?
+        /// The sliding switches' frames in their window (the segmented sample
+        /// writes them), for clicking them with real mouse events in captures.
+        static var segmentedFrames: [String: CGRect] = [:]
 
         struct CapturePreset {
             let part: PlaygroundPart
             let fallback: Bool
-            let selection: PlaygroundState.Selection
+            var selection: PlaygroundState.Selection
             let isDark: Bool
             var iconStyle: FileIconStyle = .color
             var iconSize = 32.0
+            /// Opens the ⌘K palette in this look.
+            var palette: PaletteVariant?
+            var pluginsHeader: PluginsHeaderVariant?
+            var press: PressVariant?
+            var melt: MeltVariant?
+            /// Starts the Glass Motion autoplay (for recordings).
+            var autoplay = false
+            /// Holds this Files button (and the iOS sample's cast button)
+            /// dragged 200 pt right, for measuring the stretch.
+            var hold: String?
         }
         @State private var state = PlaygroundState()
 
@@ -37,6 +50,12 @@
                         Spacer(minLength: 0)
                     }
                     .padding(28)
+                    PaletteOverlay(state: state)
+                }
+                .animation(Motion.snappy, value: state.isPaletteOpen)
+                .sheet(isPresented: paletteSheet) {
+                    CommandPaletteList(items: PaletteSample.items) { state.isPaletteOpen = false }
+                        .frame(width: 520, height: 420)
                 }
             }
             .environment(\.glassAppearance, state.appearance)
@@ -53,7 +72,45 @@
                 state.isDark = preset.isDark
                 state.iconStyle = preset.iconStyle
                 state.iconSize = preset.iconSize
+                if let palette = preset.palette {
+                    state.palette = palette
+                    state.isPaletteOpen = true
+                }
+                if let header = preset.pluginsHeader { state.pluginsHeader = header }
+                if let press = preset.press { state.press = press }
+                if let melt = preset.melt { state.melt = melt }
+                if let hold = preset.hold { holdForCapture(hold) }
+                if preset.autoplay {
+                    state.autoplayDelay = 1
+                    state.autoplayRepeats = 3
+                    state.autoplayRun += 1
+                }
             }
+        }
+
+        /// thumbleft / thumbright hold the sliding switches' thumbs dragged
+        /// 200 pt out of the strip (the right one on its last segment); any
+        /// other id holds that Files button (and the iOS cast button) 200 pt right.
+        private func holdForCapture(_ hold: String) {
+            let right = CGSize(width: 200, height: 0)
+            switch hold {
+            case "thumbleft":
+                state.filesPress = GlassScriptedPress(
+                    id: GlassSegmentedPicker<String>.thumb, drag: CGSize(width: -200, height: 0))
+            case "thumbright":
+                state.tab = "installed"
+                state.filesPress = GlassScriptedPress(id: GlassSegmentedPicker<String>.thumb, drag: right)
+            default:
+                state.filesPress = GlassScriptedPress(id: hold, drag: right)
+                state.iosPress = GlassScriptedPress(id: "cast", drag: right)
+            }
+        }
+
+        /// The Sheet candidate of the ⌘K palette.
+        private var paletteSheet: Binding<Bool> {
+            Binding(
+                get: { state.isPaletteOpen && state.palette == .sheet },
+                set: { if !$0 { state.isPaletteOpen = false } })
         }
 
         private var controls: some View {
