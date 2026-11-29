@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import AppKit
 import SwiftUI
 
 /// How a held piece of glass answers the pointer.
@@ -37,6 +38,8 @@ struct GlassPressSurface<S: Shape>: ViewModifier {
     var limits = GlassStretchLimits.sideways
     /// Ties the glass to an identity in a GlassGroup (melting, morphing).
     var identity: (id: String, namespace: Namespace.ID)?
+    /// Swells gently whatever its size (a toolbar's pieces).
+    var compact = false
 
     @Environment(\.glassPressStyle) private var style
     @Environment(\.glassScriptedPress) private var scripted
@@ -63,7 +66,7 @@ struct GlassPressSurface<S: Shape>: ViewModifier {
     }
 
     private var held: GlassStretchShape {
-        isPressed ? .held(size: size, drag: drag, stretches: stretches, limits: limits) : .rest
+        isPressed ? .held(size: size, drag: drag, stretches: stretches, limits: limits, compact: compact) : .rest
     }
 
     func body(content: Content) -> some View {
@@ -113,6 +116,15 @@ struct GlassPressSurface<S: Shape>: ViewModifier {
                         stretch: GlassStretchShape.stretch(drag, height: size.height))
                 )
                 .simultaneousGesture(pointer, isEnabled: tracksPointer)
+                // A pull-down menu opens on mouse-down and keeps the mouse-up
+                // for itself, so the press gesture never ends; end the press
+                // when the menu closes (seen in a real-click trace: pressed
+                // stayed true after the Group and New menus closed).
+                .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in
+                    guard pointerPressed else { return }
+                    pointerPressed = false
+                    pointerDrag = .zero
+                }
                 .onChange(of: held) { _, new in
                     GlassDebug.log(
                         traceTag("held"),
@@ -246,9 +258,16 @@ extension View {
     }
 
     /// The same, tied to `id` in a GlassGroup so it melts and morphs.
+    /// - Parameters:
+    ///   - tracksPointer: false while a bar is customized (its buttons are
+    ///     dragged, and AppKit keeps a drag's mouse-up, so a press would stay held).
+    ///   - compact: swells gently whatever its size (a toolbar's pieces).
     func glassPressSurface<S: Shape>(
-        _ shape: S, ids: Set<String>, identity id: String, in namespace: Namespace.ID
+        _ shape: S, ids: Set<String>, identity id: String, in namespace: Namespace.ID,
+        tracksPointer: Bool = true, compact: Bool = false
     ) -> some View {
-        modifier(GlassPressSurface(shape: shape, ids: ids, identity: (id, namespace)))
+        modifier(
+            GlassPressSurface(
+                shape: shape, ids: ids, tracksPointer: tracksPointer, identity: (id, namespace), compact: compact))
     }
 }

@@ -54,7 +54,23 @@ public enum GlassTuning {
     /// and a longer pull before a piece tears off).
     public static let meltRadius: CGFloat = 7
     /// Gap between separate groups at rest.
-    public static let groupGap: CGFloat = 10
+    public static let groupGap: CGFloat = 8
+    /// Padding inside a group of several buttons, at each end.
+    public static let groupPadding: CGFloat = 4
+    /// A space's slot while customizing: it sits in the gap between two
+    /// groups without widening it, so the bar does not move.
+    public static let spaceWidth: CGFloat = 8
+
+    // MARK: Toolbar (measured off macOS 26 Finder, 2 px = 1 pt)
+
+    /// The glass height of a toolbar piece, and a lone round button's width.
+    public static let toolbarHeight: CGFloat = 36
+    /// A button inside a group (Finder's four views: 160 pt).
+    public static let toolbarButtonWidth: CGFloat = 38
+    /// A pull-down button with its chevron (Finder's Group and Action menus).
+    public static let toolbarMenuWidth: CGFloat = 47
+    /// From the last piece to the window's edge.
+    public static let toolbarEdgeInset: CGFloat = 8
     /// While contents change, they blur this much at the midpoint.
     public static let morphBlur: CGFloat = 9
 }

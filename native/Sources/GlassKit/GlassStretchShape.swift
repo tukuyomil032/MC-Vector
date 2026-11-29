@@ -24,9 +24,13 @@ public struct GlassStretchShape: Equatable, Sendable {
     ///   - stretches: false for text fields, which only swell (a drag there selects text).
     ///   - limits: the most each edge may move out; keep the sides under the gap to the neighbors.
     public static func held(
-        size: CGSize, drag: CGSize, stretches: Bool = true, limits: GlassStretchLimits = .sideways
+        size: CGSize, drag: CGSize, stretches: Bool = true, limits: GlassStretchLimits = .sideways,
+        compact: Bool = false
     ) -> GlassStretchShape {
-        let isSmall = size.width < GlassTuning.smallWidth
+        // A toolbar's round button swells as gently as its groups do (the big
+        // swell and the growing icon read as a flash there, in a real-click
+        // recording beside a group's press).
+        let isSmall = !compact && size.width < GlassTuning.smallWidth
         let swellX = isSmall ? size.width * (GlassTuning.pressScaleSmall - 1) / 2 : GlassTuning.wideSwell
         let swellY = isSmall ? size.height * (GlassTuning.pressScaleSmall - 1) / 2 : GlassTuning.wideSwell * 0.5
         let along = stretches ? stretch(drag, height: size.height) : .zero
