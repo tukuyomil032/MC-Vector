@@ -103,7 +103,7 @@
         // MARK: Files layout
 
         private static let filesUniverse = [
-            "back", "forward", "up", "close", "icons", "list", "columns", "gallery", "group", "new", "save",
+            "back", "forward", "close", "icons", "list", "columns", "gallery", "group", "new", "save",
             "format", "rename", "duplicate", "move", "compress", "trash", "finder", "search",
         ]
 
@@ -121,7 +121,7 @@
             ]
             let trash = icon("trash", "trash")
             var groups = [
-                [icon("back", "chevron.left"), icon("forward", "chevron.right"), icon("up", "chevron.up")],
+                [icon("back", "chevron.left"), icon("forward", "chevron.right")],
                 [
                     icon("icons", "square.grid.2x2"), icon("list", "list.bullet"),
                     icon("columns", "rectangle.split.3x1"), icon("gallery", "squares.below.rectangle"),

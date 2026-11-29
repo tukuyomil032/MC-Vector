@@ -151,6 +151,31 @@
         }
     }
 
+    /// How the Finder-style Files toolbar is built.
+    enum FinderHostVariant: String, PlaygroundVariant {
+        case standard, own
+
+        var title: String {
+            switch self {
+            case .standard: playgroundText("標準", "Standard")
+            case .own: playgroundText("自前", "Own")
+            }
+        }
+
+        var summary: String {
+            switch self {
+            case .standard:
+                playgroundText(
+                    "macOS 標準のツールバー。Finder と同じ部品と、標準のカスタマイズ（右クリック）",
+                    "macOS's own toolbar: Finder's parts and the standard customization (right-click)")
+            case .own:
+                playgroundText(
+                    "GlassKit のバーを Finder の大きさで。押すと伸びる動き。右クリックで自前の編集",
+                    "GlassKit's bars at Finder's sizes, with the press motion; right-click opens its editor")
+            }
+        }
+    }
+
     /// How the Plugins header lines up.
     enum PluginsHeaderVariant: String, PlaygroundVariant {
         case sourcesBelow, stretch, oneRow, sourceMenu
@@ -246,6 +271,8 @@
         static let shared = PlaygroundFilesState()
 
         var toolbar: ToolbarVariant = .own
+        /// The Finder-style toolbar window's host.
+        var finderHost: FinderHostVariant = .standard
         var search: SearchVariant = .expand
         /// Who melts the Own bar's glass (Apple keeps Apple's shapes; only the motion is ours).
         var ownMelt: MeltVariant = .apple
@@ -262,5 +289,8 @@
         var query = ""
         /// The folder shown, from the server root.
         var folder = ["libraries", "ca", "spottedleaf", "concurrentutil", "0.0.7"]
+        /// The sample window's width: the toolbars fold views into a menu and
+        /// move buttons into » as it narrows, as Finder does.
+        var windowWidth: CGFloat = 1100
     }
 #endif
