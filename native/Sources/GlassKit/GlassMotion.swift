@@ -60,6 +60,36 @@ extension AnyTransition {
     }
 }
 
+/// Blurs the view through a change and lets it clear (GlassTuning.morphBlur,
+/// 0.09 s up and 0.16 s down, as iOS glass does while it flows into a new
+/// shape). Nothing under Reduce Motion.
+private struct GlassBlurPulse<Trigger: Equatable>: ViewModifier {
+    let trigger: Trigger
+    @Environment(\.glassAppearance) private var appearance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let motion = GlassMotion(appearance: appearance, systemReducesMotion: reduceMotion)
+        if motion.morph == nil {
+            content
+        } else {
+            content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, blur in
+                content.blur(radius: blur)
+            } keyframes: { _ in
+                CubicKeyframe(GlassTuning.morphBlur, duration: 0.09 * appearance.slowdown)
+                CubicKeyframe(0, duration: 0.16 * appearance.slowdown)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Blurs this view through a change whenever `trigger` changes.
+    public func glassBlurPulse(_ trigger: some Equatable) -> some View {
+        modifier(GlassBlurPulse(trigger: trigger))
+    }
+}
+
 /// Reads the environment GlassMotion needs.
 struct GlassMotionReader<Content: View>: View {
     @Environment(\.glassAppearance) private var appearance

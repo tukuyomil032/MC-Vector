@@ -24,61 +24,10 @@ public struct GlassScriptedPress: Equatable, Sendable {
     }
 }
 
-/// Where a dragged button lands relative to the button it is dropped on.
-public enum GlassDropPlacement: Sendable {
-    /// The left quarter: before it.
-    case before
-    /// The middle: onto it, joining its group.
-    case onto
-    /// The right quarter: after it.
-    case after
-}
-
-/// Turns a liquid bar into its own customization mode (like a toolbar while
-/// Customize Toolbar is open): buttons are dragged instead of pressed, and
-/// ⌘-click selects them.
-public struct GlassBarEditing: Sendable {
-    public var selected: Set<String>
-    public var toggleSelection: @MainActor @Sendable (String) -> Void
-    /// (dragged id, the id it was dropped on, where).
-    public var drop: @MainActor @Sendable (String, String, GlassDropPlacement) -> Void
-
-    public init(
-        selected: Set<String>, toggleSelection: @escaping @MainActor @Sendable (String) -> Void,
-        drop: @escaping @MainActor @Sendable (String, String, GlassDropPlacement) -> Void
-    ) {
-        self.selected = selected
-        self.toggleSelection = toggleSelection
-        self.drop = drop
-    }
-}
-
 extension EnvironmentValues {
     @Entry public var glassMeltStyle: GlassMeltStyle = .custom
     @Entry public var glassScriptedPress: GlassScriptedPress?
     @Entry public var glassBarEditing: GlassBarEditing?
-}
-
-/// One button of a liquid bar.
-public struct GlassBarSlot: Identifiable {
-    public let id: String
-    public var width: CGFloat
-    public var help: String
-    public var isEnabled: Bool
-    public var action: () -> Void
-    public var label: AnyView
-
-    public init(
-        id: String, width: CGFloat = 36, help: String, isEnabled: Bool = true,
-        action: @escaping () -> Void = {}, @ViewBuilder label: () -> some View
-    ) {
-        self.id = id
-        self.width = width
-        self.help = help
-        self.isEnabled = isEnabled
-        self.action = action
-        self.label = AnyView(label())
-    }
 }
 
 /// A row of glass groups that behaves like iOS 26 glass: buttons in a group
@@ -104,7 +53,9 @@ public struct GlassLiquidBar: View {
         self.height = height
     }
 
-    private var layoutKey: [[String]] { groups.map { $0.map(\.id) } }
+    /// Ids and widths: a button coming or going, or one widening (a search
+    /// field opening), flows the glass into its new shape.
+    private var layoutKey: [[String]] { groups.map { $0.map { "\($0.id)@\(Int($0.width))" } } }
 
     public var body: some View {
         GlassMotionReader { motion in
@@ -116,14 +67,21 @@ public struct GlassLiquidBar: View {
                 }
             }
             .animation(motion.liquid, value: layoutKey)
-            .keyframeAnimator(initialValue: CGFloat(0), trigger: Set(groups.joined().map(\.id))) { content, blur in
-                content.blur(radius: blur)
-            } keyframes: { _ in
-                CubicKeyframe(GlassTuning.morphBlur, duration: 0.09 * appearance.slowdown)
-                CubicKeyframe(0, duration: 0.16 * appearance.slowdown)
+            // The whole bar blurs while the set of buttons changes (iOS's
+            // screen switch). Not while customizing: there only the dropped
+            // button clears (GlassBarLanding), and the preview of a drag
+            // moves without blurring.
+            .glassBlurPulse(blurs)
+            .onChange(of: Set(groups.joined().map(\.id))) {
+                if editing == nil, GlassBarDrag.shared.id == nil { blurs += 1 }
             }
+            .modifier(GlassBarDrop())
         }
     }
+
+    @State private var blurs = 0
+
+    @Environment(\.glassBarEditing) private var editing
 
     /// Apple's melting: one glass piece per button in a GlassEffectContainer.
     private var systemBar: some View {
@@ -132,24 +90,50 @@ public struct GlassLiquidBar: View {
                 // One piece of glass per group (as iOS draws a group), held and
                 // stretched as a whole; it keeps its identity by its first button.
                 ForEach(groups, id: \.first?.id) { group in
-                    HStack(spacing: 0) {
-                        ForEach(group) { slot in
-                            Button(action: slot.action) {
-                                slot.label.frame(width: slot.width, height: height).contentShape(Capsule())
+                    if group.count == 1, let space = group.first, space.isSpacer {
+                        spacer(space)
+                    } else {
+                        HStack(spacing: 0) {
+                            ForEach(group) { slot in
+                                GlassBarSlotButton(slot: slot, height: height)
+                                    .transition(.glassBlur.combined(with: .opacity))
+                                    .disabled(!slot.isEnabled)
+                                    .opacity(slot.isEnabled ? 1 : 0.4)
+                                    .help(slot.help)
+                                    .accessibilityLabel(slot.help)
+                                    .modifier(GlassBarEditable(slot: slot))
                             }
-                            .buttonStyle(.plain)
-                            .disabled(!slot.isEnabled)
-                            .opacity(slot.isEnabled ? 1 : 0.4)
-                            .help(slot.help)
-                            .modifier(GlassBarEditable(id: slot.id, width: slot.width, height: height))
                         }
+                        .padding(.horizontal, group.count > 1 ? GlassTuning.groupPadding : 0)
+                        // While customizing, buttons are dragged, not pressed.
+                        .glassPressSurface(
+                            Capsule(), ids: Set(group.map(\.id)), identity: group.first?.id ?? "", in: namespace,
+                            tracksPointer: editing == nil, compact: true)
                     }
-                    .padding(.horizontal, group.count > 1 ? 4 : 0)
-                    .glassPressSurface(
-                        Capsule(), ids: Set(group.map(\.id)), identity: group.first?.id ?? "", in: namespace)
                 }
             }
         }
+    }
+
+    /// A space: a gap, outlined while customizing.
+    @ViewBuilder
+    private func spacer(_ slot: GlassBarSlot) -> some View {
+        Group {
+            if editing != nil {
+                GlassBarSpacer(width: slot.width, height: height)
+            } else {
+                Color.clear.frame(width: slot.width, height: height)
+            }
+        }
+        .help(slot.help)
+        .modifier(GlassBarEditable(slot: slot))
+        #if DEBUG
+            .glassDebugProbe(slot.id)
+        #endif
+        // A space as narrow as the gap sits in it: the gaps on both sides
+        // overlap it, so customizing does not widen the bar.
+        .padding(.horizontal, editing != nil && slot.width <= GlassTuning.spaceWidth ? -GlassTuning.groupGap : 0)
+        .transition(.opacity)
     }
 }
 
@@ -224,8 +208,11 @@ private struct GlassLiquidCanvas: View {
             .opacity(slot.isEnabled ? 1 : 0.4)
             .position(x: rect.midX, y: rect.midY)
             .help(slot.help)
+            .overlay {
+                if slot.isSpacer, isEditing { GlassBarSpacer(width: slot.width, height: height) }
+            }
             .transition(.opacity.combined(with: .scale(scale: 0.6)))
-            .modifier(GlassBarEditable(id: slot.id, width: slot.width, height: height))
+            .modifier(GlassBarEditable(slot: slot))
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
                     .onChanged { value in
@@ -314,8 +301,9 @@ private struct GlassLiquidCanvas: View {
     private func meltRects(_ placed: [String: CGRect]) -> [CGRect] {
         let overlap = height * 0.45
         var groupOf: [String: Int] = [:]
+        // A space has no glass: it melts away like a button not shown.
         for (index, group) in groups.enumerated() {
-            for slot in group { groupOf[slot.id] = index }
+            for slot in group where !slot.isSpacer { groupOf[slot.id] = index }
         }
         var last = CGPoint(x: margin, y: margin + height / 2)
         return universe.map { id in
@@ -328,40 +316,6 @@ private struct GlassLiquidCanvas: View {
             let right = index < ids.count - 1 ? overlap : 0
             last = CGPoint(x: rect.maxX, y: rect.midY)
             return CGRect(x: rect.minX - left, y: rect.minY, width: rect.width + left + right, height: rect.height)
-        }
-    }
-}
-
-/// While the bar is being customized: drag a button to move it, drop one on
-/// another (its left or right quarter places it beside, the middle joins its
-/// group), ⌘-click to select. Selected buttons get a ring.
-private struct GlassBarEditable: ViewModifier {
-    let id: String
-    let width: CGFloat
-    let height: CGFloat
-    @Environment(\.glassBarEditing) private var editing
-
-    func body(content: Content) -> some View {
-        if let editing {
-            content
-                .overlay {
-                    if editing.selected.contains(id) {
-                        Capsule().strokeBorder(Color.accentColor, lineWidth: 2)
-                    }
-                }
-                .contentShape(Capsule())
-                .onTapGesture {
-                    if NSEvent.modifierFlags.contains(.command) { editing.toggleSelection(id) }
-                }
-                .draggable(id)
-                .dropDestination(for: String.self) { ids, location in
-                    guard let dragged = ids.first, dragged != id else { return false }
-                    let share = location.x / max(width, 1)
-                    editing.drop(dragged, id, share < 0.25 ? .before : share > 0.75 ? .after : .onto)
-                    return true
-                }
-        } else {
-            content
         }
     }
 }
