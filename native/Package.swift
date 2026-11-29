@@ -91,7 +91,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MCVectorTests",
-            dependencies: ["MCVectorCore"],
+            dependencies: ["MCVector", "MCVectorCore"],
             path: "Tests/MCVectorTests"
         ),
     ]
