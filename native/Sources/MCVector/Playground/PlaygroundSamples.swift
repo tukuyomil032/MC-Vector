@@ -19,6 +19,7 @@
             case .textField: textField
             case .numbers: numbers
             case .glassMotion: GlassMotionSample(state: state)
+            case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)
             case .pluginsHeader: PluginsHeaderSample(state: state)
@@ -52,7 +53,6 @@
                         .init(
                             id: "forward", title: playgroundText("進む", "Forward"), symbol: "chevron.right",
                             isEnabled: false),
-                        .init(id: "up", title: playgroundText("上の階層へ", "Enclosing Folder"), symbol: "chevron.up"),
                     ]),
                 GlassBarGroup(
                     id: "create",

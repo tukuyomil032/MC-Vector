@@ -2,6 +2,7 @@
 
 #if DEBUG
     import AppKit
+    import GlassKit
     import SwiftUI
 
     /// The pieces every toolbar candidate is built from, so the candidates
@@ -28,14 +29,65 @@
             }
         }
 
+        /// ‹ › only, as Finder.
+        var backForward: some View {
+            ControlGroup {
+                button(playgroundText("戻る", "Back"), "chevron.left") { state.folder.removeLast() }
+                    .disabled(state.folder.isEmpty)
+                button(playgroundText("進む", "Forward"), "chevron.right") {}
+                    .disabled(true)
+            }
+            .controlGroupStyle(.navigation)
+        }
+
+        /// The four views, folded into one menu when the window is narrow (Finder).
+        @ViewBuilder var viewSwitchOrMenu: some View {
+            if state.windowWidth >= 980 {
+                viewSwitch
+            } else {
+                Menu {
+                    Picker(playgroundText("表示", "View"), selection: $state.viewMode) {
+                        ForEach(Self.viewModes, id: \.id) { mode in
+                            Label(playgroundText(mode.ja, mode.en), systemImage: mode.symbol).tag(mode.id)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label(
+                        playgroundText("表示", "View"),
+                        systemImage: Self.viewModes.first { $0.id == state.viewMode }?.symbol ?? "list.bullet")
+                }
+                .help(playgroundText("表示", "View"))
+            }
+        }
+
+        /// Search for the Finder-style candidates: a magnifier that widens into a
+        /// field; only this item animates.
+        var expandingSearch: some View {
+            let expanded = isSearchExpanded || !state.query.isEmpty
+            return Group {
+                if expanded {
+                    FilesSampleSearchField(text: $state.query, prompt: searchPrompt, focus: searchFocus)
+                        .frame(width: 200)
+                        .onAppear { searchFocus.wrappedValue = true }
+                        .onChange(of: searchFocus.wrappedValue) { _, focused in
+                            if !focused, state.query.isEmpty { isSearchExpanded = false }
+                        }
+                        .transition(.glassBlur.combined(with: .opacity))
+                } else {
+                    button(searchPrompt, "magnifyingglass") { isSearchExpanded = true }
+                        .transition(.glassBlur.combined(with: .opacity))
+                }
+            }
+            .animation(Motion.snappy, value: expanded)
+        }
+
         private var navigationButtons: some View {
             ControlGroup {
                 button(playgroundText("戻る", "Back"), "chevron.left") { state.folder.removeLast() }
                     .disabled(state.folder.isEmpty)
                 button(playgroundText("進む", "Forward"), "chevron.right") {}
                     .disabled(true)
-                button(playgroundText("上の階層へ", "Enclosing Folder"), "chevron.up") { state.folder.removeLast() }
-                    .disabled(state.folder.isEmpty)
             }
             .controlGroupStyle(.navigation)
         }

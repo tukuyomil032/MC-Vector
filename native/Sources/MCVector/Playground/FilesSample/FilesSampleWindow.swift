@@ -150,13 +150,16 @@
 
         @State private var ownLayout = ToolbarLayout(key: "playground.files.ownBar")
         @State private var isCustomizingOwn = false
-        @State private var ownSelection: Set<String> = []
 
         /// GlassKit's bar in the toolbar row, without the system's glass behind it.
         @ViewBuilder
         private func ownHost(_ content: some View) -> some View {
-            let bar = FilesOwnBar(
-                state: state, layout: ownLayout, isEditing: $isCustomizingOwn, selected: $ownSelection)
+            let bar = FilesOwnBar(state: state, layout: ownLayout, isEditing: $isCustomizingOwn)
+            // Not a sheet: while one is attached, nothing can be dropped on the
+            // toolbar. On the contents, so the toolbar stays live.
+            let content = content.toolbarEditorPopover(isPresented: $isCustomizingOwn) {
+                FilesToolbarEditor(layout: ownLayout) { isCustomizingOwn = false }
+            }
             Group {
                 if #available(macOS 26, *) {
                     content.toolbar {
@@ -168,11 +171,6 @@
             }
             .toolbar(removing: .title)
             .onChange(of: state.ownCustomizeRequest) { isCustomizingOwn = true }
-            .sheet(
-                isPresented: $isCustomizingOwn, onDismiss: { ownSelection = [] },
-                content: {
-                    FilesOwnBarEditor(layout: ownLayout, selected: $ownSelection) { isCustomizingOwn = false }
-                })
         }
 
         /// The Finder candidates' items up to the search field.
