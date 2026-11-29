@@ -2,6 +2,7 @@
 
 #if DEBUG
     import Foundation
+    import GlassKit
     import MCVectorCore
     import Quartz
 
@@ -211,8 +212,43 @@
             check("region: chunk count", chunks == 2, "\(String(describing: chunks))")
         }
 
+        /// The Files toolbar's layout: saved, reloaded, previewed, dropped and reset.
+        @MainActor
+        static func verifyToolbarLayout() {
+            let key = "capture.files.toolbar.layout"
+            UserDefaults.standard.removeObject(forKey: key)
+            let layout = ToolbarLayout(key: key)
+            check("toolbar: starts with the default set", layout.tokens == ToolbarLayout.defaults)
+            layout.remove("finder")
+            check("toolbar: removing is saved", !ToolbarLayout(key: key).tokens.contains("finder"))
+            // A drag hovering over the bar shows the drop without saving it.
+            layout.hover = GlassBarHover(dragged: "finder", target: "trash", placement: .onto)
+            let shown = ToolbarLayout.groups(of: layout.shownTokens).first { $0.contains("trash") } ?? []
+            check("toolbar: hovering shows the drop", shown.contains("finder"), "\(shown)")
+            check("toolbar: hovering saves nothing", !ToolbarLayout(key: key).tokens.contains("finder"))
+            layout.drop(GlassBarHover(dragged: "finder", target: "trash", placement: .onto))
+            let joined = layout.groups.first { $0.contains("trash") } ?? []
+            check("toolbar: dropping onto a button joins its group", joined.contains("finder"), "\(joined)")
+            check("toolbar: dropping ends the hover", layout.hover == nil)
+            layout.drop(GlassBarHover(dragged: "finder", target: "rename", placement: .before))
+            let before = layout.groups.first { $0.contains("finder") } ?? []
+            check(
+                "toolbar: before a group's first button joins it", before.first == "finder" && before.count > 1,
+                "\(before)")
+            // Only the middle of a space makes a group of its own.
+            if let space = layout.tokens.last(where: { ToolbarLayout.isSpace($0) && $0 != layout.tokens.last }) {
+                layout.drop(GlassBarHover(dragged: "finder", target: space, placement: .alone))
+                let alone = layout.groups.first { $0.contains("finder") } ?? []
+                check("toolbar: the middle of a space stands alone", alone == ["finder"], "\(alone)")
+            }
+            layout.reset()
+            check("toolbar: Restore Defaults", ToolbarLayout(key: key).tokens == ToolbarLayout.defaults)
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+
         @MainActor
         static func verifyFiles(app: AppState) async {
+            verifyToolbarLayout()
             await verifyNbt()
             verifyFileIcons()
             verifyViewModes()
@@ -262,6 +298,7 @@
                 _ = try await CoreClient.readTextDocument(serverID: server, relative: "editor/not-utf8.txt")
             }
             await verifyArchives(server: server)
+            await verifyFileActions(server: server)
             let listing = (try? await CoreClient.listFiles(serverID: server, relative: "")) ?? []
             signal(
                 "[capture] root: \(listing.map { $0.isDirectory ? $0.name + "/" : $0.name }.joined(separator: " "))"

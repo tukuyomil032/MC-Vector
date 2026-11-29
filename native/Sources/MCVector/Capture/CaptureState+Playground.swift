@@ -2,6 +2,7 @@
 
 #if DEBUG
     import AppKit
+    import GlassKit
     import SwiftUI
 
     extension CaptureState {
@@ -25,10 +26,12 @@
             let main = NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
             NotificationCenter.default.post(name: .openPlayground, object: nil)
             try? await Task.sleep(for: .milliseconds(1200))
+            let sampleIDs = [FilesSampleWindow.windowID, FinderToolbarSampleWindow.windowID]
             guard
-                let playground = NSApp.windows.first(where: {
-                    $0.isVisible && $0 !== main && $0.identifier?.rawValue.hasPrefix(PlaygroundWindow.windowID) == true
-                        && $0.identifier?.rawValue.hasPrefix(FilesSampleWindow.windowID) == false
+                let playground = NSApp.windows.first(where: { window in
+                    let identifier = window.identifier?.rawValue ?? ""
+                    return window.isVisible && window !== main && identifier.hasPrefix(PlaygroundWindow.windowID)
+                        && !sampleIDs.contains { identifier.hasPrefix($0) }
                 })
             else {
                 signal("[capture] UI Playground did not open")
@@ -36,29 +39,76 @@
             }
             main?.orderOut(nil)
             NSApp.activate()
-            guard part == .filesWindow else {
+            let sampleID: String? =
+                switch part {
+                case .filesWindow: FilesSampleWindow.windowID
+                case .finderToolbar: FinderToolbarSampleWindow.windowID
+                default: nil
+                }
+            guard let sampleID else {
                 playground.makeKeyAndOrderFront(nil)
                 // "click": real mouse clicks while capture.sh records (CAPTURE_RECORD).
                 if options.contains("click") { Task { await clickSegmentEnds(in: playground, id: id) } }
                 return
             }
-            // The Files toolbar candidates are in their own window.
+            // The toolbar candidates are in their own windows.
             try? await Task.sleep(for: .milliseconds(800))
             if let sample = NSApp.windows.first(where: {
-                $0.isVisible && $0.identifier?.rawValue.hasPrefix(FilesSampleWindow.windowID) == true
+                $0.isVisible && $0.identifier?.rawValue.hasPrefix(sampleID) == true
             }) {
                 playground.orderOut(nil)
                 sample.makeKeyAndOrderFront(nil)
+                // w<points>: the window's width, to see the toolbars fold and overflow.
+                if let width = options.compactMap({ $0.hasPrefix("w") ? Double($0.dropFirst()) : nil }).first {
+                    // "drag" narrows in 20 pt steps, as a hand dragging the edge would.
+                    if options.contains("drag") {
+                        var step = sample.contentLayoutRect.width
+                        while step - 20 > width {
+                            step -= 20
+                            sample.setContentSize(NSSize(width: step, height: sample.contentLayoutRect.height))
+                            try? await Task.sleep(for: .milliseconds(60))
+                        }
+                    }
+                    sample.setContentSize(NSSize(width: width, height: sample.contentLayoutRect.height))
+                    try? await Task.sleep(for: .milliseconds(400))
+                    // Which toolbar items macOS shows, and how wide (the rest are in its »).
+                    if let toolbar = sample.toolbar {
+                        let shown = toolbar.visibleItems?.map {
+                            "\($0.itemIdentifier.rawValue):\(Int($0.view?.frame.width ?? -1))"
+                        }
+                        let all = toolbar.items.map {
+                            "w=\(Int($0.view?.frame.width ?? -1)) fit=\(Int($0.view?.fittingSize.width ?? -1))"
+                                + " min=\(Int($0.minSize.width))"
+                        }
+                        GlassDebug.log(
+                            "capture.toolbar",
+                            "window=\(width) items=\(toolbar.items.count) visible=\(shown ?? []) all=\(all)")
+                    }
+                }
                 // "customize" opens Customize Toolbar…, which used to crash.
                 if options.contains("customize") {
                     try? await Task.sleep(for: .milliseconds(400))
-                    if PlaygroundFilesState.shared.toolbar == .own {
-                        PlaygroundFilesState.shared.ownCustomizeRequest += 1
+                    let files = PlaygroundFilesState.shared
+                    // The Own bars open their editor in the window, not a sheet.
+                    let ownEditor = part == .finderToolbar ? files.finderHost == .own : files.toolbar == .own
+                    if ownEditor {
+                        files.ownCustomizeRequest += 1
                     } else {
                         sample.toolbar?.runCustomizationPalette(nil)
                     }
                     try? await Task.sleep(for: .milliseconds(800))
-                    check("customize sheet", sample.attachedSheet != nil)
+                    if !ownEditor || part == .filesWindow {
+                        check("customize sheet", sample.attachedSheet != nil)
+                    }
+                }
+                if GlassDebug.sink != nil, part == .finderToolbar || part == .filesWindow,
+                    let action = [
+                        "clickmenu", "rightclick", "dragedit", "menuedit", "presshold", "editpress", "sheetdrag",
+                        "edgedrop",
+                    ]
+                    .first(where: options.contains)
+                {
+                    Task { await captureFinderToolbar(action, in: sample, id: id) }
                 }
             } else {
                 signal("[capture] Files sample window did not open")
@@ -95,6 +145,8 @@
             if word == "simple" { preset.iconStyle = .simple }
             if word == "small" { preset.iconSize = 20 }
             if word == "autoplay" { preset.autoplay = true }
+            // standard / own also pick the Finder-style toolbar window's host.
+            if let host = FinderHostVariant(rawValue: word) { PlaygroundFilesState.shared.finderHost = host }
             if word.hasPrefix("hold"), word.count > 4 { preset.hold = String(word.dropFirst(4)) }
         }
     }

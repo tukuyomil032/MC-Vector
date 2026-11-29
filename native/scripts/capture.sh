@@ -143,6 +143,8 @@ for id in "${IDS[@]}"; do
   fi
   if [ -n "$wid" ] && [ -n "${CAPTURE_RECORD:-}" ]; then
     # CAPTURE_RECORD=<seconds> also records the window, to show animations.
+    # screencapture leaves an existing movie as it is, so drop the last one.
+    rm -f "$OUT_DIR/$id.mov"
     screencapture -x -v -V "$CAPTURE_RECORD" -l "$wid" "$OUT_DIR/$id.mov" || true
   fi
   if [ -n "$wid" ]; then

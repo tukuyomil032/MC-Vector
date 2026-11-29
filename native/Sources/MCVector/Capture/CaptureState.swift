@@ -224,6 +224,10 @@
                 "FILES-trash-confirm",
                 "FILES-filter":
                 await showFilesAction(id, app: app)
+            case "FILES-toolbar-customize":
+                await showFilesToolbarEditor(app: app)
+            case "FILES-finderpaste":
+                await showFilesFinderPaste(app: app, feedback: feedback)
             case "FILES-icons":
                 FilesView.capturePreset = .init(selection: ["config"], viewMode: .icons)
                 app.navigate(to: .files)
