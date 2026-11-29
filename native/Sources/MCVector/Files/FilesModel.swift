@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Combine
 import Foundation
 import MCVectorCore
 import Observation
@@ -34,7 +35,10 @@ final class FilesModel {
     var filter = ""
     var isFiltering = false
     var showsHidden: Bool {
-        didSet { UserDefaults.standard.set(showsHidden, forKey: Self.hiddenKey) }
+        didSet {
+            guard showsHidden != oldValue else { return }
+            UserDefaults.standard.set(showsHidden, forKey: Self.hiddenKey)
+        }
     }
     /// Relative folder paths ("" is the server folder), in the order added.
     private(set) var favorites: [String]
@@ -67,15 +71,20 @@ final class FilesModel {
     var pendingOpen: String?
     /// The ＋ popover in the toolbar.
     var isShowingNew = false
+    /// The toolbar customization sheet is open.
+    var isCustomizingToolbar = false
     /// Entries waiting for a destination in the move sheet.
     var moveRequest: MoveRequest?
     /// The action in progress or just finished, shown as a popover.
     var activity: FileActivity?
     /// The entry whose ⌘I info popover is open.
     var infoTarget: String?
+    /// Check Format's problems, shown as a sheet.
+    var validationReport: FilesValidationReport?
     var isBusy: Bool { activity?.state == .running }
 
     private var sizeTask: Task<Void, Never>?
+    @ObservationIgnored private var defaultsObserver: AnyCancellable?
 
     static let hiddenKey = "files.showHidden"
     static let iconSizeKey = "files.iconSize"
@@ -90,6 +99,15 @@ final class FilesModel {
         grouping = defaults.string(forKey: FilesGrouping.storageKey).flatMap(FilesGrouping.init(rawValue:)) ?? .none
         let size = defaults.double(forKey: Self.iconSizeKey)
         iconSize = size == 0 ? 64 : size
+        defaultsObserver = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let showsHidden = UserDefaults.standard.bool(forKey: Self.hiddenKey)
+                    guard self.showsHidden != showsHidden else { return }
+                    self.showsHidden = showsHidden
+                }
+            }
     }
 
     /// The view a folder opens in: its own, or the default from App Settings.
@@ -180,12 +198,12 @@ final class FilesModel {
         navigate(to: next, recordHistory: false)
     }
 
-    func open(_ name: String) {
+    func open(_ name: String, atLine line: Int? = nil) {
         guard let row = items.first(where: { $0.name == name }) else { return }
         if row.isDirectory {
             navigate(to: path + [name])
         } else {
-            openedFile = OpenedFile(relative: relative(name), name: name, size: row.size)
+            openedFile = OpenedFile(relative: relative(name), name: name, size: row.size, line: line)
         }
     }
 
