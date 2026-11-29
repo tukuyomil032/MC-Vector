@@ -76,11 +76,37 @@ struct MCVectorApp: App {
         /// (debug captures that chase a glass animation bug).
         private static func traceGlassMotion() {
             guard let path = ProcessInfo.processInfo.environment["MCVECTOR_GLASS_LOG"], !path.isEmpty else { return }
+            guard GlassDebug.sink == nil else { return }
             FileManager.default.createFile(atPath: path, contents: nil)
             guard let handle = FileHandle(forWritingAtPath: path) else { return }
-            GlassDebug.sink = { line in
+
+            let menuTrackingObservers = [
+                NotificationCenter.default.addObserver(
+                    forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
+                ) { notification in
+                    nonisolated(unsafe) let menu = notification.object as? NSMenu
+                    let items = MainActor.assumeIsolated { Self.describe(menu) }
+                    GlassDebug.log("menu.didBeginTracking", "items=\(items)")
+                },
+                NotificationCenter.default.addObserver(
+                    forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main
+                ) { notification in
+                    nonisolated(unsafe) let menu = notification.object as? NSMenu
+                    let items = MainActor.assumeIsolated { Self.describe(menu) }
+                    GlassDebug.log("menu.didEndTracking", "items=\(items)")
+                },
+            ]
+
+            GlassDebug.sink = { [handle, menuTrackingObservers] line in
+                _ = menuTrackingObservers
                 handle.write(Data((line + "\n").utf8))
             }
+        }
+
+        /// A menu's items as "title[action]", to tell AppKit's own menus apart.
+        @MainActor
+        private static func describe(_ menu: NSMenu?) -> [String] {
+            menu?.items.map { "\($0.title)[\($0.action.map(NSStringFromSelector) ?? "-")]" } ?? []
         }
     #endif
 
@@ -104,6 +130,7 @@ struct MCVectorApp: App {
         .restorationBehavior(.disabled)
         .commands {
             ShellCommands(app: app)
+            FilesCommands()
             EditorCommands()
         }
 
@@ -134,6 +161,15 @@ struct MCVectorApp: App {
             // The Files toolbar candidates need a real window toolbar.
             Window("Files Sample", id: FilesSampleWindow.windowID) {
                 FilesSampleWindow()
+                    .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
+            }
+            .defaultSize(width: 1100, height: 720)
+            .restorationBehavior(.disabled)
+
+            // The Finder-style Files toolbar, Standard and Own side by side.
+            Window("Finder-Style Toolbar", id: FinderToolbarSampleWindow.windowID) {
+                FinderToolbarSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .environment(\.glassPressStyle, pressStyle)
             }
