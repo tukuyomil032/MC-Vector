@@ -63,9 +63,16 @@ extension FilesModel {
         else { return }
         let folder = path
         do throws(CoreError) {
+            let nameInStorage = name.trimmingCharacters(in: .whitespaces)
+            let rootURL = try CoreClient.fileEntryURL(serverID: serverID, relative: "")
+            let entryURL = try CoreClient.fileEntryURL(
+                serverID: serverID, relative: (folder + [nameInStorage]).joined(separator: "/"))
             try await CoreClient.createFileEntry(
                 serverID: serverID, parent: folder.joined(separator: "/"), name: name, isDirectory: isDirectory)
-            await select([name], in: folder)
+            recordTrashToggleUndo(
+                actionName: L10n.t(isDirectory ? "native.files.newFolder" : "native.files.newFile"),
+                entry: entryURL, root: rootURL)
+            await select([nameInStorage], in: folder)
         } catch {
             feedback.showError(L10n.t("files.toast.createFailed"), message: error.uiText)
         }
@@ -74,17 +81,31 @@ extension FilesModel {
     func rename(_ name: String) async {
         guard let feedback else { return }
         guard
-            let newName = await feedback.prompt(
+            let proposedName = await feedback.prompt(
                 title: L10n.t("files.modal.renameTitle"),
                 label: L10n.t("files.modal.renameLabel"),
                 defaultValue: name,
                 confirmLabel: L10n.t("files.modal.renameButton"),
                 selectsBaseName: true
-            ), newName != name
+            )
         else { return }
+        let newName = proposedName.trimmingCharacters(in: .whitespaces)
+        guard !newName.isEmpty, newName != name else { return }
         let folder = path
         do throws(CoreError) {
+            let rootURL = try CoreClient.fileEntryURL(serverID: serverID, relative: "")
+            let sourceURL = try CoreClient.fileEntryURL(serverID: serverID, relative: relative(name))
+            let destinationURL = try CoreClient.fileEntryURL(
+                serverID: serverID, relative: (folder + [newName]).joined(separator: "/"))
             try await CoreClient.renameFileEntry(serverID: serverID, relative: relative(name), newName: newName)
+            recordFileUndo(
+                actionName: L10n.t("files.modal.renameTitle"),
+                undo: {
+                    try FilesUndoOperations.moveEntry(source: destinationURL, destination: sourceURL, root: rootURL)
+                },
+                redo: {
+                    try FilesUndoOperations.moveEntry(source: sourceURL, destination: destinationURL, root: rootURL)
+                })
             await select([newName], in: folder)
         } catch {
             feedback.showError(L10n.t("files.toast.renameFailed"), message: error.uiText)
@@ -124,18 +145,45 @@ extension FilesModel {
 
     /// Moves entries (relative to the server folder) into `target`.
     func move(_ entries: [String], to target: [String]) async {
+        guard !entries.isEmpty else { return }
         let destination = target.joined(separator: "/")
         let followsCurrentFolder = entries == [currentPath]
-        do throws(CoreError) {
-            try await CoreClient.moveFileEntries(serverID: serverID, entries: entries, destination: destination)
-            if followsCurrentFolder, let name = path.last {
-                navigate(to: target + [name])
-            } else {
-                selection = []
-                await reload()
+        var failure: Error?
+        var moved: [(source: URL, destination: URL, root: URL)] = []
+        for entry in entries {
+            do throws(CoreError) {
+                let name = entry.split(separator: "/").last.map(String.init) ?? entry
+                let sourceURL = try CoreClient.fileEntryURL(serverID: serverID, relative: entry)
+                let destinationURL = try CoreClient.fileEntryURL(
+                    serverID: serverID, relative: (target + [name]).joined(separator: "/"))
+                let rootURL = try CoreClient.fileEntryURL(serverID: serverID, relative: "")
+                try await CoreClient.moveFileEntries(serverID: serverID, entries: [entry], destination: destination)
+                moved.append((sourceURL, destinationURL, rootURL))
+            } catch {
+                failure = error
+                break
             }
-        } catch {
-            feedback?.showError(L10n.t("files.toast.moveFailed"), message: error.uiText)
+        }
+        if !moved.isEmpty {
+            let rootURL = moved[0].root
+            let changes = moved.map { (source: $0.source, destination: $0.destination) }
+            undoManager.beginUndoGrouping()
+            recordFileUndo(
+                actionName: L10n.t("native.files.move"),
+                undo: {
+                    try FilesUndoOperations.moveEntries(
+                        changes.map { (source: $0.destination, destination: $0.source) }, root: rootURL)
+                },
+                redo: { try FilesUndoOperations.moveEntries(changes, root: rootURL) })
+            undoManager.endUndoGrouping()
+        }
+        if let failure {
+            feedback?.showError(L10n.t("files.toast.moveFailed"), message: failure.localizedDescription)
+            await reload()
+        } else if followsCurrentFolder, let name = path.last {
+            navigate(to: target + [name])
+        } else {
+            selection = []
             await reload()
         }
     }
@@ -155,10 +203,20 @@ extension FilesModel {
         guard !sorted.isEmpty, !isBusy, await confirmTrash(sorted) else { return }
         let id = begin(anchor(for: sorted), L10n.t("native.files.activity.trashing", ["subject": subject(sorted)]))
         var failure: Error?
+        var rootURL: URL?
+        do {
+            rootURL = try CoreClient.fileEntryURL(serverID: serverID, relative: "")
+        } catch {
+            failure = error
+        }
         for name in sorted {
+            guard failure == nil, let rootURL else { break }
             do {
                 let url = try CoreClient.fileEntryURL(serverID: serverID, relative: relative(name))
-                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                let trashedURL = try FilesUndoOperations.trashEntry(at: url, root: rootURL)
+                recordTrashToggleUndo(
+                    actionName: L10n.t("native.files.moveToTrash"),
+                    entry: url, root: rootURL, initiallyInTrash: trashedURL)
             } catch {
                 failure = error
                 break

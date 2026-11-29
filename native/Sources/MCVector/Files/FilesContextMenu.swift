@@ -28,6 +28,15 @@ struct FilesContextMenu: View {
             model.importWithPanel()
         }
         Divider()
+        Button(L10n.t("native.files.paste"), systemImage: "doc.on.clipboard") {
+            Task { await model.paste(move: false) }
+        }
+        .disabled(!model.canPaste || model.isBusy)
+        Button(L10n.t("native.files.pasteMove"), systemImage: "arrow.forward.folder") {
+            Task { await model.paste(move: true) }
+        }
+        .disabled(!model.canPaste || model.isBusy)
+        Divider()
         Button(L10n.t("files.contextMenu.move"), systemImage: "arrow.forward.folder") {
             model.requestMoveCurrentFolder()
         }
@@ -40,7 +49,7 @@ struct FilesContextMenu: View {
         }
         Divider()
         Button(L10n.t("native.files.openInFinder"), systemImage: "folder") { model.showInFinder() }
-        Button(L10n.t("native.files.copyPath"), systemImage: "doc.on.clipboard") { model.copyPaths([]) }
+        Button(L10n.t("native.files.copyPath"), systemImage: "link") { model.copyPaths([]) }
         Divider()
         Toggle(isOn: Bindable(model).showsHidden) {
             Label(L10n.t("native.files.showHidden"), systemImage: "eye")
@@ -90,11 +99,25 @@ struct FilesContextMenu: View {
             }
             .disabled(model.isBusy)
         }
+        Button(L10n.t("native.files.toolbarNewFolderWithSelection"), systemImage: "folder.badge.plus") {
+            Task { await model.newFolderWithSelection(names) }
+        }
+        .disabled(model.isBusy)
+        if let single, FilesModel.canValidate(single) {
+            Button(L10n.t("native.files.toolbarValidate"), systemImage: "checkmark.seal") {
+                Task { await model.checkFormat(single) }
+            }
+        }
+        Divider()
+        Button(L10n.t("native.files.toolbarCopy"), systemImage: "doc.on.doc") { model.copyItems(names) }
+        ShareLink(items: model.fileURLs(names)) {
+            Label(L10n.t("native.files.toolbarShare"), systemImage: "square.and.arrow.up")
+        }
         Divider()
         Button(L10n.t("native.files.revealInFinder"), systemImage: "folder") {
             model.showInFinder(single ?? names.sorted()[0])
         }
-        Button(L10n.t("native.files.copyPath"), systemImage: "doc.on.clipboard") { model.copyPaths(names) }
+        Button(L10n.t("native.files.copyPath"), systemImage: "link") { model.copyPaths(names) }
         if let single, model.items.first(where: { $0.name == single })?.isDirectory == true {
             let relative = model.relative(single)
             Button(
