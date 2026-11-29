@@ -179,16 +179,6 @@ struct PluginsView: View {
             .accessibilityLabel(L10n.t("plugins.browser.viewSwitch"))
             if showsCount { resultCount.fixedSize() }
             Spacer(minLength: 0)
-            if model.tab == .browse, model.support.sources.count > 1 {
-                GlassSegmentedPicker(
-                    model.support.sources,
-                    selection: Binding(get: { model.source }, set: { model.changeSource($0) }),
-                    title: { L10n.t($0.titleKey) }
-                )
-                .fixedSize()
-                .accessibilityLabel(L10n.t("plugins.browser.platformLabel"))
-                .transition(.opacity)
-            }
         }
     }
 
@@ -201,8 +191,19 @@ struct PluginsView: View {
         .frame(minWidth: 180, maxWidth: 360)
     }
 
+    /// The source sits on the row it filters, before the search field (the
+    /// "Sources Below" layout chosen in the UI Playground).
     @ViewBuilder private var browseControls: some View {
         @Bindable var model = model
+        if model.support.sources.count > 1 {
+            GlassSegmentedPicker(
+                model.support.sources,
+                selection: Binding(get: { model.source }, set: { model.changeSource($0) }),
+                title: { L10n.t($0.titleKey) }
+            )
+            .fixedSize()
+            .accessibilityLabel(L10n.t("plugins.browser.platformLabel"))
+        }
         searchField(
             L10n.t("plugins.browser.searchOn", ["platform": L10n.t(model.source.titleKey)]),
             text: $model.query
