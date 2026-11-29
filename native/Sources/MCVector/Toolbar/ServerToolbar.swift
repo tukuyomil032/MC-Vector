@@ -17,27 +17,35 @@ private struct ServerToolbar: ViewModifier {
     @Environment(ServerRuntime.self) private var runtime
 
     func body(content: Content) -> some View {
-        content
-            .navigationTitle(L10n.t(app.route.labelKey))
-            .navigationSubtitle(app.route.isServerView ? (app.selectedServer?.name ?? "") : "")
-            // The same toolbar on every screen (file actions live in the Files
-            // view's own bar). Items are never added, removed or hidden, only
-            // disabled: a customizable toolbar whose items change while the window
-            // is being restored at launch (servers are still loading then) fails
-            // AppKit's NSToolbarItemViewer size check and crashes.
-            .toolbar(id: "mcvector.main") {
-                serverActions(showsServerActions ? app.selectedServer : nil)
-                ToolbarItem(id: "server.settings", placement: .primaryAction) {
-                    // Server Settings for the selected server (⌘;). The app's own
-                    // settings stay in the app menu (⌘,), as on macOS.
-                    Button {
-                        app.openServerSettings()
-                    } label: {
-                        Label(L10n.t("nav.settings"), systemImage: "gearshape")
+        if filesModel == nil {
+            content
+                .navigationTitle(L10n.t(app.route.labelKey))
+                .navigationSubtitle(app.route.isServerView ? (app.selectedServer?.name ?? "") : "")
+                // Branch to omit the customizable toolbar registration entirely.
+                // Detail identity changes only when entering or leaving the browser.
+                .toolbar(id: "mcvector.main") {
+                    serverActions(showsServerActions ? app.selectedServer : nil)
+                    ToolbarItem(id: "server.settings", placement: .primaryAction) {
+                        // Server Settings for the selected server (⌘;). The app's own
+                        // settings stay in the app menu (⌘,), as on macOS.
+                        Button {
+                            app.openServerSettings()
+                        } label: {
+                            Label(L10n.t("nav.settings"), systemImage: "gearshape")
+                        }
+                        .help(L10n.t("native.serverSettings.open"))
                     }
-                    .help(L10n.t("native.serverSettings.open"))
                 }
-            }
+        } else {
+            content
+        }
+    }
+
+    /// The selected server's files while the file browser (not the editor) shows.
+    private var filesModel: FilesModel? {
+        guard app.route == .files, let server = app.selectedServer else { return nil }
+        let model = app.files(for: server.id)
+        return model.openedFile == nil ? model : nil
     }
 
     private var showsServerActions: Bool {

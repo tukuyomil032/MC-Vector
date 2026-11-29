@@ -5,19 +5,22 @@ import GlassKit
 import MCVectorCore
 import SwiftUI
 
-/// The Files view: a path bar (select all, the path, favorites and the
-/// filter) over the current folder, or the editor when a file is open. File
-/// actions live in the window toolbar (FilesToolbar) and the right-click menu;
-/// the state they share is the server's FilesModel.
+/// The Files view: the Files toolbar over the current folder and Finder's path
+/// bar under it, or the editor when a file is open. File actions live in the
+/// toolbar, the right-click menu and the View and Go menus; the state they
+/// share is the server's FilesModel.
 struct FilesView: View {
     let serverID: String
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
-    @FocusState private var filterFocused: Bool
-    @AppStorage(FilesBarSettings.hiddenKey) private var hiddenBarGroupsSetting = ""
+    @Bindable private var toolbarLayout = ToolbarLayout.files
+    /// The detail column's width; the toolbar's right side folds by it.
+    @State private var contentWidth: CGFloat = 1100
+    @State private var isSearchExpanded = false
 
     private var model: FilesModel { app.files(for: serverID) }
     private var server: ServerProfile? { app.servers.first { $0.id == serverID } }
+    private var serverName: String { server?.name ?? L10n.t("native.files.servers") }
 
     var body: some View {
         @Bindable var model = model
@@ -38,20 +41,40 @@ struct FilesView: View {
                 // window's constraint passes loop, like the table.
                 .transition(.motionFade)
             } else {
-                VStack(spacing: 0) {
-                    pathBar
-                    Divider()
-                    layout
-                }
-                .transition(.motionFade)
+                browser
+                    .transition(.motionFade)
+                    .toolbar { toolbarContent }
+                    .toolbar(removing: .title)
+                    // A right-click in the toolbar row offers Customize Toolbar…, as Finder does.
+                    .background {
+                        ToolbarCustomizeMenuHost(title: L10n.t("native.files.menu.customizeToolbar")) {
+                            model.isCustomizingToolbar = true
+                        }
+                    }
+                    // Not a sheet: the toolbar stays live, so buttons can be dropped on it.
+                    .toolbarEditorPopover(isPresented: $model.isCustomizingToolbar) {
+                        FilesToolbarEditor(layout: toolbarLayout) { model.isCustomizingToolbar = false }
+                    }
             }
+        }
+        // The right side folds by the window's width, as Finder's does.
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            contentWidth = $0
+        }
+        .onChange(of: model.openedFile) { _, opened in
+            if opened != nil { model.isCustomizingToolbar = false }
+        }
+        .onDisappear { model.isCustomizingToolbar = false }
+        .sheet(item: $model.validationReport) { report in
+            FilesValidationSheet(report: report) { line in model.open(report.name, atLine: line) }
         }
         .animation(Motion.standard, value: model.openedFile)
         .task(id: model.path) { await model.reload() }
         .onChange(of: model.showsHidden) {
             model.selection = model.selection.filter { !$0.hasPrefix(".") || model.showsHidden }
         }
-        .onChange(of: model.isFiltering) { _, filtering in filterFocused = filtering }
         .onAppear { model.feedback = feedback }
         .sheet(item: $model.moveRequest) { request in
             MoveDestinationSheet(serverID: serverID, serverName: server?.name ?? "", request: request) { target in
@@ -63,44 +86,43 @@ struct FilesView: View {
         #endif
     }
 
-    // MARK: Path bar
-
-    private var pathBar: some View {
-        HStack(spacing: 8) {
-            Toggle(
-                L10n.t("native.files.selectAll"),
-                isOn: Binding(get: { model.allSelected }, set: { _ in model.toggleSelectAll() })
-            )
-            .toggleStyle(.checkbox)
-            .labelsHidden()
-            .help(L10n.t("native.files.selectAll"))
-            .disabled(model.visibleRows.isEmpty)
-
-            breadcrumb
-                .popover(isPresented: folderActivityShown, arrowEdge: .bottom) {
-                    if let activity = model.activity { FileActivityBubble(activity: activity) }
-                }
-
-            favoritesMenu
-
-            Spacer(minLength: 8)
-
-            if model.isFiltering || !model.filter.isEmpty {
-                filterField
-                    .transition(.motionFade)
-            }
-
-            FilesBar(model: model)
-
-            if !hiddenBarGroups.contains(FilesBarSettings.Group.layout.rawValue) {
-                layoutControls
-            }
+    /// The two sides of the flexible space, each a bar of its own.
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        let left = bar(.left)
+        let right = bar(.right)
+        if #available(macOS 26, *) {
+            ToolbarItem(placement: .navigation) { left }.sharedBackgroundVisibility(.hidden)
+            ToolbarSpacer(.flexible)
+            ToolbarItem(placement: .primaryAction) { right }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) { left }
+            ToolbarItem(placement: .primaryAction) { right }
         }
-        .frame(height: 40)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+    }
+
+    private func bar(_ side: FilesToolbar.Side) -> FilesToolbar {
+        FilesToolbar(
+            side: side, model: model, layout: toolbarLayout, serverName: serverName,
+            windowWidth: contentWidth, isSearchExpanded: $isSearchExpanded)
+    }
+
+    /// The folder in its view and the path bar. Search is always on the
+    /// toolbar (⌘F widens it); ⌘C, ⌘V and ⌘Z act on files here and on text
+    /// in a field.
+    private var browser: some View {
+        VStack(spacing: 0) {
+            // Not animated: an animation that reaches the AppKit table keeps it re-measuring.
+            layout
+            FilesPathBar(model: model, serverName: serverName)
+        }
         .background { FilesShortcuts(model: model) }
-        .animation(Motion.snappy, value: model.isFiltering)
+        .onCommand(#selector(NSText.copy(_:))) { model.copyItems(model.selection) }
+        .onCommand(#selector(NSText.paste(_:))) { Task { await model.paste(move: false) } }
+        .onCommand(Selector(("undo:"))) { if model.undoManager.canUndo { model.undoManager.undo() } }
+        .onCommand(Selector(("redo:"))) { if model.undoManager.canRedo { model.undoManager.redo() } }
+        // The View and Go menus act on this model while the browser shows.
+        .focusedSceneValue(\.filesModel, model)
     }
 
     // MARK: Layouts
@@ -116,119 +138,6 @@ struct FilesView: View {
             }
         }
         .animation(Motion.standard, value: model.viewMode)
-    }
-
-    private var hiddenBarGroups: Set<String> {
-        Set(hiddenBarGroupsSetting.split(separator: ",").map(String.init))
-    }
-
-    /// Grouping (not in column view) and the four views as a sliding switch.
-    private var layoutControls: some View {
-        @Bindable var model = model
-        return HStack(spacing: 8) {
-            if model.viewMode != .columns {
-                GlassChoiceButton(
-                    symbol: "square.grid.3x1.below.line.grid.1x2", selection: $model.grouping,
-                    options: FilesGrouping.allCases, title: { L10n.t($0.titleKey) }
-                )
-                .fixedSize()
-                .help(L10n.t("native.files.groupBy"))
-                .transition(.motionFade)
-            }
-            GlassSegmentedPicker(
-                FilesViewMode.allCases, selection: $model.viewMode, title: { L10n.t($0.titleKey) },
-                symbol: \.symbol, showsTitles: false
-            )
-            .fixedSize()
-        }
-        .animation(Motion.snappy, value: model.viewMode == .columns)
-    }
-
-    private var folderActivityShown: Binding<Bool> {
-        Binding(
-            get: { model.activity?.anchor == .folder },
-            set: { shown in
-                if !shown, model.activity?.anchor == .folder, model.activity?.state == .done { model.activity = nil }
-            }
-        )
-    }
-
-    /// Server name first, then each folder.
-    private var breadcrumb: some View {
-        HStack(spacing: 2) {
-            crumb(server?.name ?? L10n.t("native.files.servers"), depth: 0)
-            ForEach(Array(model.path.enumerated()), id: \.offset) { index, name in
-                Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                crumb(name, depth: index + 1)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.t("files.breadcrumb.label"))
-    }
-
-    private func crumb(_ title: String, depth: Int) -> some View {
-        Button(title) {
-            model.navigate(to: Array(model.path.prefix(depth)))
-        }
-        .buttonStyle(.borderless)
-        .fontWeight(depth == model.path.count ? .semibold : .regular)
-        .foregroundStyle(depth == model.path.count ? .primary : .secondary)
-        .lineLimit(1)
-    }
-
-    /// The star: marks this folder, and lists the marked folders to jump to.
-    private var favoritesMenu: some View {
-        Menu {
-            Button(
-                L10n.t(model.isFavorite ? "native.files.removeFavorite" : "native.files.addFavorite"),
-                systemImage: model.isFavorite ? "star.slash" : "star"
-            ) {
-                model.toggleFavorite()
-            }
-            if !model.favorites.isEmpty {
-                Section(L10n.t("native.files.favorites")) {
-                    ForEach(model.favorites, id: \.self) { favorite in
-                        Button(favorite.isEmpty ? (server?.name ?? "") : favorite, systemImage: "folder") {
-                            model.openFavorite(favorite)
-                        }
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: model.isFavorite ? "star.fill" : "star")
-                .foregroundStyle(model.isFavorite ? Color.yellow : .secondary)
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(L10n.t("native.files.favorites"))
-    }
-
-    private var filterField: some View {
-        @Bindable var model = model
-        return HStack(spacing: 4) {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-                .foregroundStyle(.secondary)
-            TextField(L10n.t("native.files.filter"), text: $model.filter, prompt: Text(L10n.t("native.files.filter")))
-                .textFieldStyle(.plain)
-                .focused($filterFocused)
-                .onExitCommand {
-                    model.filter = ""
-                    model.isFiltering = false
-                }
-            if !model.filter.isEmpty {
-                Button(L10n.t("native.settings.clearSearch"), systemImage: "xmark.circle.fill") { model.filter = "" }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .frame(width: 220)
-        .glassSurface(Capsule(), interactive: true)
     }
 
     #if DEBUG

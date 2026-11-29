@@ -38,10 +38,9 @@ enum SettingsSearch {
                     [
                         "settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsPaging",
                         "native.settings.fileIcons.files", "native.settings.fileIcons.folders",
-                        "native.settings.filesView",
+                        "native.settings.filesView", "native.files.showHidden",
                     ]
                 ),
-                ("native.settings.filesBar", FilesBarSettings.Group.allCases.map(\.titleKey)),
                 ("settings.update.title", ["native.settings.updateCheck", "settings.update.channelLabel"]),
                 ("settings.security.title", ["settings.security.label"]),
             ]

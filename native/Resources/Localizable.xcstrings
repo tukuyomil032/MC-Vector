@@ -9060,6 +9060,24 @@
         }
       }
     },
+    "native.files.activity.pasting": {
+      "comment": "Placeholders: {subject}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasting {subject}…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{subject}をペーストしています…"
+          }
+        }
+      }
+    },
     "native.files.activity.pathCopied": {
       "extractionState": "manual",
       "localizations": {
@@ -9181,6 +9199,40 @@
         }
       }
     },
+    "native.files.copyItems": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Items"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目をコピー"
+          }
+        }
+      }
+    },
+    "native.files.copyItemsFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not copy the items to the clipboard."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目をクリップボードにコピーできませんでした。"
+          }
+        }
+      }
+    },
     "native.files.copyPath": {
       "extractionState": "manual",
       "localizations": {
@@ -9194,6 +9246,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "パスをコピー"
+          }
+        }
+      }
+    },
+    "native.files.copySuffix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "copy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー"
           }
         }
       }
@@ -10084,6 +10153,176 @@
         }
       }
     },
+    "native.files.menu.customizeToolbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize Toolbar…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールバーをカスタマイズ…"
+          }
+        }
+      }
+    },
+    "native.files.menu.go": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動"
+          }
+        }
+      }
+    },
+    "native.files.menu.groupBy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group By"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループ"
+          }
+        }
+      }
+    },
+    "native.files.menu.serverFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Folder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーフォルダ"
+          }
+        }
+      }
+    },
+    "native.files.menu.up": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enclosing Folder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上のフォルダ"
+          }
+        }
+      }
+    },
+    "native.files.menu.view": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        }
+      }
+    },
+    "native.files.menu.view.columns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as Columns"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラム表示"
+          }
+        }
+      }
+    },
+    "native.files.menu.view.gallery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as Gallery"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ギャラリー表示"
+          }
+        }
+      }
+    },
+    "native.files.menu.view.icons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as Icons"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコン表示"
+          }
+        }
+      }
+    },
+    "native.files.menu.view.list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as List"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リスト表示"
+          }
+        }
+      }
+    },
     "native.files.modified": {
       "extractionState": "manual",
       "localizations": {
@@ -10097,6 +10336,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新日時"
+          }
+        }
+      }
+    },
+    "native.files.move": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動"
           }
         }
       }
@@ -10256,6 +10512,23 @@
         }
       }
     },
+    "native.files.newFolderWithItems": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Folder with Items"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択項目から新規フォルダ"
+          }
+        }
+      }
+    },
     "native.files.noFolders": {
       "extractionState": "manual",
       "localizations": {
@@ -10372,6 +10645,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "その他…"
+          }
+        }
+      }
+    },
+    "native.files.overflowServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー"
+          }
+        }
+      }
+    },
+    "native.files.paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペースト"
+          }
+        }
+      }
+    },
+    "native.files.pasteIntoDescendant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A folder cannot be pasted into itself or one of its subfolders."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを、そのフォルダ自身や中のフォルダにはペーストできません。"
+          }
+        }
+      }
+    },
+    "native.files.pasteMove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Item Here"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目をここに移動"
           }
         }
       }
@@ -10547,6 +10888,278 @@
         }
       }
     },
+    "native.files.toolbarCopy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.addSpace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag Space between two buttons to split their group."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 つのボタンの間にスペースを入れると、グループが分かれます。"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.dragDefaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…or drag the default set into the toolbar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…または、デフォルトセットをツールバーにドラッグしてください。"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.dragItems": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag your favorite items into the toolbar…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "よく使う項目をツールバーにドラッグしてください…"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.groups": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making groups"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループの作り方"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.removeSpace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a space off the toolbar: the buttons on both sides join one piece of glass."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペースをツールバーから外すと、両側のボタンが 1 つのガラスにつながります。"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.restoreDefaults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Defaults"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに戻す"
+          }
+        }
+      }
+    },
+    "native.files.toolbarEditor.stack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a button next to another: it joins that group. Drop it on the middle of the line between two groups: it stands alone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボタンを別のボタンの横に落とすと、そのグループに入ります。グループの間の線のまん中に落とすと、1 つだけの枠になります。"
+          }
+        }
+      }
+    },
+    "native.files.toolbarFlexibleSpace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexible Space"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレキシブルスペース"
+          }
+        }
+      }
+    },
+    "native.files.toolbarNewFolderWithSelection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Folder with Selection"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択項目から新規フォルダ"
+          }
+        }
+      }
+    },
+    "native.files.toolbarPaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペースト"
+          }
+        }
+      }
+    },
+    "native.files.toolbarShare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有"
+          }
+        }
+      }
+    },
+    "native.files.toolbarSpace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペース"
+          }
+        }
+      }
+    },
+    "native.files.toolbarUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消す"
+          }
+        }
+      }
+    },
+    "native.files.toolbarValidate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Format"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書式をチェック"
+          }
+        }
+      }
+    },
     "native.files.trashConfirm": {
       "comment": "Placeholders: {subject}",
       "extractionState": "manual",
@@ -10595,6 +11208,388 @@
           "stringUnit": {
             "state": "translated",
             "value": "フォルダの中の項目もゴミ箱に入ります。"
+          }
+        }
+      }
+    },
+    "native.files.undo.entryMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An item needed for this operation no longer exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作する項目が見つかりません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.alreadyExists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An item with the same name already exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の項目がすでにあります。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item no longer exists."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目が見つかりません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.notDirectory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination folder is missing or is not a directory."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動先のフォルダが見つからないか、フォルダではありません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.notEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder is not empty."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダが空ではありません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.outsideRoot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item is outside the server folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目がサーバーフォルダの外にあります。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.rollbackFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The operation failed and some items could not be returned to their previous locations."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作に失敗し、一部の項目を元の場所に戻せませんでした。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.symbolicLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paths containing symbolic links cannot be used."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シンボリックリンクを含むパスは操作できません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.error.unsupportedEntry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item type cannot be handled by undo or redo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この種類の項目は取り消し・やり直しに対応していません。"
+          }
+        }
+      }
+    },
+    "native.files.undo.folderCleanupFailed": {
+      "comment": "Placeholders: {operation}, {cleanup}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{operation} Cleaning up the created folder also failed. {cleanup}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{operation} 作ったフォルダの片付けにも失敗しました。{cleanup}"
+          }
+        }
+      }
+    },
+    "native.files.undo.folderNotEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new folder contains items that were not part of this action."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいフォルダに、この操作の対象ではない項目が入っています。"
+          }
+        }
+      }
+    },
+    "native.files.undo.pathChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file path has changed or is occupied by another item."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作のあとにファイルの場所が変わったか、同じ場所に別の項目があります。"
+          }
+        }
+      }
+    },
+    "native.files.undo.rollbackFailed": {
+      "comment": "Placeholders: {operation}, {rollback}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{operation} Restoring the previous state also failed. {rollback}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{operation} 元に戻す処理にも失敗しました。{rollback}"
+          }
+        }
+      }
+    },
+    "native.files.undoFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo or Redo Failed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消し・やり直しに失敗しました"
+          }
+        }
+      }
+    },
+    "native.files.validationLine": {
+      "comment": "Placeholders: {line}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line {line}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{line} 行目"
+          }
+        }
+      }
+    },
+    "native.files.validationOK": {
+      "comment": "Placeholders: {name}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No problems in {name}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} に問題はありません"
+          }
+        }
+      }
+    },
+    "native.files.validationOpenLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at this line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この行を開く"
+          }
+        }
+      }
+    },
+    "native.files.validationParserUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The syntax validation parser is unavailable."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き方を検査するパーサーを使えません。"
+          }
+        }
+      }
+    },
+    "native.files.validationProblems": {
+      "comment": "Placeholders: {count}, {name}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} problems in {name}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} に {count} 件の問題があります"
+          }
+        }
+      }
+    },
+    "native.files.validationSyntax": {
+      "comment": "Placeholders: {format}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid {format} syntax."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{format}の書き方に誤りがあります。"
+          }
+        }
+      }
+    },
+    "native.files.validationUnavailable": {
+      "comment": "Placeholders: {details}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not validate the file. {details}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを検査できませんでした。{details}"
+          }
+        }
+      }
+    },
+    "native.files.validationUnsupported": {
+      "comment": "Placeholders: {name}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} cannot be checked"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} はチェックできない種類です"
           }
         }
       }
@@ -10867,23 +11862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "カラーは、world、plugins、logs などのフォルダを、それぞれ色付きのアイコンで表示します。シンプルは、どのフォルダもアクセントカラーで表示します。"
-          }
-        }
-      }
-    },
-    "native.help.native.settings.filesBar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which groups of buttons the Files view shows next to the path. Keyboard shortcuts work either way."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイル画面のパスの横に出すボタンの塊を選びます。隠した塊も、キー操作は使えます。"
           }
         }
       }
@@ -13433,142 +14411,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "シンプル"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Files Bar"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイル画面のバー"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.archive": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compress and Extract"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "圧縮・解凍"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.create": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新規作成"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.edit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rename, Duplicate and Move"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名前を変更・複製・移動"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.layout": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View switch and grouping"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "表示の切り替えとグループ"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.navigation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back, Forward and Up"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "戻る・進む・上へ"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.trash": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move to Trash"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゴミ箱に入れる"
-          }
-        }
-      }
-    },
-    "native.settings.filesBar.view": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filter, Hidden Files and Finder"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "絞り込み・隠しファイル・Finder"
           }
         }
       }

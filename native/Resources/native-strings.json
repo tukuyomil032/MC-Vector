@@ -605,38 +605,6 @@
     "en": "Show in Finder",
     "ja": "Finder で表示"
   },
-  "native.settings.filesBar": {
-    "en": "Files Bar",
-    "ja": "ファイル画面のバー"
-  },
-  "native.help.native.settings.filesBar": {
-    "en": "Which groups of buttons the Files view shows next to the path. Keyboard shortcuts work either way.",
-    "ja": "ファイル画面のパスの横に出すボタンの塊を選びます。隠した塊も、キー操作は使えます。"
-  },
-  "native.settings.filesBar.navigation": {
-    "en": "Back, Forward and Up",
-    "ja": "戻る・進む・上へ"
-  },
-  "native.settings.filesBar.create": {
-    "en": "New",
-    "ja": "新規作成"
-  },
-  "native.settings.filesBar.edit": {
-    "en": "Rename, Duplicate and Move",
-    "ja": "名前を変更・複製・移動"
-  },
-  "native.settings.filesBar.archive": {
-    "en": "Compress and Extract",
-    "ja": "圧縮・解凍"
-  },
-  "native.settings.filesBar.trash": {
-    "en": "Move to Trash",
-    "ja": "ゴミ箱に入れる"
-  },
-  "native.settings.filesBar.view": {
-    "en": "Filter, Hidden Files and Finder",
-    "ja": "絞り込み・隠しファイル・Finder"
-  },
   "native.files.quoted": {
     "en": "“{name}”",
     "ja": "「{name}」"
@@ -732,6 +700,114 @@
   "native.files.copyPath": {
     "en": "Copy Path",
     "ja": "パスをコピー"
+  },
+  "native.files.toolbarCopy": {
+    "en": "Copy",
+    "ja": "コピー"
+  },
+  "native.files.toolbarPaste": {
+    "en": "Paste",
+    "ja": "ペースト"
+  },
+  "native.files.toolbarNewFolderWithSelection": {
+    "en": "New Folder with Selection",
+    "ja": "選択項目から新規フォルダ"
+  },
+  "native.files.toolbarShare": {
+    "en": "Share",
+    "ja": "共有"
+  },
+  "native.files.toolbarUndo": {
+    "en": "Undo",
+    "ja": "取り消す"
+  },
+  "native.files.toolbarValidate": {
+    "en": "Check Format",
+    "ja": "書式をチェック"
+  },
+  "native.files.validationOK": { "en": "No problems in {name}", "ja": "{name} に問題はありません" },
+  "native.files.validationUnsupported": {
+    "en": "{name} cannot be checked",
+    "ja": "{name} はチェックできない種類です"
+  },
+  "native.files.validationProblems": {
+    "en": "{count} problems in {name}",
+    "ja": "{name} に {count} 件の問題があります"
+  },
+  "native.files.validationLine": { "en": "Line {line}", "ja": "{line} 行目" },
+  "native.files.validationOpenLine": { "en": "Open at this line", "ja": "この行を開く" },
+  "native.files.menu.view": { "en": "View", "ja": "表示" },
+  "native.files.pasteMove": { "en": "Move Item Here", "ja": "項目をここに移動" },
+  "native.files.overflowServer": { "en": "Server", "ja": "サーバー" },
+  "native.files.copyItems": { "en": "Copy Items", "ja": "項目をコピー" },
+  "native.files.copyItemsFailed": {
+    "en": "Could not copy the items to the clipboard.",
+    "ja": "項目をクリップボードにコピーできませんでした。"
+  },
+  "native.files.copySuffix": { "en": "copy", "ja": "コピー" },
+  "native.files.paste": { "en": "Paste", "ja": "ペースト" },
+  "native.files.pasteIntoDescendant": {
+    "en": "A folder cannot be pasted into itself or one of its subfolders.",
+    "ja": "フォルダを、そのフォルダ自身や中のフォルダにはペーストできません。"
+  },
+  "native.files.newFolderWithItems": { "en": "New Folder with Items", "ja": "選択項目から新規フォルダ" },
+  "native.files.activity.pasting": { "en": "Pasting {subject}…", "ja": "{subject}をペーストしています…" },
+  "native.files.move": { "en": "Move", "ja": "移動" },
+  "native.files.undoFailed": { "en": "Undo or Redo Failed", "ja": "取り消し・やり直しに失敗しました" },
+  "native.files.undo.error.outsideRoot": {
+    "en": "The item is outside the server folder.",
+    "ja": "項目がサーバーフォルダの外にあります。"
+  },
+  "native.files.undo.error.missing": { "en": "The item no longer exists.", "ja": "項目が見つかりません。" },
+  "native.files.undo.error.alreadyExists": {
+    "en": "An item with the same name already exists.",
+    "ja": "同じ名前の項目がすでにあります。"
+  },
+  "native.files.undo.error.symbolicLink": {
+    "en": "Paths containing symbolic links cannot be used.",
+    "ja": "シンボリックリンクを含むパスは操作できません。"
+  },
+  "native.files.undo.error.notDirectory": {
+    "en": "The destination folder is missing or is not a directory.",
+    "ja": "移動先のフォルダが見つからないか、フォルダではありません。"
+  },
+  "native.files.undo.error.notEmpty": { "en": "The folder is not empty.", "ja": "フォルダが空ではありません。" },
+  "native.files.undo.error.rollbackFailed": {
+    "en": "The operation failed and some items could not be returned to their previous locations.",
+    "ja": "操作に失敗し、一部の項目を元の場所に戻せませんでした。"
+  },
+  "native.files.undo.error.unsupportedEntry": {
+    "en": "This item type cannot be handled by undo or redo.",
+    "ja": "この種類の項目は取り消し・やり直しに対応していません。"
+  },
+  "native.files.undo.folderNotEmpty": {
+    "en": "The new folder contains items that were not part of this action.",
+    "ja": "新しいフォルダに、この操作の対象ではない項目が入っています。"
+  },
+  "native.files.undo.entryMissing": {
+    "en": "An item needed for this operation no longer exists.",
+    "ja": "操作する項目が見つかりません。"
+  },
+  "native.files.undo.pathChanged": {
+    "en": "A file path has changed or is occupied by another item.",
+    "ja": "操作のあとにファイルの場所が変わったか、同じ場所に別の項目があります。"
+  },
+  "native.files.undo.rollbackFailed": {
+    "en": "{operation} Restoring the previous state also failed. {rollback}",
+    "ja": "{operation} 元に戻す処理にも失敗しました。{rollback}"
+  },
+  "native.files.undo.folderCleanupFailed": {
+    "en": "{operation} Cleaning up the created folder also failed. {cleanup}",
+    "ja": "{operation} 作ったフォルダの片付けにも失敗しました。{cleanup}"
+  },
+  "native.files.validationSyntax": { "en": "Invalid {format} syntax.", "ja": "{format}の書き方に誤りがあります。" },
+  "native.files.validationUnavailable": {
+    "en": "Could not validate the file. {details}",
+    "ja": "ファイルを検査できませんでした。{details}"
+  },
+  "native.files.validationParserUnavailable": {
+    "en": "The syntax validation parser is unavailable.",
+    "ja": "書き方を検査するパーサーを使えません。"
   },
   "native.files.showHidden": {
     "en": "Show Hidden Files",
@@ -1174,7 +1250,6 @@
     "en": "The view a folder opens in until you switch it. Each folder remembers the view you switch it to.",
     "ja": "フォルダを初めて開いたときの表示です。フォルダごとに切り替えた表示は、そのフォルダで覚えます。"
   },
-  "native.settings.filesBar.layout": { "en": "View switch and grouping", "ja": "表示の切り替えとグループ" },
   "native.files.view.icons": { "en": "Icons", "ja": "アイコン" },
   "native.files.view.list": { "en": "List", "ja": "リスト" },
   "native.files.view.columns": { "en": "Columns", "ja": "カラム" },
@@ -1183,6 +1258,40 @@
   "native.files.kind": { "en": "Kind", "ja": "種類" },
   "native.files.where": { "en": "Where", "ja": "場所" },
   "native.files.lines": { "en": "Lines", "ja": "行数" },
+  "native.files.menu.go": { "en": "Go", "ja": "移動" },
+  "native.files.menu.groupBy": { "en": "Group By", "ja": "グループ" },
+  "native.files.menu.up": { "en": "Enclosing Folder", "ja": "上のフォルダ" },
+  "native.files.menu.serverFolder": { "en": "Server Folder", "ja": "サーバーフォルダ" },
+  "native.files.menu.customizeToolbar": { "en": "Customize Toolbar…", "ja": "ツールバーをカスタマイズ…" },
+  "native.files.toolbarSpace": { "en": "Space", "ja": "スペース" },
+  "native.files.toolbarEditor.dragItems": {
+    "en": "Drag your favorite items into the toolbar…",
+    "ja": "よく使う項目をツールバーにドラッグしてください…"
+  },
+  "native.files.toolbarEditor.dragDefaults": {
+    "en": "…or drag the default set into the toolbar.",
+    "ja": "…または、デフォルトセットをツールバーにドラッグしてください。"
+  },
+  "native.files.toolbarEditor.groups": { "en": "Making groups", "ja": "グループの作り方" },
+  "native.files.toolbarEditor.removeSpace": {
+    "en": "Drag a space off the toolbar: the buttons on both sides join one piece of glass.",
+    "ja": "スペースをツールバーから外すと、両側のボタンが 1 つのガラスにつながります。"
+  },
+  "native.files.toolbarEditor.stack": {
+    "en": "Drop a button next to another: it joins that group. Drop it on the middle of the line between two groups: it stands alone.",
+    "ja": "ボタンを別のボタンの横に落とすと、そのグループに入ります。グループの間の線のまん中に落とすと、1 つだけの枠になります。"
+  },
+  "native.files.toolbarEditor.addSpace": {
+    "en": "Drag Space between two buttons to split their group.",
+    "ja": "2 つのボタンの間にスペースを入れると、グループが分かれます。"
+  },
+  "native.files.toolbarFlexibleSpace": { "en": "Flexible Space", "ja": "フレキシブルスペース" },
+  "native.files.toolbarEditor.restoreDefaults": { "en": "Restore Defaults", "ja": "デフォルトに戻す" },
+  "native.files.toolbarEditor.done": { "en": "Done", "ja": "完了" },
+  "native.files.menu.view.icons": { "en": "as Icons", "ja": "アイコン表示" },
+  "native.files.menu.view.list": { "en": "as List", "ja": "リスト表示" },
+  "native.files.menu.view.columns": { "en": "as Columns", "ja": "カラム表示" },
+  "native.files.menu.view.gallery": { "en": "as Gallery", "ja": "ギャラリー表示" },
   "native.files.encoding": { "en": "Encoding", "ja": "文字コード" },
   "native.files.encoding.utf8": { "en": "UTF-8", "ja": "UTF-8" },
   "native.files.encoding.utf8bom": { "en": "UTF-8 with BOM", "ja": "UTF-8（BOM 付き）" },
