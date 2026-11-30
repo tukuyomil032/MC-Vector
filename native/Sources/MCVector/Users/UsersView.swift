@@ -319,7 +319,7 @@ private struct UsersCard: View {
     #endif
 }
 
-private struct UserRow: View {
+struct UserRow: View {
     let entry: PlayerEntry
     let isIP: Bool
     var isRemoving = false
@@ -358,8 +358,10 @@ private struct UserRow: View {
         .onHover { hovering in withAnimation(Motion.snappy) { isHovered = hovering } }
     }
 
+    private var meta: String? { Self.meta(entry) }
+
     /// Reason and operator level, like React's row meta.
-    private var meta: String? {
+    static func meta(_ entry: PlayerEntry) -> String? {
         let parts = [entry.reason, entry.level.map { L10n.t("users.level", ["level": "\($0)"]) }]
             .compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -368,7 +370,7 @@ private struct UserRow: View {
 
 /// The player's face from minotar.net, then Steve's, then a person symbol.
 /// IP rows show a globe.
-private struct UserAvatar: View {
+struct UserAvatar: View {
     let name: String
     let isIP: Bool
     @State private var stage = 0
@@ -397,7 +399,10 @@ private struct UserAvatar: View {
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
-    private var url: URL? {
+    private var url: URL? { Self.url(name, stage: stage) }
+
+    /// The player's face first, Steve's after one failure.
+    static func url(_ name: String, stage: Int) -> URL? {
         let player = stage == 0 ? name : "MHF_Steve"
         let encoded = player.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? player
         return URL(string: "https://minotar.net/avatar/\(encoded)/64")
