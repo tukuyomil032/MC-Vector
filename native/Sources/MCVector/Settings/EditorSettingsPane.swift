@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import AppKit
 import GlassKit
 import SwiftUI
 
@@ -25,7 +26,7 @@ struct EditorSettingsPane: View {
                     HStack(spacing: 10) {
                         Slider(value: $settings.fontSize, in: EditorSettings.fontSizes, step: 1)
                             .frame(width: 180)
-                        Text("\(Int(settings.fontSize)) pt")
+                        Text(verbatim: Self.fontSizeLabel(settings.fontSize))
                             .monospacedDigit()
                             .contentTransition(.numericText(value: settings.fontSize))
                             .animation(Motion.snappy, value: settings.fontSize)
@@ -44,6 +45,9 @@ struct EditorSettingsPane: View {
         .formStyle(.grouped)
     }
 
+    /// The slider's value in points, such as "13 pt".
+    nonisolated static func fontSizeLabel(_ size: Double) -> String { "\(Int(size)) pt" }
+
     private func toggleRow(_ key: String, _ isOn: Binding<Bool>) -> some View {
         SettingsRow(key: key) {
             Toggle(L10n.t(key), isOn: isOn).toggleStyle(.switch).labelsHidden()
@@ -52,8 +56,13 @@ struct EditorSettingsPane: View {
 }
 
 /// Theme cards in a grid; the selected one gets an accent ring.
-private struct ThemeGrid: View {
+struct ThemeGrid: View {
     @Binding var selection: String
+
+    /// A card is a button, and the chosen one is also selected.
+    nonisolated static func traits(isSelected: Bool) -> AccessibilityTraits {
+        isSelected ? [.isButton, .isSelected] : .isButton
+    }
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 12)], spacing: 14) {
@@ -62,14 +71,14 @@ private struct ThemeGrid: View {
                     .onTapGesture {
                         withAnimation(Motion.snappy) { selection = theme.id }
                     }
-                    .accessibilityAddTraits(theme.id == selection ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAddTraits(Self.traits(isSelected: theme.id == selection))
             }
         }
         .padding(.vertical, 4)
     }
 }
 
-private struct ThemeCard: View {
+struct ThemeCard: View {
     let theme: EditorTheme
     let isSelected: Bool
     @Environment(\.colorScheme) private var colorScheme
@@ -86,9 +95,9 @@ private struct ThemeCard: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(
                             isSelected ? Color.accentColor : Color.primary.opacity(0.12),
-                            lineWidth: isSelected ? 2.5 : 1)
+                            lineWidth: Self.ringWidth(isSelected: isSelected))
                 }
-                .scaleEffect(isHovered && !isSelected ? 1.02 : 1)
+                .scaleEffect(Self.hoverScale(isHovered: isHovered, isSelected: isSelected))
                 .shadow(color: .black.opacity(isHovered ? 0.18 : 0.08), radius: isHovered ? 6 : 2, y: 1)
             HStack(spacing: 4) {
                 if isSelected {
@@ -97,7 +106,7 @@ private struct ThemeCard: View {
                         .transition(.motionPop)
                 }
                 Text(theme.name)
-                    .fontWeight(isSelected ? .semibold : .regular)
+                    .fontWeight(Self.nameWeight(isSelected: isSelected))
                 if theme.isAutomatic {
                     Text(L10n.t("native.settings.editor.automatic"))
                         .font(.caption2)
@@ -112,6 +121,19 @@ private struct ThemeCard: View {
         .contentShape(Rectangle())
         .onHover { hovering in withAnimation(Motion.snappy) { isHovered = hovering } }
         .animation(Motion.snappy, value: isSelected)
+    }
+
+    /// The picked card's ring is thicker, so the choice reads from the shape too.
+    nonisolated static func ringWidth(isSelected: Bool) -> CGFloat { isSelected ? 2.5 : 1 }
+
+    /// An unpicked card lifts a little on hover; the picked one stays put.
+    nonisolated static func hoverScale(isHovered: Bool, isSelected: Bool) -> CGFloat {
+        isHovered && !isSelected ? 1.02 : 1
+    }
+
+    /// The picked card's name is bold.
+    nonisolated static func nameWeight(isSelected: Bool) -> Font.Weight {
+        isSelected ? .semibold : .regular
     }
 }
 
@@ -133,8 +155,13 @@ struct ThemeSample: View {
 
     private func line(_ parts: [(String, String)]) -> Text {
         parts.reduce(Text("")) { text, part in
-            let color = palette.color(forToken: part.1).map { Color(nsColor: $0) } ?? palette.foreground.color
+            let color = Color(nsColor: Self.tokenColor(palette, token: part.1))
             return text + Text(part.0).foregroundStyle(color)
         }
+    }
+
+    /// The color of a token; a token the theme leaves out is drawn in the text color.
+    nonisolated static func tokenColor(_ palette: EditorTheme.Palette, token: String) -> NSColor {
+        palette.color(forToken: token) ?? palette.foreground.nsColor
     }
 }

@@ -86,7 +86,7 @@ struct AppGeneralPane: View {
                 }
                 SettingsRow(
                     key: "settings.update.channelLabel",
-                    note: model.settings.updateChannel == "beta" ? L10n.t("native.settings.betaWarning") : nil
+                    note: Self.channelNoteKey(model.settings.updateChannel).map { L10n.t($0) }
                 ) {
                     Picker(L10n.t("settings.update.channelLabel"), selection: updateChannel) {
                         Text(L10n.t("settings.update.channels.stable")).tag("stable")
@@ -99,7 +99,9 @@ struct AppGeneralPane: View {
             Section(L10n.t("settings.security.title")) {
                 SettingsRow(
                     key: "settings.security.label",
-                    note: model.settings.allowUnverifiedPluginDownloads ? L10n.t("settings.security.warning") : nil
+                    note: Self.securityNoteKey(allowUnverified: model.settings.allowUnverifiedPluginDownloads).map {
+                        L10n.t($0)
+                    }
                 ) {
                     Toggle(L10n.t("settings.security.label"), isOn: allowUnverified)
                         .toggleStyle(.switch)
@@ -111,11 +113,26 @@ struct AppGeneralPane: View {
         .settingsErrorAlert($model.error)
     }
 
+    /// The note under the channel picker: a beta build may be unstable. Nil for stable.
+    nonisolated static func channelNoteKey(_ channel: String) -> String? {
+        channel == "beta" ? "native.settings.betaWarning" : nil
+    }
+
+    /// The note under the unverified-downloads switch, shown only while it is on.
+    nonisolated static func securityNoteKey(allowUnverified: Bool) -> String? {
+        allowUnverified ? "settings.security.warning" : nil
+    }
+
+    /// The language the picker shows: the stored one, or the app's current language.
+    nonisolated static func shownLanguage(stored: String?, current: String) -> String {
+        stored ?? current
+    }
+
     // MARK: Bindings that save at once
 
     private var language: Binding<String> {
         Binding(
-            get: { model.settings.locale ?? L10n.language },
+            get: { Self.shownLanguage(stored: model.settings.locale, current: L10n.language) },
             set: { newValue in
                 do throws(CoreError) {
                     try CoreClient.setLocale(newValue)
@@ -159,9 +176,13 @@ struct AppGeneralPane: View {
 struct AboutPane: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "–"
-        let build = info?["CFBundleVersion"] as? String ?? "–"
-        return "MC-Vector Native \(short) (\(build))"
+        return Self.versionText(
+            short: info?["CFBundleShortVersionString"] as? String, build: info?["CFBundleVersion"] as? String)
+    }
+
+    /// "MC-Vector Native <version> (<build>)"; a part the bundle lacks shows as a dash.
+    nonisolated static func versionText(short: String?, build: String?) -> String {
+        "MC-Vector Native \(short ?? "–") (\(build ?? "–"))"
     }
 
     var body: some View {
