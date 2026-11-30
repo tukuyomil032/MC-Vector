@@ -2,6 +2,7 @@
 
 import Foundation
 import Testing
+
 @testable import MCVectorCore
 
 @Suite("CoreError")
@@ -27,15 +28,9 @@ struct CoreErrorTests {
         #expect(CoreError.unexpected(Foreign()).code == "internal.unknown")
     }
 
-    @Test func getServersBeforeStartReportsNotStarted() async {
-        // start() is never called in the test process, so the core refuses data access.
-        await #expect(throws: CoreError.self) { try await CoreClient.servers() }
-        do {
-            _ = try await CoreClient.servers()
-        } catch {
-            #expect(error.code == "core.not_started")
-        }
-    }
+    // "core.not_started" before start() is tested in Rust (mcvector-ffi lib.rs):
+    // the test process starts the core for the core-backed tests (TestCore),
+    // so the order of suites would decide whether it had started here.
 }
 
 private final class BundleToken {}
