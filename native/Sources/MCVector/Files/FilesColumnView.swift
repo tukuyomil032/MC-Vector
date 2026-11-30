@@ -64,10 +64,7 @@ struct FilesColumnView: View {
     }
 
     /// The single selected file of the current folder.
-    private var previewRow: FileRow? {
-        guard model.selection.count == 1, let name = model.selection.first else { return nil }
-        return model.visibleRows.first { $0.name == name && !$0.isDirectory }
-    }
+    private var previewRow: FileRow? { model.columnPreviewRow }
 
     // MARK: Columns
 
@@ -128,7 +125,7 @@ struct FilesColumnView: View {
         }
         .contextMenu {
             if isCurrent {
-                FilesContextMenu(model: model, names: model.selection.contains(row.name) ? model.selection : [row.name])
+                FilesContextMenu(model: model, names: FilesContextMenu.names(for: row.name, selection: model.selection))
             }
         }
         .draggable(FileDrag.payload(row.name))
@@ -138,34 +135,53 @@ struct FilesColumnView: View {
         .fileInfoPopover(model, row: row, isEnabled: isCurrent)
     }
 
-    /// A folder opens to the right; a file is selected in its own column.
     private func choose(_ row: FileRow, in folder: [String], isCurrent: Bool) {
+        model.chooseInColumn(row, in: folder, isCurrent: isCurrent)
+    }
+
+    private func goLeft() -> KeyPress.Result { model.columnLeft() ? .handled : .ignored }
+
+    private func goRight() -> KeyPress.Result { model.columnRight() ? .handled : .ignored }
+
+    private func key(_ folder: [String]) -> String { folder.joined(separator: "/") }
+}
+
+/// Column view's moves, on the model so they can be tested without a view.
+extension FilesModel {
+    /// A folder opens to the right; a file is selected in its own column.
+    func chooseInColumn(_ row: FileRow, in folder: [String], isCurrent: Bool) {
         if row.isDirectory {
-            model.navigate(to: folder + [row.name])
+            navigate(to: folder + [row.name])
         } else if isCurrent {
-            model.click(row.name)
+            click(row.name)
         } else {
-            model.navigate(to: folder)
-            model.selection = [row.name]
-            model.selectionAnchor = row.name
+            navigate(to: folder)
+            selection = [row.name]
+            selectionAnchor = row.name
         }
     }
 
-    private func goLeft() -> KeyPress.Result {
-        guard let last = model.path.last else { return .ignored }
-        model.goUp()
-        model.selection = [last]
-        model.selectionAnchor = last
-        return .handled
+    /// ←: up one folder, with the folder just left selected. False at the root.
+    func columnLeft() -> Bool {
+        guard let last = path.last else { return false }
+        goUp()
+        selection = [last]
+        selectionAnchor = last
+        return true
     }
 
-    private func goRight() -> KeyPress.Result {
-        guard model.selection.count == 1, let name = model.selection.first,
-            model.visibleRows.contains(where: { $0.name == name && $0.isDirectory })
-        else { return .ignored }
-        model.open(name)
-        return .handled
+    /// →: into the one selected folder. False for a file or several entries.
+    func columnRight() -> Bool {
+        guard selection.count == 1, let name = selection.first,
+            visibleRows.contains(where: { $0.name == name && $0.isDirectory })
+        else { return false }
+        open(name)
+        return true
     }
 
-    private func key(_ folder: [String]) -> String { folder.joined(separator: "/") }
+    /// The single selected file of the current folder, for the preview column.
+    var columnPreviewRow: FileRow? {
+        guard selection.count == 1, let name = selection.first else { return nil }
+        return visibleRows.first { $0.name == name && !$0.isDirectory }
+    }
 }

@@ -32,7 +32,15 @@ struct FileIconView: View {
 
     /// The colored icon, or nil for the simple style (or a missing SVG).
     private var coloredImage: NSImage? {
-        guard (style ?? (isDirectory ? folderStyle : fileStyle)) == .color else { return nil }
+        guard Self.style(style, isDirectory: isDirectory, files: fileStyle, folders: folderStyle) == .color
+        else { return nil }
         return FileIconImages.image(named: FileIconCatalog.iconName(for: name, isDirectory: isDirectory))
+    }
+
+    /// A fixed style wins; otherwise folders and files follow their own setting.
+    nonisolated static func style(
+        _ fixed: FileIconStyle?, isDirectory: Bool, files: FileIconStyle, folders: FileIconStyle
+    ) -> FileIconStyle {
+        fixed ?? (isDirectory ? folders : files)
     }
 }

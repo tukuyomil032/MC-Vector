@@ -53,7 +53,7 @@ struct FilesGalleryView: View {
     /// The focused entry, as large as the space allows (up to 512 pt).
     private var stage: some View {
         GeometryReader { proxy in
-            let side = min(512, max(64, min(proxy.size.width, proxy.size.height) - 48))
+            let side = Self.stageSide(proxy.size)
             ZStack {
                 if let row = model.focusedRow {
                     FileThumbnailView(
@@ -108,7 +108,7 @@ struct FilesGalleryView: View {
                 model.click(row.name)
             }
             .contextMenu {
-                FilesContextMenu(model: model, names: model.selection.contains(row.name) ? model.selection : [row.name])
+                FilesContextMenu(model: model, names: FilesContextMenu.names(for: row.name, selection: model.selection))
             }
             .draggable(FileDrag.payload(row.name))
             .popover(isPresented: model.isShowingActivity(on: row.name), arrowEdge: .top) {
@@ -116,5 +116,11 @@ struct FilesGalleryView: View {
             }
             .fileInfoPopover(model, row: row, edge: .top)
             .help(row.name)
+    }
+
+    /// The stage's thumbnail: the shorter side less a 24 pt margin each way,
+    /// between 64 and 512 pt.
+    nonisolated static func stageSide(_ size: CGSize) -> CGFloat {
+        min(512, max(64, min(size.width, size.height) - 48))
     }
 }
