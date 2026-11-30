@@ -304,7 +304,8 @@ struct PluginsModelTests {
         let feedback = FeedbackCenter()
         let pending = PluginsModel.PendingInstall(
             title: "Essentials",
-            preview: preview(token: "never-issued", policy: .confirm(unknownCompatibility: false, unverifiedDownloads: false)),
+            preview: preview(
+                token: "never-issued", policy: .confirm(unknownCompatibility: false, unverifiedDownloads: false)),
             replacing: "Essentials.jar")
         await model.execute(pending, feedback: feedback)
         let request = await FeedbackDriver.error(feedback)
