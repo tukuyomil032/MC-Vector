@@ -337,8 +337,31 @@ pub async fn save_server_properties(
     .await
 }
 
+/// Like `save_server_properties`, but a missing server.properties is created
+/// from the updates (the Native settings show defaults for a server that has
+/// never run, and saving them writes the file, as the React app does). Port
+/// reporting stays strict: only a changed port is returned.
+pub async fn save_server_properties_creating(
+    operations: &ServerOperationManager,
+    app_data_dir: PathBuf,
+    registry: ServerRegistry,
+    server_id: String,
+    updates: HashMap<String, String>,
+) -> Result<Option<u16>, PropertiesError> {
+    save_server_properties_with_missing_policy(
+        operations,
+        app_data_dir,
+        registry,
+        server_id,
+        updates,
+        true,
+        false,
+    )
+    .await
+}
+
 /// Compatibility adapter for Tauri's historical ability to create a missing
-/// properties file on save. Native callers should use strict `save_server_properties`.
+/// properties file on save, which also reports the submitted port.
 pub async fn save_server_properties_compat(
     operations: &ServerOperationManager,
     app_data_dir: PathBuf,
@@ -895,6 +918,73 @@ mod tests {
             fs::read(server_dir.join("server.properties")).unwrap(),
             b"motd=created\nserver-port=25565\n"
         );
+    }
+
+    #[tokio::test]
+    async fn creating_save_writes_a_missing_file_and_reports_only_a_changed_port() {
+        let (directory, registry, server_dir) = registered_server_fixture();
+        let app_data_dir = directory.path().join("app");
+        let operations = ServerOperationManager::default();
+        let path = server_dir.join("server.properties");
+        assert!(!path.exists());
+
+        let saved = save_server_properties_creating(
+            &operations,
+            app_data_dir.clone(),
+            registry.clone(),
+            "server-1".to_string(),
+            HashMap::from([
+                ("motd".to_string(), "created".to_string()),
+                ("server-port".to_string(), "25565".to_string()),
+            ]),
+        )
+        .await
+        .expect("a missing file should be created");
+        // The new file is the first to name a port, so it is reported.
+        assert_eq!(saved, Some(25565));
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            b"motd=created\nserver-port=25565\n"
+        );
+
+        // Saving the same port again reports nothing (the Tauri adapter would).
+        let unchanged = save_server_properties_creating(
+            &operations,
+            app_data_dir.clone(),
+            registry.clone(),
+            "server-1".to_string(),
+            HashMap::from([("server-port".to_string(), "25565".to_string())]),
+        )
+        .await
+        .expect("an existing file should save");
+        assert_eq!(unchanged, None);
+
+        let changed = save_server_properties_creating(
+            &operations,
+            app_data_dir,
+            registry.clone(),
+            "server-1".to_string(),
+            HashMap::from([("server-port".to_string(), "25570".to_string())]),
+        )
+        .await
+        .expect("an existing file should save");
+        assert_eq!(changed, Some(25570));
+        assert_eq!(registry.get_servers().unwrap()[0].port, 25570.into());
+    }
+
+    #[tokio::test]
+    async fn strict_save_still_refuses_a_missing_file() {
+        let (directory, registry, _server_dir) = registered_server_fixture();
+        let error = save_server_properties(
+            &ServerOperationManager::default(),
+            directory.path().join("app"),
+            registry,
+            "server-1".to_string(),
+            HashMap::from([("motd".to_string(), "x".to_string())]),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.kind, PropertiesErrorKind::Missing);
     }
 
     #[test]
