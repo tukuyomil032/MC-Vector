@@ -78,6 +78,8 @@ struct GlassChoiceList<Value: Hashable>: View {
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
+        // No options: nothing to highlight (indexing would trap).
+        guard !options.isEmpty else { return .handled }
         let index = highlighted.flatMap { options.firstIndex(of: $0) } ?? -step
         highlighted = options[min(max(index + step, 0), options.count - 1)]
         return .handled
