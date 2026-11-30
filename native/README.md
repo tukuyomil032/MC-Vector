@@ -101,10 +101,31 @@ native/scripts/e2e.sh --locale en --all
 
 The default suite runs `E2E-relaunch`, `E2E-navigate`, and every `VERIFY-*`
 state except `VERIFY-real-*`. `--all` includes the real Paper states, which
-require network access and a compatible Java installation. Relaunch checks
+require network access and a compatible Java installation. `--offline` skips
+every state that reaches the internet (`NETWORK_IDS` in `e2e.sh`: the server
+jar downloads of `VERIFY-create-paper`, `-vanilla` and `-cancel`, and
+`VERIFY-real-*`) and lists them as `SKIP`. Relaunch checks
 window restoration across two direct executable launches and graceful quits;
 navigation checks routes and Settings; verification states emit explicit
-success/failure checks for server, file, and editor operations.
+success/failure checks for server, file, and editor operations. None of them
+posts system mouse events, so they need no Accessibility grant (only some
+capture states do).
+
+## CI
+
+- `.github/workflows/ci-native.yml` (every push touching `native/`, the
+  shared crates, or the strings and version sources): Lint & Format
+  (Xcode's `swift-format`, SwiftLint 0.65.1, `cargo fmt`), then
+  `native/build.sh` and `native/test.sh`.
+- `.github/workflows/ci-e2e-native.yml` (pull requests, `main`, or by hand):
+  `native/scripts/e2e.sh --offline`.
+
+Both run on `macos-26` with Xcode 26.3, the same as local builds. Builds are
+signed ad-hoc there (see [Signing debug builds](#signing-debug-builds)).
+`build.sh` and `test.sh` run with `VERBOSE=1`, so every tool's output is in the
+job log. A failed E2E state prints the last 40 lines of its app log (locally
+too); the full logs of every state are uploaded as the `native-e2e-logs`
+artifact.
 
 Each state gets fresh fixture data. The runner requires readiness, a living
 process for two seconds after readiness, and at least one successful check.
