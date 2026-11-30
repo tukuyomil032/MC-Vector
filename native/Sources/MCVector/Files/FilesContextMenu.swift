@@ -61,10 +61,10 @@ struct FilesContextMenu: View {
 
     @ViewBuilder
     private var entryMenu: some View {
-        let single = names.count == 1 ? names.first : nil
+        let single = Self.single(names)
         if let single {
             Button(L10n.t("native.files.open"), systemImage: "arrow.up.forward.app") { model.open(single) }
-            if model.items.first(where: { $0.name == single })?.isDirectory == false {
+            if Self.isFile(single, in: model.items) {
                 openWithMenu(single)
             }
         }
@@ -93,7 +93,7 @@ struct FilesContextMenu: View {
             Task { await model.compress(names) }
         }
         .disabled(model.isBusy)
-        if names.allSatisfy(FileKind.isZip) {
+        if Self.canExtract(names) {
             Button(L10n.t("files.contextMenu.extractItem"), systemImage: "arrow.up.bin") {
                 Task { await model.extract(names) }
             }
@@ -115,10 +115,10 @@ struct FilesContextMenu: View {
         }
         Divider()
         Button(L10n.t("native.files.revealInFinder"), systemImage: "folder") {
-            model.showInFinder(single ?? names.sorted()[0])
+            model.showInFinder(Self.revealTarget(names))
         }
         Button(L10n.t("native.files.copyPath"), systemImage: "link") { model.copyPaths(names) }
-        if let single, model.items.first(where: { $0.name == single })?.isDirectory == true {
+        if let single, Self.isFolder(single, in: model.items) {
             let relative = model.relative(single)
             Button(
                 L10n.t(model.favorites.contains(relative) ? "native.files.removeFavorite" : "native.files.addFavorite"),
@@ -131,6 +131,37 @@ struct FilesContextMenu: View {
         Button(L10n.t("native.files.moveToTrash"), systemImage: "trash", role: .destructive) {
             Task { await model.trash(names) }
         }
+    }
+
+    /// Right-clicking a selected entry acts on the whole selection; any other
+    /// entry, on that entry alone (as Finder does).
+    nonisolated static func names(for clicked: String, selection: Set<String>) -> Set<String> {
+        selection.contains(clicked) ? selection : [clicked]
+    }
+
+    /// The one entry the menu is for, or nil for several.
+    nonisolated static func single(_ names: Set<String>) -> String? {
+        names.count == 1 ? names.first : nil
+    }
+
+    /// Open With is for files; Add to Favorites for folders. An entry not in
+    /// the listing is neither.
+    nonisolated static func isFile(_ name: String, in items: [FileRow]) -> Bool {
+        items.first { $0.name == name }?.isDirectory == false
+    }
+
+    nonisolated static func isFolder(_ name: String, in items: [FileRow]) -> Bool {
+        items.first { $0.name == name }?.isDirectory == true
+    }
+
+    /// Extract only when every chosen entry is a zip.
+    nonisolated static func canExtract(_ names: Set<String>) -> Bool {
+        !names.isEmpty && names.allSatisfy(FileKind.isZip)
+    }
+
+    /// Reveal in Finder shows the one entry, or the first by name of several.
+    nonisolated static func revealTarget(_ names: Set<String>) -> String {
+        single(names) ?? names.sorted()[0]
     }
 
     /// "Open With": the default app, the other apps by name, then Other….

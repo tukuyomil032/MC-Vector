@@ -46,8 +46,7 @@ struct EditorDocCard: View {
     @ViewBuilder
     private var facts: some View {
         let hasRange = entry.min != nil || entry.max != nil
-        if entry.default != nil || hasRange || !(entry.values ?? []).isEmpty || entry.since != nil || entry.until != nil
-        {
+        if Self.hasFacts(entry) {
             VStack(alignment: .leading, spacing: 5) {
                 if let value = entry.default {
                     fact(L10n.t("native.editor.doc.default")) {
@@ -56,7 +55,7 @@ struct EditorDocCard: View {
                 }
                 if hasRange {
                     fact(L10n.t("native.editor.doc.range")) {
-                        Text("\(entry.min.map(Self.number) ?? "…") – \(entry.max.map(Self.number) ?? "…")")
+                        Text(Self.rangeText(min: entry.min, max: entry.max))
                             .font(.caption.monospaced())
                     }
                 }
@@ -93,7 +92,18 @@ struct EditorDocCard: View {
         }
     }
 
-    private static func number(_ value: Double) -> String {
+    /// The facts block shows when the entry has any of them.
+    nonisolated static func hasFacts(_ entry: SchemaEntry) -> Bool {
+        entry.default != nil || entry.min != nil || entry.max != nil || !(entry.values ?? []).isEmpty
+            || entry.since != nil || entry.until != nil
+    }
+
+    /// "0 – 20"; an open end is "…".
+    nonisolated static func rangeText(min: Double?, max: Double?) -> String {
+        "\(min.map(number) ?? "…") – \(max.map(number) ?? "…")"
+    }
+
+    nonisolated static func number(_ value: Double) -> String {
         // Int(exactly:) is nil for fractions, NaN, infinity and values past
         // Int's range (forge-common's 2^63 max), which Int(_:) traps on.
         Int(exactly: value).map(String.init) ?? String(value)
@@ -106,31 +116,39 @@ struct FlowLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
-        var (cursorX, cursorY, rowHeight, widest) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        return Self.fittingSize(Self.frames(sizes, width: width, spacing: spacing), width: width)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        for (subview, frame) in zip(subviews, Self.frames(sizes, width: bounds.width, spacing: spacing)) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    /// Each child left to right from (0, 0); a child that would cross `width`
+    /// starts the next line (a line's first child always stays, however wide).
+    static func frames(_ sizes: [CGSize], width: CGFloat, spacing: CGFloat) -> [CGRect] {
+        var (cursorX, cursorY, rowHeight) = (CGFloat(0), CGFloat(0), CGFloat(0))
+        return sizes.map { size in
             if cursorX > 0, cursorX + size.width > width {
                 cursorY += rowHeight + spacing
                 (cursorX, rowHeight) = (0, 0)
             }
+            let frame = CGRect(origin: CGPoint(x: cursorX, y: cursorY), size: size)
             cursorX += size.width + spacing
             rowHeight = max(rowHeight, size.height)
-            widest = max(widest, cursorX - spacing)
+            return frame
         }
-        return CGSize(width: min(widest, width), height: cursorY + rowHeight)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var (cursorX, cursorY, rowHeight) = (bounds.minX, bounds.minY, CGFloat(0))
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            if cursorX > bounds.minX, cursorX + size.width > bounds.maxX {
-                cursorY += rowHeight + spacing
-                (cursorX, rowHeight) = (bounds.minX, 0)
-            }
-            subview.place(at: CGPoint(x: cursorX, y: cursorY), proposal: ProposedViewSize(size))
-            cursorX += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-        }
+    /// The widest line (no wider than `width`) by the bottom of the last line.
+    static func fittingSize(_ frames: [CGRect], width: CGFloat) -> CGSize {
+        CGSize(
+            width: min(frames.map(\.maxX).max() ?? 0, width),
+            height: frames.map(\.maxY).max() ?? 0)
     }
 }

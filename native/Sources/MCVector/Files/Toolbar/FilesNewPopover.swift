@@ -9,21 +9,44 @@ struct FilesNewPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            row("native.files.newFolder", "folder.badge.plus") { Task { await model.create(isDirectory: true) } }
-            row("native.files.newFile", "doc.badge.plus") { Task { await model.create(isDirectory: false) } }
+            row(.folder) { Task { await model.create(isDirectory: true) } }
+            row(.file) { Task { await model.create(isDirectory: false) } }
             Divider().padding(.vertical, 4)
-            row("native.files.importFiles", "square.and.arrow.down") { model.importWithPanel() }
+            row(.importFiles) { model.importWithPanel() }
         }
         .padding(6)
         .frame(width: 220)
     }
 
-    private func row(_ key: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+    /// The popover's rows, in order.
+    enum Item: CaseIterable {
+        case folder, file, importFiles
+
+        var titleKey: String {
+            switch self {
+            case .folder: "native.files.newFolder"
+            case .file: "native.files.newFile"
+            case .importFiles: "native.files.importFiles"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .folder: "folder.badge.plus"
+            case .file: "doc.badge.plus"
+            case .importFiles: "square.and.arrow.down"
+            }
+        }
+    }
+
+    /// A row closes the popover first, then acts (an import panel must not
+    /// open under the popover).
+    private func row(_ item: Item, action: @escaping () -> Void) -> some View {
         Button {
             close()
             action()
         } label: {
-            Label(L10n.t(key), systemImage: symbol)
+            Label(L10n.t(item.titleKey), systemImage: item.symbol)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)

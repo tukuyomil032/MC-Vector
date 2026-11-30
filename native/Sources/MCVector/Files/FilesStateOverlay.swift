@@ -10,14 +10,20 @@ struct FilesStateOverlay: View {
 
     var body: some View {
         ZStack {
-            if model.isLoading && model.items.isEmpty {
+            switch Self.state(
+                isLoading: model.isLoading, hasItems: !model.items.isEmpty, hasVisibleRows: !model.visibleRows.isEmpty,
+                isFiltering: !model.filter.isEmpty)
+            {
+            case .loading:
                 ProgressView(L10n.t("files.loading"))
-            } else if model.visibleRows.isEmpty && !model.isLoading {
-                ContentUnavailableView(
-                    L10n.t(model.filter.isEmpty ? "files.emptyFolder" : "native.files.noMatches"),
-                    systemImage: model.filter.isEmpty ? "folder" : "magnifyingglass"
-                )
-                .allowsHitTesting(false)
+            case .emptyFolder:
+                ContentUnavailableView(L10n.t("files.emptyFolder"), systemImage: "folder")
+                    .allowsHitTesting(false)
+            case .noMatches:
+                ContentUnavailableView(L10n.t("native.files.noMatches"), systemImage: "magnifyingglass")
+                    .allowsHitTesting(false)
+            case nil:
+                EmptyView()
             }
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -33,5 +39,15 @@ struct FilesStateOverlay: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    enum State: Equatable { case loading, emptyFolder, noMatches }
+
+    /// The spinner only while a first load has nothing yet (a reload keeps
+    /// the old rows); empty or no-match once loaded; nil when rows show.
+    nonisolated static func state(isLoading: Bool, hasItems: Bool, hasVisibleRows: Bool, isFiltering: Bool) -> State? {
+        if isLoading && !hasItems { return .loading }
+        guard !hasVisibleRows, !isLoading else { return nil }
+        return isFiltering ? .noMatches : .emptyFolder
     }
 }

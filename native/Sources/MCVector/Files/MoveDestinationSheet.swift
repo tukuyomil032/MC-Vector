@@ -28,16 +28,19 @@ struct MoveDestinationSheet: View {
 
     private var browsedPath: String { browsed.joined(separator: "/") }
 
+    private func isInsideMoved(_ path: String) -> Bool { Self.isInside(path, entries: request.entries) }
+
+    private var isCurrentLocation: Bool { Self.isCurrentLocation(browsedPath, entries: request.entries) }
+
     /// Entries cannot go into themselves or anything inside them.
-    private func isInsideMoved(_ path: String) -> Bool {
-        request.entries.contains { path == $0 || path.hasPrefix($0 + "/") }
+    nonisolated static func isInside(_ path: String, entries: [String]) -> Bool {
+        entries.contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 
     /// Moving into the folder the entries are already in does nothing.
-    private var isCurrentLocation: Bool {
-        request.entries.allSatisfy { entry in
-            let parent = entry.split(separator: "/").dropLast().joined(separator: "/")
-            return parent == browsedPath
+    nonisolated static func isCurrentLocation(_ path: String, entries: [String]) -> Bool {
+        entries.allSatisfy { entry in
+            entry.split(separator: "/").dropLast().joined(separator: "/") == path
         }
     }
 
@@ -74,11 +77,13 @@ struct MoveDestinationSheet: View {
         .task(id: browsed) { await load() }
     }
 
-    private var subject: String {
-        request.entries.count == 1
-            ? L10n.t(
-                "native.files.quoted", ["name": request.entries[0].split(separator: "/").last.map(String.init) ?? ""])
-            : L10n.t("native.files.itemCount", ["count": request.entries.count])
+    private var subject: String { Self.subject(request.entries) }
+
+    /// "“config.yml”" for one entry, "3 items" for several.
+    nonisolated static func subject(_ entries: [String]) -> String {
+        entries.count == 1
+            ? L10n.t("native.files.quoted", ["name": entries[0].split(separator: "/").last.map(String.init) ?? ""])
+            : L10n.t("native.files.itemCount", ["count": entries.count])
     }
 
     private var pathBar: some View {

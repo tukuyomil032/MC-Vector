@@ -51,7 +51,7 @@ extension View {
         background {
             Color.clear.popover(
                 isPresented: Binding(
-                    get: { isEnabled && model.infoTarget == row.name },
+                    get: { FileInfoPopover.isShown(for: row.name, target: model.infoTarget, isEnabled: isEnabled) },
                     set: { if !$0, model.infoTarget == row.name { model.infoTarget = nil } }),
                 arrowEdge: edge
             ) {
@@ -80,5 +80,10 @@ struct FileInfoPopover: View {
         }
         .padding(14)
         .frame(width: 320, alignment: .leading)
+    }
+
+    /// ⌘I shows on the targeted entry of the current folder only.
+    nonisolated static func isShown(for name: String, target: String?, isEnabled: Bool) -> Bool {
+        isEnabled && target == name
     }
 }
