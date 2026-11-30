@@ -55,7 +55,11 @@ struct FilesGroupingTests {
     @Test func modifiedGroupingUsesCalendarDayAndAgeBoundaries() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: now).addingTimeInterval(12 * 60 * 60)
+        // Halfway between midnight and now: still today, and never after now, in
+        // any time zone. (Noon of today was after now in UTC, which made a
+        // 7-day-old file 6 days and 20 hours old there.)
+        let midnight = calendar.startOfDay(for: now)
+        let today = midnight.addingTimeInterval(now.timeIntervalSince(midnight) / 2)
         let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: today))
         let sixDaysAgo = try #require(calendar.date(byAdding: .day, value: -6, to: today))
         let sevenDaysAgo = try #require(calendar.date(byAdding: .day, value: -7, to: today))
