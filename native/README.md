@@ -135,8 +135,20 @@ native/
 │  ├─ MCVector/       SwiftUI app
 │  ├─ MCVectorCore/   typed Swift API over the Rust core (+ Generated/)
 │  └─ MCVectorFFI/    C header and module map for the Rust library
-└─ Tests/MCVectorTests/
+└─ Tests/             one test target per module, laid out like Sources/
 ```
+
+## Tests
+
+Tests mirror `Sources/` by path and name: `Sources/<Module>/<path>/Foo.swift` is tested in `Tests/<Module>Tests/<path>/FooTests.swift` (`Foo+Bar.swift` → `Foo+BarTests.swift`), one suite per file named after the type. Helpers live in `Tests/<Module>Tests/Support/`.
+
+- Every change ships its tests in the same commit. `TestLayoutTests` fails when a source file has no mirrored test file and no line in `Tests/untested-sources.txt`, which lists the few pure-drawing views with the reason they have none (and fails again when a listed file gains tests or is gone).
+- Decisions inside a SwiftUI view (enabling, which item shows, sizes, text) live in a static function or a `…Rules` enum next to the view, so they are tested without a view tree. What the window looks like and how it reacts to real clicks is covered by `native/scripts/e2e.sh` and the capture runner, not by unit tests.
+- Code that calls the Rust core is tested against the real core: `Support/TestCore.swift` starts it once per test process on `native/.build/test-data/run-<pid>` with fixture servers. Tests that change files work in their own `TestCore.workspace(_:)`; tests that add servers use `ServerClone` and clean up. Suites that share app-wide state (UserDefaults keys, the server list) are `.serialized`, and tests never assert on counts other suites can change.
+- Nothing reaches the network. Plugin search and install, Java and server jar downloads and release lists are tested in the Rust core against a local HTTP server, not from Swift.
+- All test targets run in one process (`MCVectorPackageTests`), so a `MCVectorCoreTests` test must not assume the core is stopped.
+
+Run everything with `native/test.sh`, or one area with `native/test.sh --filter <SuiteName>`.
 
 ## License
 
