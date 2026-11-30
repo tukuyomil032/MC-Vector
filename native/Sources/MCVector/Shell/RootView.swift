@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import MCVectorCore
 import SwiftUI
 
 /// The main window: a standard sidebar + detail split view.
@@ -111,7 +112,11 @@ private struct ShellSheetPlaceholder: View {
 extension RootView {
     /// "E2E Server (1.21.10) needs Java 21. The system Java is 17."
     fileprivate func javaMissingMessage(_ pending: ServerRuntime.PendingJava) -> String {
-        let server = app.servers.first { $0.id == pending.serverID }
+        Self.missingJavaText(pending, servers: app.servers)
+    }
+
+    static func missingJavaText(_ pending: ServerRuntime.PendingJava, servers: [ServerProfile]) -> String {
+        let server = servers.first { $0.id == pending.serverID }
         var text = L10n.t(
             "native.java.missingMessage",
             ["name": server?.name ?? "", "version": server?.version ?? "", "major": pending.required])
