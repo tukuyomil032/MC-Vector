@@ -135,17 +135,23 @@ struct PluginInspector: View {
         .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
-    private func supported(_ record: PluginProjectRecord) -> String {
-        if let first = record.supportedVersions.first {
-            return record.supportedVersions.count > 1
-                ? "\(first) – \(record.supportedVersions.last ?? first)" : first
+    private func supported(_ record: PluginProjectRecord) -> String { Self.supported(record.supportedVersions) }
+
+    /// "1.20 – 1.21.10", one version alone, or n/a.
+    nonisolated static func supported(_ versions: [String]) -> String {
+        if let first = versions.first {
+            return versions.count > 1 ? "\(first) – \(versions.last ?? first)" : first
         }
         return L10n.t("plugins.browser.na")
     }
 
     private var loader: String {
-        model.support.targetDirectory == "mods"
-            ? model.support.loader.capitalized : L10n.t("plugins.browser.loaderDefault")
+        Self.loader(targetDirectory: model.support.targetDirectory, loader: model.support.loader)
+    }
+
+    /// Mods name their loader; plugins use the server's own.
+    nonisolated static func loader(targetDirectory: String, loader: String) -> String {
+        targetDirectory == "mods" ? loader.capitalized : L10n.t("plugins.browser.loaderDefault")
     }
 
     @ViewBuilder private var readme: some View {
@@ -196,7 +202,8 @@ struct PluginInspector: View {
         }
     }
 
-    private static func parseDate(_ text: String) -> Date? {
+    /// ISO 8601 with or without fractional seconds.
+    nonisolated static func parseDate(_ text: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.date(from: text) ?? ISO8601DateFormatter().date(from: text)
