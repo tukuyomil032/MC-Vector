@@ -417,7 +417,8 @@ enum DiagnosticText {
     }
 
     private static func number(_ value: Double) -> String {
-        value.rounded() == value ? String(Int(value)) : String(value)
+        // Same as EditorDocCard: Int(_:) traps past Int's range.
+        Int(exactly: value).map(String.init) ?? String(value)
     }
 }
 

@@ -94,7 +94,9 @@ struct EditorDocCard: View {
     }
 
     private static func number(_ value: Double) -> String {
-        value.rounded() == value ? String(Int(value)) : String(value)
+        // Int(exactly:) is nil for fractions, NaN, infinity and values past
+        // Int's range (forge-common's 2^63 max), which Int(_:) traps on.
+        Int(exactly: value).map(String.init) ?? String(value)
     }
 }
 
