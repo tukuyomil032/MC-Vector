@@ -14,6 +14,17 @@ struct ServerListPreview: View {
 
     private static let canvas = CGSize(width: 600, height: 128)
 
+    /// The player slots shown: `max-players` as a number, or 20 when it is not a whole number.
+    nonisolated static func slots(_ maxPlayers: String) -> Int { Int(maxPlayers) ?? 20 }
+
+    /// The MOTD lines the list shows: at most two, and the default text when the MOTD is empty.
+    nonisolated static func motdLines(_ motd: String) -> [[MinecraftText.Run]] {
+        Array(MinecraftText.lines(motd.isEmpty ? "A Minecraft Server" : motd).prefix(2))
+    }
+
+    /// A run's color as 0xRRGGBB; text without a § color code is gray.
+    nonisolated static func color(of run: MinecraftText.Run) -> UInt32 { run.color ?? 0xAAAAAA }
+
     var body: some View {
         SettingsPreviewCanvas(size: Self.canvas) {
             ZStack {
@@ -34,9 +45,9 @@ struct ServerListPreview: View {
                     Text(name)
                         .foregroundStyle(.white)
                     Spacer(minLength: 8)
-                    Text(verbatim: "0/\(Int(maxPlayers) ?? 20)")
+                    Text(verbatim: "0/\(Self.slots(maxPlayers))")
                         .foregroundStyle(Color(white: 0.67))
-                        .contentTransition(.numericText(value: Double(Int(maxPlayers) ?? 20)))
+                        .contentTransition(.numericText(value: Double(Self.slots(maxPlayers))))
                     SignalBars()
                 }
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
@@ -54,9 +65,9 @@ struct ServerListPreview: View {
 
     /// At most the two lines the game shows; the default color is gray.
     private var lines: [Text] {
-        MinecraftText.lines(motd.isEmpty ? "A Minecraft Server" : motd).prefix(2).map { runs in
+        Self.motdLines(motd).map { runs in
             runs.reduce(Text("")) { result, run in
-                var text = Text(run.text).foregroundStyle(Color(hex: run.color ?? 0xAAAAAA))
+                var text = Text(run.text).foregroundStyle(Color(hex: Self.color(of: run)))
                 if run.bold { text = text.bold() }
                 if run.italic { text = text.italic() }
                 if run.underline { text = text.underline() }

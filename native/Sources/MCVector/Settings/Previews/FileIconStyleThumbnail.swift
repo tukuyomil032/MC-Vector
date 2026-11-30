@@ -9,7 +9,10 @@ struct FileIconStyleThumbnail: View {
     let isDirectory: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var names: [String] {
+    private var names: [String] { Self.sampleNames(isDirectory: isDirectory) }
+
+    /// The sample rows: three folders by name, or three files of different kinds.
+    nonisolated static func sampleNames(isDirectory: Bool) -> [String] {
         isDirectory ? ["world", "plugins", "logs"] : ["server.properties", "bukkit.yml", "paper.jar"]
     }
 

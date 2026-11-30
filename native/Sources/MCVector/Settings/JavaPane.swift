@@ -26,16 +26,37 @@ final class JavaModel {
     private(set) var isWorking = false
     private var operation: JavaInstallOperation?
 
-    var isBusy: Bool { download != nil || isWorking }
+    var isBusy: Bool { Self.busy(download: download, isWorking: isWorking) }
+
+    /// A download is running, or a delete or add is: one operation at a time, like the core's lock.
+    nonisolated static func busy(download: Download?, isWorking: Bool) -> Bool {
+        download != nil || isWorking
+    }
+
+    /// Newest major first, as the core lists them.
+    nonisolated static func sortedRuntimes(_ list: [JavaRuntimeRecord]) -> [JavaRuntimeRecord] {
+        list.sorted { $0.major > $1.major }
+    }
+
+    /// The releases to show, and whether they are the built-in offline list. Without an answer from the core, nothing is listed and the list is offline.
+    nonisolated static func listing(_ available: JavaReleaseList?) -> (releases: [JavaReleaseRecord], offline: Bool) {
+        (available?.releases ?? [], available?.offline ?? true)
+    }
+
+    /// How far a download has got; unknown until the core reports a size.
+    nonisolated static func downloadFraction(downloaded: UInt64, total: UInt64) -> Double? {
+        total > 0 ? Double(downloaded) / Double(total) : nil
+    }
 
     func reload() async {
         async let runtimes = try? CoreClient.javaRuntimes()
         async let releases = try? CoreClient.javaAvailableReleases()
         let (list, available) = await (runtimes, releases)
+        let listing = Self.listing(available)
         withAnimation(Motion.standard) {
-            self.runtimes = (list ?? []).sorted { $0.major > $1.major }
-            self.releases = available?.releases ?? []
-            offline = available?.offline ?? true
+            self.runtimes = Self.sortedRuntimes(list ?? [])
+            self.releases = listing.releases
+            offline = listing.offline
             loaded = true
         }
     }
@@ -49,7 +70,7 @@ final class JavaModel {
             for await event in operation.progress {
                 withAnimation(Motion.value) {
                     download?.phase = event.phase
-                    download?.fraction = event.total > 0 ? Double(event.downloaded) / Double(event.total) : nil
+                    download?.fraction = Self.downloadFraction(downloaded: event.downloaded, total: event.total)
                 }
             }
         }
@@ -78,27 +99,37 @@ final class JavaModel {
         guard !isBusy else { return }
         isWorking = true
         defer { isWorking = false }
+        await Self.removeRuntime(major: runtime.major, feedback: feedback)
+        await reload()
+    }
+
+    /// Removes the runtime of `major` through the core and tells the user how it went.
+    static func removeRuntime(major: UInt32, feedback: FeedbackCenter) async {
         do {
-            try await CoreClient.deleteJava(major: runtime.major)
-            feedback.toast(.success, L10n.t("javaManager.toast.removed", ["version": runtime.major]))
+            try await CoreClient.deleteJava(major: major)
+            feedback.toast(.success, L10n.t("javaManager.toast.removed", ["version": major]))
         } catch {
             feedback.showError(
-                L10n.t("javaManager.toast.removeFailed", ["version": runtime.major]), message: error.uiText)
+                L10n.t("javaManager.toast.removeFailed", ["version": major]), message: error.uiText)
         }
-        await reload()
     }
 
     func addExisting(path: String, feedback: FeedbackCenter) async {
         guard !isBusy else { return }
         isWorking = true
         defer { isWorking = false }
+        await Self.addRuntime(path: path, feedback: feedback)
+        await reload()
+    }
+
+    /// Registers the picked Java through the core and tells the user how it went.
+    static func addRuntime(path: String, feedback: FeedbackCenter) async {
         do {
             let runtime = try await CoreClient.addCustomJava(path: path)
             feedback.toast(.success, L10n.t("native.java.added", ["version": runtime.major]))
         } catch {
             feedback.showError(L10n.t("native.java.addFailed"), message: error.uiText)
         }
-        await reload()
     }
 }
 
@@ -134,7 +165,7 @@ struct JavaPane: View {
             }
 
             Section {
-                if model.loaded, model.runtimes.isEmpty {
+                if JavaPaneRules.showsNoRuntimes(loaded: model.loaded, count: model.runtimes.count) {
                     Text(L10n.t("javaManager.noRuntimes")).foregroundStyle(.secondary)
                 }
                 ForEach(model.runtimes, id: \.path) { runtime in
@@ -181,14 +212,19 @@ struct JavaPane: View {
                 Text(L10n.t("native.java.lts")).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if let download = model.download, download.major == release.major {
-                DownloadProgress(download: download) { Task { await model.cancelInstall() } }
-                    .transition(.opacity)
-            } else if release.installed {
+            switch JavaPaneRules.releaseState(
+                major: release.major, installed: release.installed, downloadingMajor: model.download?.major)
+            {
+            case .downloading:
+                if let download = model.download {
+                    DownloadProgress(download: download) { Task { await model.cancelInstall() } }
+                        .transition(.opacity)
+                }
+            case .installed:
                 Label(L10n.t("javaManager.installed"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                     .transition(.opacity)
-            } else {
+            case .available:
                 Button(L10n.t("javaManager.download"), systemImage: "arrow.down.circle") {
                     Task { await model.install(release.major, feedback: feedback) }
                 }
@@ -201,7 +237,7 @@ struct JavaPane: View {
 
     @ViewBuilder private func runtimeRow(_ runtime: JavaRuntimeRecord) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: runtime.origin == .managed ? "shippingbox.fill" : "folder.fill")
+            Image(systemName: JavaPaneRules.sourceSymbol(runtime.origin))
                 .foregroundStyle(runtime.available ? Color.accentColor : .secondary)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
@@ -210,7 +246,7 @@ struct JavaPane: View {
                     if let version = runtime.version {
                         Text(version).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text(L10n.t(runtime.origin == .managed ? "native.java.managed" : "native.java.custom"))
+                    Text(L10n.t(JavaPaneRules.sourceKey(runtime.origin)))
                         .font(.caption2.weight(.semibold))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
@@ -276,20 +312,56 @@ private struct DownloadProgress: View {
     var body: some View {
         HStack(spacing: 10) {
             RollingPercent(
-                label: L10n.t(phaseKey),
-                fraction: download.phase == .download ? download.fraction : nil
+                label: L10n.t(JavaPaneRules.phaseKey(download.phase)),
+                fraction: JavaPaneRules.percentFraction(phase: download.phase, fraction: download.fraction)
             )
             .frame(width: 180)
             Button(L10n.t("common.cancel"), action: cancel).controlSize(.small)
         }
     }
+}
 
-    private var phaseKey: String {
-        switch download.phase {
+/// The Java pane's rules and texts, apart from its views.
+enum JavaPaneRules {
+    /// What a release row shows.
+    enum ReleaseState: Equatable {
+        case downloading
+        case installed
+        case available
+    }
+
+    /// A download of this major is shown first; then whether the release is installed.
+    static func releaseState(major: UInt32, installed: Bool, downloadingMajor: UInt32?) -> ReleaseState {
+        if downloadingMajor == major { return .downloading }
+        return installed ? .installed : .available
+    }
+
+    /// The label under a download's progress, for each step.
+    static func phaseKey(_ phase: JavaInstallPhase) -> String {
+        switch phase {
         case .download: "javaManager.downloadingLabel"
         case .verify: "native.java.phase.verify"
         case .extract: "native.java.phase.extract"
         case .install: "native.java.phase.install"
         }
+    }
+
+    /// Only the download step shows a percentage; the other steps show their label alone.
+    static func percentFraction(phase: JavaInstallPhase, fraction: Double?) -> Double? {
+        phase == .download ? fraction : nil
+    }
+
+    /// Managed runtimes were downloaded by MC-Vector; custom ones were picked by the user.
+    static func sourceKey(_ origin: JavaRuntimeOrigin) -> String {
+        origin == .managed ? "native.java.managed" : "native.java.custom"
+    }
+
+    static func sourceSymbol(_ origin: JavaRuntimeOrigin) -> String {
+        origin == .managed ? "shippingbox.fill" : "folder.fill"
+    }
+
+    /// The "no runtimes" line shows once the list has loaded and is empty.
+    static func showsNoRuntimes(loaded: Bool, count: Int) -> Bool {
+        loaded && count == 0
     }
 }
