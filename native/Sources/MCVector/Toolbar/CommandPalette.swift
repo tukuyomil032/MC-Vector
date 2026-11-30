@@ -92,6 +92,34 @@ enum CommandPaletteCatalog {
     }
 }
 
+/// What the palette shows for a query, and where ↑ ↓ move the highlight.
+enum CommandPaletteSearch {
+    /// Items whose title, keywords or group contain the query (trimmed, any
+    /// case); all of them for an empty query.
+    static func matches(_ items: [CommandPaletteItem], query: String) -> [CommandPaletteItem] {
+        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !needle.isEmpty else { return items }
+        return items.filter {
+            $0.title.lowercased().contains(needle) || $0.keywords.lowercased().contains(needle)
+                || $0.group.lowercased().contains(needle)
+        }
+    }
+
+    /// The groups in the order their first item appears.
+    static func groups(of items: [CommandPaletteItem]) -> [String] {
+        items.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } }
+    }
+
+    /// The id `step` rows from `current` (the first row when it is not
+    /// listed), wrapping at both ends; nil when nothing is listed.
+    static func step(from current: String?, in items: [CommandPaletteItem], by step: Int) -> String? {
+        guard !items.isEmpty else { return nil }
+        let index = items.firstIndex { $0.id == current } ?? 0
+        let count = items.count
+        return items[((index + step) % count + count) % count].id
+    }
+}
+
 /// The palette's query field and grouped results, driven by ↑ ↓ ⏎ and Esc.
 /// Every palette look (sheet, card, floating bar) puts this inside its own frame.
 struct CommandPaletteList: View {
@@ -124,14 +152,7 @@ struct CommandPaletteList: View {
         .onChange(of: query) { highlighted = matches.first?.id }
     }
 
-    private var matches: [CommandPaletteItem] {
-        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !needle.isEmpty else { return items }
-        return items.filter {
-            $0.title.lowercased().contains(needle) || $0.keywords.lowercased().contains(needle)
-                || $0.group.lowercased().contains(needle)
-        }
-    }
+    private var matches: [CommandPaletteItem] { CommandPaletteSearch.matches(items, query: query) }
 
     private var current: CommandPaletteItem? {
         let list = matches
@@ -168,7 +189,7 @@ struct CommandPaletteList: View {
 
     private var results: some View {
         let list = matches
-        let groups = list.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } }
+        let groups = CommandPaletteSearch.groups(of: list)
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -255,10 +276,7 @@ struct CommandPaletteList: View {
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
-        let list = matches
-        guard !list.isEmpty else { return .handled }
-        let index = list.firstIndex { $0.id == current?.id } ?? 0
-        highlighted = list[(index + step + list.count) % list.count].id
+        if let next = CommandPaletteSearch.step(from: current?.id, in: matches, by: step) { highlighted = next }
         return .handled
     }
 

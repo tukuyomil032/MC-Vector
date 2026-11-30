@@ -8,13 +8,25 @@ import SwiftUI
 struct EqualColumns: Layout {
     var spacing: CGFloat = 14
 
+    /// One column's width when `count` columns share `width` with `spacing`
+    /// between them; never negative.
+    static func columnWidth(_ width: CGFloat, count: Int, spacing: CGFloat) -> CGFloat {
+        guard count > 0 else { return 0 }
+        return max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
+    }
+
+    /// Where column `index` starts.
+    static func columnX(_ index: Int, minX: CGFloat, column: CGFloat, spacing: CGFloat) -> CGFloat {
+        minX + CGFloat(index) * (column + spacing)
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
         let gaps = spacing * CGFloat(subviews.count - 1)
         let width =
             proposal.width
             ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + gaps
-        let column = max(0, (width - gaps) / CGFloat(subviews.count))
+        let column = Self.columnWidth(width, count: subviews.count, spacing: spacing)
         let height =
             proposal.height
             ?? subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max()
@@ -24,11 +36,11 @@ struct EqualColumns: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard !subviews.isEmpty else { return }
-        let gaps = spacing * CGFloat(subviews.count - 1)
-        let column = max(0, (bounds.width - gaps) / CGFloat(subviews.count))
+        let column = Self.columnWidth(bounds.width, count: subviews.count, spacing: spacing)
         for (index, subview) in subviews.enumerated() {
             subview.place(
-                at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY),
+                at: CGPoint(
+                    x: Self.columnX(index, minX: bounds.minX, column: column, spacing: spacing), y: bounds.minY),
                 anchor: .topLeading,
                 proposal: ProposedViewSize(width: column, height: bounds.height)
             )

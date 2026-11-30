@@ -250,11 +250,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// first (React `use-exit-confirmation`), then stop them all before quitting.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if isQuitting { return .terminateLater }
-        if let app, app.hasUnsavedEditor || app.isEditorSaving {
+        if let app, Self.asksToDiscardEdits(hasUnsaved: app.hasUnsavedEditor, isSaving: app.isEditorSaving) {
             guard QuitConfirmation.discardUnsavedEdits() else { return .terminateCancel }
             app.hasUnsavedEditor = false
         }
-        guard let runtime, !runtime.activeServerIDs.isEmpty else { return .terminateNow }
+        guard let runtime, Self.asksToStopServers(running: runtime.activeServerIDs.count) else { return .terminateNow }
         guard QuitConfirmation.run() else { return .terminateCancel }
         isQuitting = true
         Task { @MainActor in
@@ -263,4 +263,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return .terminateLater
     }
+
+    /// Unsaved editor changes, or a save still writing, ask before quitting.
+    nonisolated static func asksToDiscardEdits(hasUnsaved: Bool, isSaving: Bool) -> Bool {
+        hasUnsaved || isSaving
+    }
+
+    /// Running servers ask, then are stopped before the app quits; none quits at once.
+    nonisolated static func asksToStopServers(running: Int) -> Bool { running > 0 }
 }
