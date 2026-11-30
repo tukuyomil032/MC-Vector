@@ -95,7 +95,12 @@ extension DocumentContext {
     static func unquotedPrefix(_ value: String) -> String {
         var result = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.first == "\"" || result.first == "'" { result.removeFirst() }
-        if result.last == "\"" || result.last == "'" { result.removeLast() }
+        // A closing quote ends the string; an escaped one (\" after an odd
+        // number of backslashes) is part of what was typed.
+        if result.last == "\"" || result.last == "'" {
+            let backslashes = result.dropLast().reversed().prefix { $0 == "\\" }.count
+            if backslashes.isMultiple(of: 2) { result.removeLast() }
+        }
         return decodeEscapes(result)
     }
 
