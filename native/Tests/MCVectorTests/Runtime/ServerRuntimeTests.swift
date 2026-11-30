@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+import MCVectorCore
+import Testing
+
+@testable import MCVector
+
+@Suite("ServerRuntime")
+@MainActor
+struct ServerRuntimeTests {
+    private func runtime() -> (ServerRuntime, FeedbackCenter) {
+        let feedback = FeedbackCenter()
+        return (ServerRuntime(feedback: feedback), feedback)
+    }
+
+    // MARK: Status
+
+    @Test func anUnknownServerIsOffline() {
+        #expect(runtime().0.status(of: "nobody") == "offline")
+    }
+
+    @Test func liveStatusIsReported() {
+        let (runtime, _) = runtime()
+        runtime.setForCapture(serverID: "a", status: "online", lines: [], memory: 1024)
+        #expect(runtime.status(of: "a") == "online")
+        #expect(runtime.memoryBytes["a"] == 1024)
+    }
+
+    @Test func activeServersExcludeOfflineAndCrashedAndAreSorted() {
+        let (runtime, _) = runtime()
+        runtime.setForCapture(serverID: "c", status: "online", lines: [], memory: nil)
+        runtime.setForCapture(serverID: "a", status: "starting", lines: [], memory: nil)
+        runtime.setForCapture(serverID: "b", status: "crashed", lines: [], memory: nil)
+        runtime.setForCapture(serverID: "d", status: "offline", lines: [], memory: nil)
+        #expect(runtime.activeServerIDs == ["a", "c"])
+    }
+
+    // MARK: Console lines
+
+    @Test func linesKeepTheirOrderLevelAndUniqueIDs() {
+        let (runtime, _) = runtime()
+        runtime.setForCapture(
+            serverID: "a", status: "online", lines: [("one", .info), ("two", .warn), ("three", .error)], memory: nil)
+        let lines = runtime.logs["a"] ?? []
+        #expect(lines.map(\.text) == ["one", "two", "three"])
+        #expect(lines.map(\.level) == [.info, .warn, .error])
+        #expect(Set(lines.map(\.id)).count == 3)
+        #expect(lines.map(\.id) == lines.map(\.id).sorted())
+    }
+
+    @Test func onlyTheNewestTwoThousandLinesAreKept() {
+        let (runtime, _) = runtime()
+        let lines = (0...ServerRuntime.maxLines).map { ("line \($0)", LogLevel.info) }
+        runtime.setForCapture(serverID: "a", status: "online", lines: lines, memory: nil)
+        let kept = runtime.logs["a"] ?? []
+        #expect(kept.count == ServerRuntime.maxLines)
+        #expect(kept.first?.text == "line 1")
+        #expect(kept.last?.text == "line \(ServerRuntime.maxLines)")
+    }
+
+    @Test func clearingForgetsOneServersLines() {
+        let (runtime, _) = runtime()
+        runtime.setForCapture(serverID: "a", status: "online", lines: [("x", .info)], memory: nil)
+        runtime.setForCapture(serverID: "b", status: "online", lines: [("y", .info)], memory: nil)
+        runtime.clearLogs("a")
+        #expect(runtime.logs["a"] == nil)
+        #expect(runtime.logs["b"]?.count == 1)
+    }
+
+    // MARK: Actions and their gates
+
+    @Test func startingARunningServerDoesNothing() async {
+        let (runtime, feedback) = runtime()
+        runtime.setForCapture(serverID: "a", status: "online", lines: [], memory: nil)
+        await runtime.start("a")
+        #expect(runtime.pendingEula == nil)
+        #expect(feedback.modal == nil)
+    }
+
+    @Test func stoppingOrRestartingAStoppedServerDoesNothing() async {
+        let (runtime, feedback) = runtime()
+        await runtime.stop("a")
+        await runtime.restart("a")
+        #expect(runtime.status(of: "a") == "offline")
+        #expect(feedback.modal == nil)
+    }
+
+    @Test func startWithoutTheEulaAsksForItFirst() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        await runtime.start(TestCore.noEulaServerID)
+        #expect(runtime.pendingEula == ServerRuntime.PendingEula(serverID: TestCore.noEulaServerID, action: .start))
+        #expect(runtime.status(of: TestCore.noEulaServerID) == "offline")
+    }
+
+    @Test func decliningTheEulaForgetsTheStart() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        await runtime.start(TestCore.noEulaServerID)
+        runtime.declineEula()
+        #expect(runtime.pendingEula == nil)
+    }
+
+    @Test func resumingWithNothingPendingDoesNothing() async {
+        let (runtime, _) = runtime()
+        await runtime.resumeAfterEula()
+        await runtime.startWithSystemJava()
+        await runtime.downloadJavaAndStart()
+        #expect(runtime.pendingEula == nil)
+        #expect(runtime.pendingJava == nil)
+        #expect(runtime.javaDownload == nil)
+    }
+
+    @Test func toggleStartsAStoppedServerAndAsksForTheEula() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        await runtime.toggle(TestCore.noEulaServerID)
+        #expect(runtime.pendingEula?.action == .start)
+    }
+
+    @Test func toggleLeavesAChangingServerAlone() async {
+        let (runtime, _) = runtime()
+        runtime.setForCapture(serverID: "a", status: "stopping", lines: [], memory: nil)
+        await runtime.toggle("a")
+        #expect(runtime.status(of: "a") == "stopping")
+        #expect(runtime.pendingEula == nil)
+    }
+
+    @Test func sendingToAServerThatIsNotRunningThrows() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        await #expect(throws: CoreError.self) { try await runtime.send("list", to: TestCore.serverID) }
+    }
+
+    @Test func aPendingJavaIsIdentifiedByItsServer() {
+        let pending = ServerRuntime.PendingJava(serverID: "a", action: .restart, required: 21, systemMajor: 17)
+        #expect(pending.id == "a")
+    }
+
+    @Test func theHighCpuCooldownIsFiveMinutes() {
+        #expect(ServerRuntime.highCpuCooldown == 300)
+    }
+}

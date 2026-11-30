@@ -40,13 +40,13 @@ struct ServerEulaSheet: View {
                     runtime.declineEula()
                     app.activeSheet = nil
                 }
-                .disabled(isSaving)
+                .disabled(!ServerEulaRules.canCancel(isSaving: isSaving))
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(L10n.t(isSaving ? "server.eula.saving" : "server.eula.acceptAndStart")) {
+                Button(L10n.t(ServerEulaRules.acceptKey(isSaving: isSaving))) {
                     Task { await accept() }
                 }
-                .disabled(!agreed || isSaving)
+                .disabled(!ServerEulaRules.canAccept(agreed: agreed, isSaving: isSaving))
             }
         }
     }
@@ -56,14 +56,39 @@ struct ServerEulaSheet: View {
     private func accept() async {
         isSaving = true
         failed = false
-        do throws(CoreError) {
-            try CoreClient.acceptServerEula(id: serverID)
-        } catch {
+        guard ServerEulaRules.writeAcceptance(serverID: serverID) else {
             isSaving = false
             failed = true
             return
         }
         app.activeSheet = nil
         await runtime.resumeAfterEula()
+    }
+}
+
+/// The EULA sheet's rules, apart from its view.
+enum ServerEulaRules {
+    /// Accept needs the consent box ticked and nothing in progress.
+    static func canAccept(agreed: Bool, isSaving: Bool) -> Bool {
+        agreed && !isSaving
+    }
+
+    static func acceptKey(isSaving: Bool) -> String {
+        isSaving ? "server.eula.saving" : "server.eula.acceptAndStart"
+    }
+
+    /// Cancel is not offered while eula.txt is being written.
+    static func canCancel(isSaving: Bool) -> Bool {
+        !isSaving
+    }
+
+    /// Writes `eula=true` into the server's eula.txt. False when the core could not.
+    static func writeAcceptance(serverID: String) -> Bool {
+        do throws(CoreError) {
+            try CoreClient.acceptServerEula(id: serverID)
+            return true
+        } catch {
+            return false
+        }
     }
 }

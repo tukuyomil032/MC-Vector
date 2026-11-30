@@ -26,15 +26,12 @@ struct ConsoleView: View {
     /// Bumped to move typing back to the command line.
     @State private var commandFocusRequest = 0
 
-    static let maxPins = 5
+    static let maxPins = ConsoleFilter.maxPins
 
     private var server: ServerProfile? { app.servers.first { $0.id == serverID } }
     private var status: String { runtime.status(of: serverID) }
     private var entries: [ServerRuntime.Entry] { runtime.logs[serverID] ?? [] }
-    private var visibleEntries: [ServerRuntime.Entry] {
-        guard let levelFilter else { return entries }
-        return entries.filter { $0.level == levelFilter }
-    }
+    private var visibleEntries: [ServerRuntime.Entry] { ConsoleFilter.visible(entries, level: levelFilter) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -172,15 +169,10 @@ struct ConsoleView: View {
         .padding(.vertical, 8)
     }
 
-    private var address: String {
-        "localhost:\(server?.port ?? 25_565)"
-    }
+    private var address: String { ConsoleFilter.address(port: server?.port) }
 
     private var memoryText: String? {
-        guard let used = runtime.memoryBytes[serverID] else { return nil }
-        let usedMB = used / 1_048_576
-        let total = server?.memoryMb.map(String.init) ?? "–"
-        return L10n.t("console.memory.value", ["used": usedMB, "total": total, "unit": L10n.t("console.memory.unit")])
+        ConsoleFilter.memoryText(usedBytes: runtime.memoryBytes[serverID], totalMb: server?.memoryMb)
     }
 
     private func copyAddress() {
@@ -205,8 +197,7 @@ struct ConsoleView: View {
         panel.nameFieldStringValue = "\(server?.name ?? serverID)-console.log"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try entries.map(\.text).joined(separator: "\n").appending("\n")
-                .write(to: url, atomically: true, encoding: .utf8)
+            try ConsoleFilter.savedText(entries).write(to: url, atomically: true, encoding: .utf8)
             feedback.toast(.success, L10n.t("console.toast.logsSaved"))
         } catch {
             feedback.toast(.error, L10n.t("console.toast.logsSaveFailed"))
@@ -216,23 +207,10 @@ struct ConsoleView: View {
     // MARK: Search
 
     private var matcher: Result<(String) -> Bool, Error>? {
-        let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return nil }
-        if useRegex {
-            do {
-                let regex = try Regex(trimmed).ignoresCase()
-                return .success { $0.contains(regex) }
-            } catch {
-                return .failure(error)
-            }
-        }
-        return .success { $0.localizedCaseInsensitiveContains(trimmed) }
+        ConsoleFilter.matcher(query: query, regex: useRegex)
     }
 
-    private var matchIDs: [Int] {
-        guard case .success(let matches)? = matcher else { return [] }
-        return visibleEntries.filter { matches($0.text) }.map(\.id)
-    }
+    private var matchIDs: [Int] { ConsoleFilter.matchIDs(visibleEntries, matcher: matcher) }
 
     private var searchBar: some View {
         let matches = matchIDs
@@ -292,25 +270,20 @@ struct ConsoleView: View {
 
     private func step(_ delta: Int, in matches: [Int]) {
         guard !matches.isEmpty else { return }
-        currentMatch = (currentMatch + delta + matches.count) % matches.count
+        currentMatch = ConsoleFilter.step(currentMatch, by: delta, count: matches.count)
         scrollTarget = matches[currentMatch]
     }
 
     // MARK: Pins
 
-    private var pinnedEntries: [ServerRuntime.Entry] {
-        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return pinnedIDs.compactMap { byID[$0] }
-    }
+    private var pinnedEntries: [ServerRuntime.Entry] { ConsoleFilter.pinned(entries, ids: pinnedIDs) }
 
     private func togglePin(_ entry: ServerRuntime.Entry) {
-        if let index = pinnedIDs.firstIndex(of: entry.id) {
-            pinnedIDs.remove(at: index)
-        } else if pinnedIDs.count >= Self.maxPins {
+        let result = ConsoleFilter.togglePin(entry.id, in: pinnedIDs)
+        if result.refused {
             feedback.toast(.warning, L10n.t("console.toast.pinLimitReached", ["max": Self.maxPins]))
-        } else {
-            pinnedIDs.append(entry.id)
         }
+        pinnedIDs = result.ids
     }
 
     private var pinnedArea: some View {
@@ -441,12 +414,9 @@ private struct CommandLine: View {
     @FocusState private var isFocused: Bool
     @Environment(FeedbackCenter.self) private var feedback
     @State private var text = ""
-    @State private var history: [String] = []
-    @State private var historyIndex: Int?
-    @State private var draft = ""
+    @State private var history = CommandHistory()
     @State private var isSending = false
 
-    static let maxHistory = 100
     private var historyKey: String { "console-history:\(serverID)" }
 
     var body: some View {
@@ -482,7 +452,7 @@ private struct CommandLine: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .onAppear {
-            history = UserDefaults.standard.stringArray(forKey: historyKey) ?? []
+            history = CommandHistory(items: UserDefaults.standard.stringArray(forKey: historyKey) ?? [])
             if isOnline { isFocused = true }
         }
         .onChange(of: focusRequest) { if isOnline { isFocused = true } }
@@ -501,30 +471,14 @@ private struct CommandLine: View {
             feedback.showError(L10n.t("native.console.sendFailed"), message: error.uiText)
             return
         }
-        if history.last != command { history.append(command) }
-        if history.count > Self.maxHistory { history.removeFirst(history.count - Self.maxHistory) }
-        UserDefaults.standard.set(history, forKey: historyKey)
+        history.record(command)
+        UserDefaults.standard.set(history.items, forKey: historyKey)
         text = ""
-        historyIndex = nil
-        draft = ""
     }
 
     /// ↑ goes back in history, ↓ forward; the unsent draft comes back at the end.
     private func recall(_ delta: Int) {
-        guard !history.isEmpty else { return }
-        if historyIndex == nil {
-            guard delta < 0 else { return }
-            draft = text
-            historyIndex = history.count
-        }
-        let next = (historyIndex ?? history.count) + delta
-        if next >= history.count {
-            historyIndex = nil
-            text = draft
-        } else {
-            historyIndex = max(0, next)
-            text = history[historyIndex ?? 0]
-        }
+        if let recalled = history.recall(delta, text: text) { text = recalled }
     }
 }
 
