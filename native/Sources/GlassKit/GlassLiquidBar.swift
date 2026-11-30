@@ -36,9 +36,9 @@ extension EnvironmentValues {
 /// when the set of buttons changes the glass flows into its new shape while
 /// the contents blur through the change.
 public struct GlassLiquidBar: View {
-    private let groups: [[GlassBarSlot]]
-    private let universe: [String]
-    private let height: CGFloat
+    let groups: [[GlassBarSlot]]
+    let universe: [String]
+    let height: CGFloat
 
     @Environment(\.glassMeltStyle) private var meltStyle
     @Environment(\.glassPressStyle) private var pressStyle
@@ -55,7 +55,7 @@ public struct GlassLiquidBar: View {
 
     /// Ids and widths: a button coming or going, or one widening (a search
     /// field opening), flows the glass into its new shape.
-    private var layoutKey: [[String]] { groups.map { $0.map { "\($0.id)@\(Int($0.width))" } } }
+    var layoutKey: [[String]] { GlassLiquidBarLayout.layoutKey(for: groups) }
 
     public var body: some View {
         GlassMotionReader { motion in
@@ -73,7 +73,9 @@ public struct GlassLiquidBar: View {
             // moves without blurring.
             .glassBlurPulse(blurs)
             .onChange(of: Set(groups.joined().map(\.id))) {
-                if editing == nil, GlassBarDrag.shared.id == nil { blurs += 1 }
+                if GlassLiquidBarLayout.shouldBlur(editing: editing != nil, dragging: GlassBarDrag.shared.id != nil) {
+                    blurs += 1
+                }
             }
             .modifier(GlassBarDrop())
         }
@@ -248,37 +250,18 @@ private struct GlassLiquidCanvas: View {
     // MARK: Layout
 
     private var totalWidth: CGFloat {
-        let widths = groups.map { $0.reduce(0) { $0 + $1.width } }
-        return widths.reduce(0, +) + GlassTuning.groupGap * CGFloat(max(groups.count - 1, 0))
+        GlassLiquidBarLayout.totalWidth(groups: groups)
     }
 
     /// Each visible button's resting place, then swollen and stretched if held.
     private var placements: [String: CGRect] {
-        var result: [String: CGRect] = [:]
-        var left = margin
-        for group in groups {
-            for slot in group {
-                var rect = CGRect(x: left, y: margin, width: slot.width, height: height)
-                if press?.id == slot.id { rect = pressed(rect, width: slot.width) }
-                result[slot.id] = rect
-                left += slot.width
-            }
-            left += GlassTuning.groupGap
-        }
-        return result
+        GlassLiquidBarLayout.placements(
+            groups: groups, height: height, margin: margin, pressedID: press?.id, drag: press?.drag ?? .zero)
     }
 
     /// Where a button sits when nothing is held.
     private func restingCenter(_ id: String) -> CGPoint? {
-        var left = margin
-        for group in groups {
-            for slot in group {
-                if slot.id == id { return CGPoint(x: left + slot.width / 2, y: margin + height / 2) }
-                left += slot.width
-            }
-            left += GlassTuning.groupGap
-        }
-        return nil
+        GlassLiquidBarLayout.restingCenter(id, groups: groups, height: height, margin: margin)
     }
 
     /// The stretch toward the drag, in points.
@@ -291,17 +274,68 @@ private struct GlassLiquidCanvas: View {
         .held(size: CGSize(width: width, height: height), drag: press?.drag ?? .zero)
     }
 
-    /// Swells, stretches toward the drag and follows it a little (GlassStretchShape).
-    private func pressed(_ rect: CGRect, width: CGFloat) -> CGRect {
-        heldShape(width).applied(to: rect)
-    }
-
     /// The shapes the mask melts: buttons in one group overlap so they read as
     /// one capsule; a button not shown collapses into its left neighbor.
     private func meltRects(_ placed: [String: CGRect]) -> [CGRect] {
+        GlassLiquidBarLayout.meltRects(
+            universe: universe, groups: groups, placed: placed, height: height, margin: margin)
+    }
+}
+
+enum GlassLiquidBarLayout {
+    static func layoutKey(for groups: [[GlassBarSlot]]) -> [[String]] {
+        groups.map { $0.map { "\($0.id)@\(Int($0.width))" } }
+    }
+
+    static func shouldBlur(editing: Bool, dragging: Bool) -> Bool {
+        !editing && !dragging
+    }
+
+    static func totalWidth(groups: [[GlassBarSlot]]) -> CGFloat {
+        let widths = groups.map { $0.reduce(0) { $0 + $1.width } }
+        return widths.reduce(0, +) + GlassTuning.groupGap * CGFloat(max(groups.count - 1, 0))
+    }
+
+    static func placements(
+        groups: [[GlassBarSlot]], height: CGFloat, margin: CGFloat, pressedID: String? = nil,
+        drag: CGSize = .zero
+    ) -> [String: CGRect] {
+        var result: [String: CGRect] = [:]
+        var left = margin
+        for group in groups {
+            for slot in group {
+                var rect = CGRect(x: left, y: margin, width: slot.width, height: height)
+                if pressedID == slot.id {
+                    rect = GlassStretchShape.held(size: CGSize(width: slot.width, height: height), drag: drag)
+                        .applied(to: rect)
+                }
+                result[slot.id] = rect
+                left += slot.width
+            }
+            left += GlassTuning.groupGap
+        }
+        return result
+    }
+
+    static func restingCenter(
+        _ id: String, groups: [[GlassBarSlot]], height: CGFloat, margin: CGFloat
+    ) -> CGPoint? {
+        var left = margin
+        for group in groups {
+            for slot in group {
+                if slot.id == id { return CGPoint(x: left + slot.width / 2, y: margin + height / 2) }
+                left += slot.width
+            }
+            left += GlassTuning.groupGap
+        }
+        return nil
+    }
+
+    static func meltRects(
+        universe: [String], groups: [[GlassBarSlot]], placed: [String: CGRect], height: CGFloat, margin: CGFloat
+    ) -> [CGRect] {
         let overlap = height * 0.45
         var groupOf: [String: Int] = [:]
-        // A space has no glass: it melts away like a button not shown.
         for (index, group) in groups.enumerated() {
             for slot in group where !slot.isSpacer { groupOf[slot.id] = index }
         }

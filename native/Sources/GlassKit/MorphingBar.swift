@@ -6,7 +6,7 @@ import SwiftUI
 /// go they grow out of and melt back into their neighbors (Liquid Glass) or
 /// grow and fade (macOS 15), like the iPhone's toolbar.
 public struct MorphingBar: View {
-    private let groups: [GlassBarGroup]
+    let groups: [GlassBarGroup]
     @Namespace private var namespace
     @Environment(\.glassAppearance) private var appearance
 

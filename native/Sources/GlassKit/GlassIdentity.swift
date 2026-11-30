@@ -10,12 +10,14 @@ struct GlassIdentity: ViewModifier {
     @Environment(\.glassAppearance) private var appearance
 
     func body(content: Content) -> some View {
-        if appearance.usesLiquidGlass, #available(macOS 26, *) {
+        if Self.usesLiquidGlassEffect(appearance), #available(macOS 26, *) {
             content.glassEffectID(id, in: namespace)
         } else {
             content.matchedGeometryEffect(id: id, in: namespace)
         }
     }
+
+    static func usesLiquidGlassEffect(_ appearance: GlassAppearance) -> Bool { appearance.usesLiquidGlass }
 }
 
 extension View {
