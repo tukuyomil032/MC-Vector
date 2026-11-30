@@ -99,7 +99,13 @@ enum ThemeColor: Decodable, Sendable {
         case .rgb(let red, let green, let blue, let alpha):
             NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
         case .system(let name):
-            (NSColor.value(forKey: name) as? NSColor) ?? .textColor
+            // Asking KVC for a name NSColor lacks raises an Objective-C
+            // exception (a test with "systemBlue" crashed), so only names it
+            // answers are read. The Swift spelling ("systemPink") is the
+            // Objective-C one without "Color".
+            [name, name + "Color"]
+                .first { NSColor.responds(to: NSSelectorFromString($0)) }
+                .flatMap { NSColor.value(forKey: $0) as? NSColor } ?? .textColor
         }
     }
 
