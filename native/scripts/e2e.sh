@@ -13,6 +13,11 @@ source "$NATIVE_DIR/scripts/lib/fixture.sh"
 LOCALE=en
 NO_BUILD=0
 ALL=0
+OFFLINE=0
+# States that reach the internet: real server jar downloads (create) and a
+# real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
+# network states here.
+NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-real-paper VERIFY-real-paper-dashboard)
 # Shared fixture helper reads FIXTURE.
 # shellcheck disable=SC2034
 FIXTURE=e2e
@@ -22,7 +27,8 @@ while [ "$#" -gt 0 ]; do
     --locale) if [ "$#" -lt 2 ]; then log_fail "Missing value for --locale"; exit 2; fi; LOCALE="$2"; shift ;;
     --no-build) NO_BUILD=1 ;;
     --all) ALL=1 ;;
-    -h|--help) printf '%s\n' 'Usage: native/scripts/e2e.sh [--locale en|ja] [--no-build] [--all] [ID ...]'; exit 0 ;;
+    --offline) OFFLINE=1 ;;
+    -h|--help) printf '%s\n' 'Usage: native/scripts/e2e.sh [--locale en|ja] [--no-build] [--all] [--offline] [ID ...]'; exit 0 ;;
     -*) log_fail "Unknown option: $1"; exit 2 ;;
     *) IDS+=("$1") ;;
   esac
@@ -95,6 +101,11 @@ index=0
 for id in "${IDS[@]}"; do
   case "$id" in *[!A-Za-z0-9-]*|'') log_fail "Invalid state ID: $id"; exit 2 ;; esac
   index=$((index + 1))
+  if [ "$OFFLINE" -eq 1 ] && [[ " ${NETWORK_IDS[*]} " == *" $id "* ]]; then
+    log_step "$index" "${#IDS[@]}" "E2E $id ($LOCALE) skipped: needs the network"
+    results+=("$(printf '%-32s %-6s %7s  %s' "$id" SKIP - 'needs the network (--offline)')")
+    continue
+  fi
   log_step "$index" "${#IDS[@]}" "E2E $id ($LOCALE)"
   state_start="$(timer_start)"
   data_dir="$RUN_DIR/fixtures/e2e-$LOCALE"
@@ -121,7 +132,15 @@ for id in "${IDS[@]}"; do
   if [ -n "$first_failure" ]; then reason="$first_failure"; fi
   if [ -z "$reason" ] && ! rg -q '^\[e2e\] ok ' "$log_file"; then reason='No E2E success checks were emitted'; fi
   result=PASS
-  if [ -n "$reason" ]; then result=FAIL; failed=1; log_fail "$id: $reason"; else log_ok "$id"; fi
+  if [ -n "$reason" ]; then
+    result=FAIL; failed=1; log_fail "$id: $reason"
+    # As build.sh does for a failed step: the end of this state's log, so a CI
+    # failure can be read without downloading the logs.
+    printf 'Last 40 lines of %s:\n' "$log_file" >&2
+    tail -n 40 "$log_file" >&2
+  else
+    log_ok "$id"
+  fi
   results+=("$(printf '%-32s %-6s %7s  %s' "$id" "$result" "$(timer_elapsed "$state_start")" "$reason")")
   cleanup_state
 done
