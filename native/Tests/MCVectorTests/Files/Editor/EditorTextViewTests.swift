@@ -96,7 +96,10 @@ struct EditorTextViewTests {
     }
 
     @Test func theHoverAreaIsReplacedNotStacked() {
-        let view = editor(SpyAssist())
+        // Kept alive here: the view holds its assist weakly.
+        let spy = SpyAssist()
+        let view = editor(spy)
+        defer { withExtendedLifetime(spy) {} }
         view.updateTrackingAreas()
         let first = view.trackingAreas.count
         view.updateTrackingAreas()

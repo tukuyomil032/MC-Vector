@@ -50,7 +50,7 @@ enum TestCore {
             case .ready:
                 return .success(directory)
             case .heldByOther(let owner):
-                return .failure(StartFailure(description: "data lock held by \(owner)"))
+                return .failure(StartFailure(description: "data lock held by \(String(describing: owner))"))
             }
         } catch {
             return .failure(StartFailure(description: "core did not start: \(error)"))
