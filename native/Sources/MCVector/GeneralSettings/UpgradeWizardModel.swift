@@ -20,23 +20,23 @@ final class UpgradeWizardModel {
 
     let serverID: String
     private(set) var step: Step = .choose
-    private(set) var load: Load = .loading
+    var load: Load = .loading
     private(set) var status: ServerJarVersionStatus?
-    private(set) var java: ServerJavaCompatibility?
+    var java: ServerJavaCompatibility?
     private(set) var javaAutomatic = true
 
     // Choose
     var software: String?
     var target: String?
     private(set) var availability: ServerJarVersionAvailability?
-    private(set) var checkingAvailability = false
-    private(set) var javaFixing: Double??
+    var checkingAvailability = false
+    var javaFixing: Double??
 
     // Later steps
-    private(set) var plan: ServerJarUpgradePlan?
+    var plan: ServerJarUpgradePlan?
     /// Progress of the backup or the install (nil inside: indeterminate).
-    private(set) var progress: Double??
-    private(set) var phase: ServerJarUpgradePhase?
+    var progress: Double??
+    var phase: ServerJarUpgradePhase?
     private(set) var result: ServerJarUpgradeResult?
     /// The error of the current step, shown inside the wizard.
     var failure: CoreError?
