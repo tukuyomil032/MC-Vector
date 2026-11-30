@@ -60,7 +60,7 @@ struct MCVectorApp: App {
     /// How held glass moves, app-wide. The UI Playground's Motion switch sets
     /// it while spring and shader are being compared.
     @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
-    static let pressStyleKey = "glass.pressStyle"
+    nonisolated static let pressStyleKey = "glass.pressStyle"
 
     init() {
         #if DEBUG

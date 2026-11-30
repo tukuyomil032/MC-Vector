@@ -77,8 +77,8 @@
                             "\($0.itemIdentifier.rawValue):\(Int($0.view?.frame.width ?? -1))"
                         }
                         let all = toolbar.items.map {
+                            // minSize is deprecated (macOS 12) and SwiftUI items do not set it.
                             "w=\(Int($0.view?.frame.width ?? -1)) fit=\(Int($0.view?.fittingSize.width ?? -1))"
-                                + " min=\(Int($0.minSize.width))"
                         }
                         GlassDebug.log(
                             "capture.toolbar",

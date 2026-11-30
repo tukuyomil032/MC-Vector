@@ -15,7 +15,8 @@ struct FilesIconGridView: View {
     @State private var isDropTargeted = false
     @FocusState private var isFocused: Bool
 
-    private static let space = "FilesIconGrid"
+    // Read from onGeometryChange's Sendable transform.
+    private nonisolated static let space = "FilesIconGrid"
     private var tileWidth: CGFloat { Self.tileWidth(iconSize: model.iconSize) }
     private var columnCount: Int { Self.columnCount(width: viewport.width, iconSize: model.iconSize) }
 
