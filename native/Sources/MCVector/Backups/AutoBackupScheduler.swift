@@ -40,7 +40,7 @@ final class AutoBackupScheduler {
         loop = nil
     }
 
-    private func tick() async {
+    func tick() async {
         let results: [AutomaticBackupTickResult]
         do {
             results = try await CoreClient.tickAutomaticBackups().value()
@@ -48,27 +48,60 @@ final class AutoBackupScheduler {
             return
         }
         for result in results {
-            switch result.status {
-            case .created:
-                let title = L10n.t("native.backups.autoCreated", ["name": result.serverName])
-                feedback.toast(.success, title)
-                feedback.notifyInBackground(title: title, body: result.backupName)
-                if let restartError = result.restartError {
-                    feedback.toast(.warning, L10n.t("backups.toast.serverRestartFailed"))
-                    feedback.notifyInBackground(title: L10n.t("backups.toast.serverRestartFailed"), body: restartError)
+            let report = Self.report(for: result)
+            for message in report.messages {
+                switch message {
+                case .toast(let kind, let title):
+                    feedback.toast(kind, title)
+                case .background(let title, let body):
+                    feedback.notifyInBackground(title: title, body: body)
                 }
-                if result.retentionWarning != nil {
-                    feedback.toast(.warning, L10n.t("backups.toast.retentionDeleteFailed"))
-                }
+            }
+            if report.reloadsServer {
                 onChange(result.serverId)
-            case .failed:
-                let title = L10n.t("native.backups.autoFailed", ["name": result.serverName])
-                feedback.toast(.error, title)
-                feedback.notifyInBackground(title: title, body: result.error)
-            case .skipped:
-                break
             }
         }
+    }
+
+    /// What one tick result asks the app to show.
+    struct Report: Equatable {
+        enum Message: Equatable {
+            case toast(FeedbackCenter.ToastKind, String)
+            case background(title: String, body: String?)
+        }
+
+        /// In the order they are shown: toasts and Notification Center posts.
+        var messages: [Message] = []
+        /// A backup was created or pruned, so open views reload.
+        var reloadsServer = false
+    }
+
+    /// The messages one result produces. Pure, so the wording and order are
+    /// testable without posting notifications.
+    static func report(for result: AutomaticBackupTickResult) -> Report {
+        var report = Report()
+        switch result.status {
+        case .created:
+            let title = L10n.t("native.backups.autoCreated", ["name": result.serverName])
+            report.messages.append(.toast(.success, title))
+            report.messages.append(.background(title: title, body: result.backupName))
+            if let restartError = result.restartError {
+                report.messages.append(.toast(.warning, L10n.t("backups.toast.serverRestartFailed")))
+                report.messages.append(
+                    .background(title: L10n.t("backups.toast.serverRestartFailed"), body: restartError))
+            }
+            if result.retentionWarning != nil {
+                report.messages.append(.toast(.warning, L10n.t("backups.toast.retentionDeleteFailed")))
+            }
+            report.reloadsServer = true
+        case .failed:
+            let title = L10n.t("native.backups.autoFailed", ["name": result.serverName])
+            report.messages.append(.toast(.error, title))
+            report.messages.append(.background(title: title, body: result.error))
+        case .skipped:
+            break
+        }
+        return report
     }
 
     #if DEBUG
