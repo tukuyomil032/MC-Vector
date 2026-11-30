@@ -122,20 +122,20 @@
             case "new": return menuSlot(id, width: width) { newMenu }
             case "viewMenu": return menuSlot(id, width: width, symbol: currentViewSymbol) { viewMenu }
             case "overflow":
-                return GlassBarSlot(id: id, width: GlassTuning.toolbarHeight, help: "»", menu: { overflowMenu }) {
-                    Image(systemName: "chevron.right.2").font(.system(size: 15, weight: .medium))
-                }
+                return GlassBarSlot(
+                    id: id, width: GlassTuning.toolbarHeight, help: "»", menu: { overflowMenu },
+                    label: { Image(systemName: "chevron.right.2").font(.system(size: 15, weight: .medium)) })
             case "search": return searchSlot
             default:
                 let current = id == state.viewMode
                 return GlassBarSlot(
                     id: id, width: width, help: FilesToolbarCatalog.title(id), isEnabled: isEnabled(id),
-                    action: { action(id) }
-                ) {
-                    FilesToolbarCatalog.icon(id)
-                        .font(.system(size: 16, weight: current ? .semibold : .regular))
-                        .foregroundStyle(current ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                }
+                    action: { action(id) },
+                    label: {
+                        FilesToolbarCatalog.icon(id)
+                            .font(.system(size: 16, weight: current ? .semibold : .regular))
+                            .foregroundStyle(current ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                    })
             }
         }
 

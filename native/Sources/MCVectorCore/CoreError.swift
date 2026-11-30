@@ -21,7 +21,7 @@ public struct CoreError: Error, Equatable, Sendable {
 
     init(_ error: FfiError) {
         switch error {
-        case let .Core(code, message, retryable):
+        case .Core(let code, let message, let retryable):
             self.init(code: code, message: message, retryable: retryable)
         }
     }
