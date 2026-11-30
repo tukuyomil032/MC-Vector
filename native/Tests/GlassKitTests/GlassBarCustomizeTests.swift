@@ -16,7 +16,8 @@ struct GlassBarCustomizeTests {
         let drag = GlassBarDrag.shared
         drag.end()
         let before = drag.landing.count
-        var endings = 0
+        // queue: nil runs the observer synchronously on the posting (main) thread.
+        nonisolated(unsafe) var endings = 0
         let observer = NotificationCenter.default.addObserver(forName: GlassBarDrag.didEnd, object: nil, queue: nil) {
             _ in endings += 1
         }

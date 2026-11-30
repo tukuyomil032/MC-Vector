@@ -5,6 +5,7 @@ import Testing
 
 @testable import GlassKit
 
+@MainActor
 struct GlassSurfaceTests {
     @Test func defaults() {
         let surface = GlassSurface(shape: Capsule())

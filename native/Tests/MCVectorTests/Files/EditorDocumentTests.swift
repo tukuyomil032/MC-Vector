@@ -224,11 +224,8 @@ struct EditorDocumentTests {
         #expect(saved == Data([0xEF, 0xBB, 0xBF] + Array("a\r\nchanged\r\nc\r\n".utf8)))
         #expect(!document.isDirty)
         #expect(feedback.toast?.title == L10n.t("files.toast.saved"))
-        if case nil = feedback.modal {
-            #expect(true)
-        } else {
-            Issue.record("A successful save must not show an error")
-        }
+        let showedNothing = if case nil = feedback.modal { true } else { false }
+        #expect(showedNothing, "A successful save must not show an error")
     }
 
     @Test func savingAnLfFileDoesNotAddBomOrCrLf() async throws {
@@ -370,11 +367,8 @@ struct EditorDocumentTests {
         #expect(!(await document.save(feedback: feedback)))
 
         #expect(document.isDirty)
-        if case .error = feedback.modal {
-            #expect(true)
-        } else {
-            Issue.record("A failed save must show an error")
-        }
+        let showedError = if case .error = feedback.modal { true } else { false }
+        #expect(showedError, "A failed save must show an error")
     }
 
     @Test func unattachedDocumentDoesNotMoveWhenAskedToGoToALine() {
