@@ -6,9 +6,9 @@ import SwiftUI
 /// there is text, and an accent ring while focused.
 public struct GlassSearchField: View {
     @Binding private var text: String
-    private let prompt: String
-    private let clearLabel: String
-    private let onSubmit: () -> Void
+    let prompt: String
+    let clearLabel: String
+    let onSubmit: () -> Void
     @FocusState private var focused: Bool
 
     public init(text: Binding<String>, prompt: String, clearLabel: String, onSubmit: @escaping () -> Void = {}) {

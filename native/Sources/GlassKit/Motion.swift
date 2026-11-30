@@ -11,8 +11,10 @@ public enum Motion {
     public static var forceReducedMotion = false
 
     public static var isReduced: Bool {
-        forceReducedMotion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        isReduced(force: forceReducedMotion, system: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
+
+    static func isReduced(force: Bool, system: Bool) -> Bool { force || system }
 
     /// Switching screens, showing and hiding parts of a screen.
     public static var standard: Animation {

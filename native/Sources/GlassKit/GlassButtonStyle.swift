@@ -43,13 +43,17 @@ private struct GlassPressButtonStyle: ButtonStyle {
     }
 }
 
-private struct GlassPressButton: View {
+struct GlassPressButton: View {
     let configuration: ButtonStyleConfiguration
     let prominent: Bool
     @Environment(\.controlSize) private var controlSize
     @Environment(\.isEnabled) private var isEnabled
 
     private var padding: EdgeInsets {
+        Self.padding(for: controlSize)
+    }
+
+    static func padding(for controlSize: ControlSize) -> EdgeInsets {
         switch controlSize {
         case .mini: EdgeInsets(top: 2, leading: 7, bottom: 2, trailing: 7)
         case .small: EdgeInsets(top: 3, leading: 9, bottom: 3, trailing: 9)
