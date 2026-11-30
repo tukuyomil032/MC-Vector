@@ -16,7 +16,8 @@ struct UpgradeWizardModelTests {
     private func candidate(
         _ version: String, newer: Bool = true, latest: Bool = false, java: UInt32? = 21
     ) -> ServerJarCandidate {
-        ServerJarCandidate(version: version, newer: newer, latest: latest, releaseNotesUrl: nil, requiredJavaMajor: java)
+        ServerJarCandidate(
+            version: version, newer: newer, latest: latest, releaseNotesUrl: nil, requiredJavaMajor: java)
     }
 
     private func candidates(
@@ -34,7 +35,8 @@ struct UpgradeWizardModelTests {
     ) -> UpgradeWizardModel {
         let model = UpgradeWizardModel(serverID: "s")
         model.load = .loaded(
-            candidates(targets: [currentSoftware], [candidate(target, newer: !downgrade, latest: true, java: required)]))
+            candidates(targets: [currentSoftware], [candidate(target, newer: !downgrade, latest: true, java: required)])
+        )
         model.software = software
         model.target = target
         return model

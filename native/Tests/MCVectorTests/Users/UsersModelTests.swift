@@ -99,7 +99,8 @@ struct UsersModelTests {
 
     @Test func aMissingListFileIsAnEmptyList() async throws {
         try await withServer { server in
-            try FileManager.default.removeItem(at: URL(fileURLWithPath: server.path).appendingPathComponent("whitelist.json"))
+            try FileManager.default.removeItem(
+                at: URL(fileURLWithPath: server.path).appendingPathComponent("whitelist.json"))
             let model = await loadedModel(server)
             #expect(model.load == .loaded)
             #expect(model.entries(.whitelist).isEmpty)
@@ -343,7 +344,8 @@ struct UsersModelTests {
 
     @Test func aRunningServerRemovalStillDropsTheEntryAndWarns() async throws {
         try await withServer { server in
-            try write(steveBans.replacingOccurrences(of: "Griefer", with: "Griefer2"), "banned-players.json", in: server)
+            try write(
+                steveBans.replacingOccurrences(of: "Griefer", with: "Griefer2"), "banned-players.json", in: server)
             let model = await loadedModel(server)
             let feedback = FeedbackCenter()
             let runtime = ServerRuntime(feedback: feedback)
