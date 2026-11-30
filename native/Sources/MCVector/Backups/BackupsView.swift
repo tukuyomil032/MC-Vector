@@ -282,13 +282,14 @@ struct BackupsView: View {
             .transition(.motionFade)
         case .loaded:
             let items = model.visible
-            if model.items.isEmpty {
+            switch Self.listState(total: model.items.count, shown: items.count) {
+            case .noBackups:
                 ContentUnavailableView(L10n.t("backups.empty"), systemImage: "archivebox")
                     .transition(.motionFade)
-            } else if items.isEmpty {
+            case .noMatches:
                 ContentUnavailableView.search(text: model.search)
                     .transition(.motionFade)
-            } else {
+            case .list:
                 Group {
                     switch layout {
                     case .cards: cards(items)
@@ -300,6 +301,13 @@ struct BackupsView: View {
                 .transition(.motionFade)
             }
         }
+    }
+
+    enum ListState: Equatable { case noBackups, noMatches, list }
+
+    /// No backups at all, none matching the search, or the list.
+    nonisolated static func listState(total: Int, shown: Int) -> ListState {
+        total == 0 ? .noBackups : shown == 0 ? .noMatches : .list
     }
 
     private func cards(_ items: [BackupItem]) -> some View {
