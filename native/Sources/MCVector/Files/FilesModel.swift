@@ -99,14 +99,16 @@ final class FilesModel {
         grouping = defaults.string(forKey: FilesGrouping.storageKey).flatMap(FilesGrouping.init(rawValue:)) ?? .none
         let size = defaults.double(forKey: Self.iconSizeKey)
         iconSize = size == 0 ? 64 : size
+        // UserDefaults posts on whichever thread wrote the change; this closure
+        // is main-actor code, so it must be called on the main queue (a write
+        // from another thread trapped the runtime's isolation check).
         defaultsObserver = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    let showsHidden = UserDefaults.standard.bool(forKey: Self.hiddenKey)
-                    guard self.showsHidden != showsHidden else { return }
-                    self.showsHidden = showsHidden
-                }
+                guard let self else { return }
+                let showsHidden = UserDefaults.standard.bool(forKey: Self.hiddenKey)
+                guard self.showsHidden != showsHidden else { return }
+                self.showsHidden = showsHidden
             }
     }
 
