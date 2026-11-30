@@ -1021,6 +1021,7 @@
     "en": "No server selected",
     "ja": "サーバーが選ばれていません"
   },
+  "native.serverSettings.menu": { "en": "Server Settings…", "ja": "サーバー設定…" },
   "native.serverSettings.open": {
     "en": "Open the selected server's settings (⌘;)",
     "ja": "選んでいるサーバーの設定を開きます（⌘;）"
