@@ -100,11 +100,11 @@ final class PluginsModel {
     var category: String?
     private(set) var categories: [PluginCategory] = []
 
-    private(set) var results: [PluginItem] = []
-    private(set) var total: UInt64?
-    private(set) var load: Load = .idle
-    private(set) var isLoadingMore = false
-    private(set) var reachedEnd = false
+    var results: [PluginItem] = []
+    var total: UInt64?
+    var load: Load = .idle
+    var isLoadingMore = false
+    var reachedEnd = false
     /// The page shown in page mode (0-based).
     private(set) var page = 0
 
@@ -273,7 +273,7 @@ final class PluginsModel {
         }
     }
 
-    private nonisolated static func capture<T: Sendable>(
+    nonisolated static func capture<T: Sendable>(
         _ body: @Sendable () async throws(CoreError) -> T
     ) async -> Result<T, CoreError> {
         do {
@@ -311,7 +311,7 @@ final class PluginsModel {
     }
 
     /// Turns the core's policy into a confirmation or an explanation.
-    private func route(_ preview: PluginInstallPreview, title: String, replacing: String?) {
+    func route(_ preview: PluginInstallPreview, title: String, replacing: String?) {
         switch preview.policy {
         case .confirm:
             if preview.token != nil {
@@ -372,7 +372,7 @@ final class PluginsModel {
         }
     }
 
-    private func report(_ error: CoreError, title: String, feedback: FeedbackCenter) {
+    func report(_ error: CoreError, title: String, feedback: FeedbackCenter) {
         let keys: (String, String) =
             switch error.pluginInstallFailure {
             case .incompatible: ("incompatibleInstallTitle", "incompatibleInstallDescription")

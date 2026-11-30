@@ -34,13 +34,17 @@ struct PluginIcon: View {
 struct CompatibilityBadge: View {
     let compatibility: PluginCompatibility
 
+    /// The badge's word and color.
+    nonisolated static func style(_ compatibility: PluginCompatibility) -> (key: String, color: Color) {
+        switch compatibility {
+        case .compatible: ("plugins.browser.compatCompatible", .green)
+        case .incompatible: ("plugins.browser.compatIncompatible", .red)
+        case .unknown: ("plugins.browser.compatUnknown", .secondary)
+        }
+    }
+
     var body: some View {
-        let (key, color): (String, Color) =
-            switch compatibility {
-            case .compatible: ("plugins.browser.compatCompatible", .green)
-            case .incompatible: ("plugins.browser.compatIncompatible", .red)
-            case .unknown: ("plugins.browser.compatUnknown", .secondary)
-            }
+        let (key, color) = Self.style(compatibility)
         Text(L10n.t(key))
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6)
@@ -54,15 +58,17 @@ struct CompatibilityBadge: View {
 struct DownloadCount: View {
     let downloads: UInt64
 
+    /// "12.3K" style, in `language`.
+    nonisolated static func text(_ downloads: UInt64, language: String) -> String {
+        Double(downloads).formatted(
+            .number.notation(.compactName).precision(.significantDigits(1...3)).locale(Locale(identifier: language)))
+    }
+
     var body: some View {
         Label {
-            Text(
-                Double(downloads),
-                format: .number.notation(.compactName).precision(.significantDigits(1...3))
-                    .locale(Locale(identifier: L10n.language))
-            )
-            .monospacedDigit()
-            .contentTransition(.numericText(value: Double(downloads)))
+            Text(Self.text(downloads, language: L10n.language))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(downloads)))
         } icon: {
             Image(systemName: "arrow.down.circle")
         }
@@ -187,14 +193,11 @@ struct InstalledRow: View {
         .opacity(item.plugin.enabled ? 1 : 0.7)
     }
 
-    private var subtitle: String {
-        var parts = [item.plugin.fileName]
-        if let origin = item.plugin.origin {
-            parts.append(origin.version)
-        } else {
-            parts.append(L10n.t("plugins.browser.localSource"))
-        }
-        return parts.joined(separator: " · ")
+    private var subtitle: String { Self.subtitle(fileName: item.plugin.fileName, version: item.plugin.origin?.version) }
+
+    /// "file.jar · 1.2.3", or "· Local" for a jar the app did not install.
+    nonisolated static func subtitle(fileName: String, version: String?) -> String {
+        [fileName, version ?? L10n.t("plugins.browser.localSource")].joined(separator: " · ")
     }
 
     @ViewBuilder private var trailing: some View {
