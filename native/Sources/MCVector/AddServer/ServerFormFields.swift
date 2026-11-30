@@ -70,8 +70,12 @@ struct SoftwarePicker: View {
         }
     }
 
+    private var names: [String] { Self.names(options, extra: extra) }
+
+    private func title(_ name: String) -> String { Self.title(name, options: options) }
+
     /// The detected extra first, then the form's options in group order.
-    private var names: [String] {
+    static func names(_ options: [SoftwareOption], extra: String?) -> [String] {
         let grouped = SoftwareGroup.allInFormOrder.flatMap { group in
             options.filter { $0.group == group }.map(\.name)
         }
@@ -79,7 +83,8 @@ struct SoftwarePicker: View {
         return grouped
     }
 
-    private func title(_ name: String) -> String {
+    /// A known software's translated name; anything else as detected.
+    static func title(_ name: String, options: [SoftwareOption]) -> String {
         options.contains { $0.name == name } ? L10n.t("addServer.software.options.\(name.lowercased())") : name
     }
 }
@@ -179,6 +184,16 @@ struct RollingNumberField: View {
     @State private var isEditing = false
     @FocusState private var focused: Bool
 
+    /// The stepper's value: the typed number, or the range's start for text that is not one.
+    nonisolated static func value(_ text: String, in range: ClosedRange<Int>) -> Int {
+        Int(text) ?? range.lowerBound
+    }
+
+    /// A stepped value as text, kept inside the range.
+    nonisolated static func text(_ value: Int, in range: ClosedRange<Int>) -> String {
+        String(min(max(value, range.lowerBound), range.upperBound))
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             Group {
@@ -213,11 +228,9 @@ struct RollingNumberField: View {
             Stepper(
                 title,
                 value: Binding(
-                    get: { Int(text) ?? range.lowerBound },
+                    get: { Self.value(text, in: range) },
                     set: { value in
-                        withAnimation(Motion.value) {
-                            text = String(min(max(value, range.lowerBound), range.upperBound))
-                        }
+                        withAnimation(Motion.value) { text = Self.text(value, in: range) }
                     }
                 ),
                 in: range,
