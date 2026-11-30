@@ -34,10 +34,12 @@ permissions:
 
 env:
   # The Xcode used locally; macos-26 ships several (actions/runner-images).
+  # Rust (with rustfmt) comes with the image too, so no toolchain action runs.
   XCODE_APP: /Applications/Xcode_26.3.app
   SWIFTLINT_VERSION: 0.65.1
   SWIFTLINT_SHA256: c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0
 
+# Lint and the build run side by side, as in ci.yml.
 jobs:
   lint:
     name: Lint & Format
@@ -47,9 +49,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Select Xcode
         run: sudo xcode-select -s "$XCODE_APP" && xcodebuild -version
-      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
-        with:
-          components: rustfmt
       - name: Install SwiftLint
         # The release's portable binary, checked against its SHA-256 (not on the image).
         run: |
@@ -76,7 +75,6 @@ jobs:
 
   build-check:
     name: Build Check & Test
-    needs: lint
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -86,14 +84,25 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
-      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
-        with:
-          targets: aarch64-apple-darwin
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           # build.sh puts Cargo's output in native/.build/cargo (REPO-002).
           workspaces: . -> native/.build/cargo
           shared-key: native
+          # Keep what was built even when a test fails.
+          cache-on-failure: true
+      # SwiftPM's dependency checkouts and build products. Saved under this
+      # commit, restored from the newest save with the same Package.resolved.
+      # ci-e2e-native.yml uses the same keys.
+      - name: Restore Swift build
+        id: swift-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/.build/swift
+            native/.build/cache
+          key: native-swift-macos26-xcode26.3-${{ hashFiles('native/Package.resolved') }}-${{ github.sha }}
+          restore-keys: native-swift-macos26-xcode26.3-${{ hashFiles('native/Package.resolved') }}-
       # VERBOSE=1 streams every tool's output into this log instead of
       # native/.build/logs, so a failure reads here without an artifact.
       - name: Build
@@ -105,3 +114,11 @@ jobs:
         run: native/test.sh
         env:
           VERBOSE: '1'
+      - name: Save Swift build
+        if: always() && steps.swift-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/.build/swift
+            native/.build/cache
+          key: ${{ steps.swift-cache.outputs.cache-primary-key }}
