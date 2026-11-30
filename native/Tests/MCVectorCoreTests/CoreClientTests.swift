@@ -2,16 +2,18 @@
 
 import Foundation
 import Testing
+
 @testable import MCVectorCore
 
 @Suite("Server creation API")
 struct ServerCreationTests {
     @Test func softwareOptionsKeepReactOrderAndGroups() {
         let options = CoreClient.softwareOptions()
-        #expect(options.map(\.name) == [
-            "Vanilla", "Paper", "LeafMC", "Spigot", "Fabric", "Forge", "NeoForge",
-            "Velocity", "Waterfall", "BungeeCord",
-        ])
+        #expect(
+            options.map(\.name) == [
+                "Vanilla", "Paper", "LeafMC", "Spigot", "Fabric", "Forge", "NeoForge",
+                "Velocity", "Waterfall", "BungeeCord",
+            ])
         #expect(options.filter { $0.group == .proxy }.map(\.name) == ["Velocity", "Waterfall", "BungeeCord"])
     }
 
