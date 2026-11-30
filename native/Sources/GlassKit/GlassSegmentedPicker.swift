@@ -2,6 +2,10 @@
 
 import SwiftUI
 
+/// The picker's coordinate space. Outside the generic type so a Sendable
+/// geometry closure can read it without capturing `GlassSegmentedPicker<Value>.Type`.
+private let glassSegmentedPickerSpace = "GlassSegmentedPicker"
+
 /// Segments on a strip of glass with one piece of glass, apart from the
 /// segments, that slides and stretches to the chosen one. Moving a single view
 /// keeps Liquid Glass continuous; handing it from segment to segment would
@@ -86,7 +90,7 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
         }
     }
 
-    private static var space: String { "GlassSegmentedPicker" }
+    private static var space: String { glassSegmentedPickerSpace }
     /// The id a GlassScriptedPress uses to hold the thumb.
     public static var thumb: String { "GlassSegmentedPicker.thumb" }
 
@@ -165,7 +169,7 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
         .accessibilityLabel(title(option))
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .named(Self.space))
+            $0.frame(in: .named(glassSegmentedPickerSpace))
         } action: {
             frames[option] = $0
         }

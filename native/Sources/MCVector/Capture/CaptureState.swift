@@ -605,7 +605,8 @@
             try? await Task.sleep(for: .milliseconds(500))
             // Menu items' onAppear does not run for context menus; the menu
             // reports that it opened through this notification instead.
-            var token: NSObjectProtocol?
+            // Set right below and read only on the main queue, inside the observer.
+            nonisolated(unsafe) var token: NSObjectProtocol?
             token = NotificationCenter.default.addObserver(
                 forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
             ) { _ in

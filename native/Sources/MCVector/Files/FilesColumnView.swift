@@ -92,7 +92,6 @@ struct FilesColumnView: View {
 
     private func entry(_ row: FileRow, folder: [String], isCurrent: Bool, isOpened: Bool) -> some View {
         let selected = isCurrent && model.selection.contains(row.name)
-        let highlighted = selected || isOpened
         return HStack(spacing: 6) {
             FileIconView(name: row.name, isDirectory: row.isDirectory)
             Text(row.name)
