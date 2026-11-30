@@ -17,7 +17,7 @@ public struct RollingPercent: View {
     }
 
     public var body: some View {
-        let percent = fraction.map { Int(($0 * 100).rounded(.down)).clamped(to: 0...100) }
+        let percent = Self.percent(for: fraction)
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(label)
@@ -40,6 +40,11 @@ public struct RollingPercent: View {
         }
         .progressViewStyle(.linear)
         .accessibilityElement(children: .combine)
+    }
+
+    static func percent(for fraction: Double?) -> Int? {
+        // Clamp before converting: Int(_:) traps on NaN and infinity.
+        fraction.map { $0.isNaN ? 0 : Int(($0 * 100).rounded(.down).clamped(to: 0...100)) }
     }
 }
 
