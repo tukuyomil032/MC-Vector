@@ -80,3 +80,16 @@ describe('ngrok-commands', () => {
     expect(tauriListenMock).toHaveBeenCalledWith('ngrok-log', callback);
   });
 });
+
+it('retrieves the current ngrok snapshot', async () => {
+  const snapshot = {
+    status: 'connected',
+    url: 'tcp://0.tcp.ngrok.io:12345',
+    serverId: 'server-1',
+    recentLog: [],
+  };
+  tauriInvokeMock.mockResolvedValueOnce(snapshot);
+  const { getNgrokSnapshot } = await import('@/lib/ngrok-commands');
+  await expect(getNgrokSnapshot()).resolves.toEqual(snapshot);
+  expect(tauriInvokeMock).toHaveBeenCalledWith('get_ngrok_snapshot', {});
+});

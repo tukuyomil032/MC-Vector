@@ -190,6 +190,42 @@ pub enum CoreErrorCode {
     ServerJarInvalidRequest,
     /// Server software and version can only be changed through the JAR workflow.
     ServerVersionLocked,
+    /// The proxy network request is invalid.
+    ProxyInvalidRequest,
+    /// The proxy port must be between 1 and 65535.
+    ProxyInvalidPort,
+    /// There are not enough backend ports available for the requested servers.
+    ProxyPortExhausted,
+    /// A proxy server cannot be configured as a backend.
+    ProxyBackendIsProxy,
+    /// The ngrok tunnel request is invalid (protocol, port or server).
+    NgrokInvalidRequest,
+    /// No ngrok auth token is saved; add one first.
+    NgrokTokenMissing,
+    /// The ngrok auth token is blank, too long, or contains control characters.
+    NgrokTokenInvalid,
+    /// The credential store refused access to the ngrok token (denied or locked).
+    NgrokTokenAccessDenied,
+    /// The ngrok token could not be saved to or read from the credential store.
+    NgrokTokenStoreFailed,
+    /// The ngrok binary is not installed yet.
+    NgrokNotInstalled,
+    /// The ngrok binary in the managed folder is a link, not a file, or not executable.
+    NgrokBinaryInvalid,
+    /// No ngrok tunnel is running.
+    NgrokNotRunning,
+    /// The ngrok process could not be started.
+    NgrokStartFailed,
+    /// The running ngrok process did not stop in time; the tunnel may still be up.
+    NgrokStopFailed,
+    /// The app is quitting, so no new ngrok tunnel is started.
+    NgrokShuttingDown,
+    /// The ngrok download URL or host is not an approved HTTPS source.
+    NgrokDownloadRejected,
+    /// The ngrok archive is unsafe, malformed, or exceeds its limits.
+    NgrokArchiveInvalid,
+    /// The ngrok binary could not be staged or installed; the previous binary was kept.
+    NgrokInstallFailed,
 }
 
 impl CoreErrorCode {
@@ -280,6 +316,24 @@ impl CoreErrorCode {
         CoreErrorCode::ServerJarInstallFailed,
         CoreErrorCode::ServerJarInvalidRequest,
         CoreErrorCode::ServerVersionLocked,
+        CoreErrorCode::ProxyInvalidRequest,
+        CoreErrorCode::ProxyInvalidPort,
+        CoreErrorCode::ProxyPortExhausted,
+        CoreErrorCode::ProxyBackendIsProxy,
+        CoreErrorCode::NgrokInvalidRequest,
+        CoreErrorCode::NgrokTokenMissing,
+        CoreErrorCode::NgrokTokenInvalid,
+        CoreErrorCode::NgrokTokenAccessDenied,
+        CoreErrorCode::NgrokTokenStoreFailed,
+        CoreErrorCode::NgrokNotInstalled,
+        CoreErrorCode::NgrokBinaryInvalid,
+        CoreErrorCode::NgrokNotRunning,
+        CoreErrorCode::NgrokStartFailed,
+        CoreErrorCode::NgrokStopFailed,
+        CoreErrorCode::NgrokShuttingDown,
+        CoreErrorCode::NgrokDownloadRejected,
+        CoreErrorCode::NgrokArchiveInvalid,
+        CoreErrorCode::NgrokInstallFailed,
     ];
 
     /// The stable `<domain>.<reason>` string for this code.
@@ -370,6 +424,24 @@ impl CoreErrorCode {
             Self::ServerJarInstallFailed => "server_jar.install_failed",
             Self::ServerJarInvalidRequest => "server_jar.invalid_request",
             Self::ServerVersionLocked => "server.version_locked",
+            Self::ProxyInvalidRequest => "proxy.invalid_request",
+            Self::ProxyInvalidPort => "proxy.invalid_port",
+            Self::ProxyPortExhausted => "proxy.port_exhausted",
+            Self::ProxyBackendIsProxy => "proxy.backend_is_proxy",
+            Self::NgrokInvalidRequest => "ngrok.invalid_request",
+            Self::NgrokTokenMissing => "ngrok.token_missing",
+            Self::NgrokTokenInvalid => "ngrok.token_invalid",
+            Self::NgrokTokenAccessDenied => "ngrok.token_access_denied",
+            Self::NgrokTokenStoreFailed => "ngrok.token_store_failed",
+            Self::NgrokNotInstalled => "ngrok.not_installed",
+            Self::NgrokBinaryInvalid => "ngrok.binary_invalid",
+            Self::NgrokNotRunning => "ngrok.not_running",
+            Self::NgrokStartFailed => "ngrok.start_failed",
+            Self::NgrokStopFailed => "ngrok.stop_failed",
+            Self::NgrokShuttingDown => "ngrok.shutting_down",
+            Self::NgrokDownloadRejected => "ngrok.download_rejected",
+            Self::NgrokArchiveInvalid => "ngrok.archive_invalid",
+            Self::NgrokInstallFailed => "ngrok.install_failed",
         }
     }
 
@@ -458,7 +530,25 @@ impl CoreErrorCode {
             | Self::ServerJarUnsupported
             | Self::ServerJarUnverified
             | Self::ServerJarInvalidRequest
-            | Self::ServerVersionLocked => false,
+            | Self::ServerVersionLocked
+            | Self::ProxyInvalidRequest
+            | Self::ProxyInvalidPort
+            | Self::ProxyPortExhausted
+            | Self::ProxyBackendIsProxy
+            | Self::NgrokInvalidRequest
+            | Self::NgrokTokenMissing
+            | Self::NgrokTokenInvalid
+            | Self::NgrokNotInstalled
+            | Self::NgrokBinaryInvalid
+            | Self::NgrokNotRunning
+            | Self::NgrokShuttingDown
+            | Self::NgrokDownloadRejected
+            | Self::NgrokArchiveInvalid => false,
+            Self::NgrokTokenAccessDenied
+            | Self::NgrokTokenStoreFailed
+            | Self::NgrokStartFailed
+            | Self::NgrokStopFailed
+            | Self::NgrokInstallFailed => true,
             Self::PropertiesIo
             | Self::PlayerIo
             | Self::ServerSettingsIo
@@ -620,10 +710,28 @@ mod tests {
             CoreErrorCode::ServerJarInstallFailed => 82,
             CoreErrorCode::ServerJarInvalidRequest => 83,
             CoreErrorCode::ServerVersionLocked => 84,
+            CoreErrorCode::ProxyInvalidRequest => 85,
+            CoreErrorCode::ProxyInvalidPort => 86,
+            CoreErrorCode::ProxyPortExhausted => 87,
+            CoreErrorCode::ProxyBackendIsProxy => 88,
+            CoreErrorCode::NgrokInvalidRequest => 89,
+            CoreErrorCode::NgrokTokenMissing => 90,
+            CoreErrorCode::NgrokTokenInvalid => 91,
+            CoreErrorCode::NgrokTokenAccessDenied => 92,
+            CoreErrorCode::NgrokTokenStoreFailed => 93,
+            CoreErrorCode::NgrokNotInstalled => 94,
+            CoreErrorCode::NgrokBinaryInvalid => 95,
+            CoreErrorCode::NgrokNotRunning => 96,
+            CoreErrorCode::NgrokStartFailed => 97,
+            CoreErrorCode::NgrokStopFailed => 98,
+            CoreErrorCode::NgrokShuttingDown => 99,
+            CoreErrorCode::NgrokDownloadRejected => 100,
+            CoreErrorCode::NgrokArchiveInvalid => 101,
+            CoreErrorCode::NgrokInstallFailed => 102,
         }
     }
 
-    const VARIANT_COUNT: usize = 85;
+    const VARIANT_COUNT: usize = 103;
 
     /// Checks `^[a-z]+(_[a-z]+)*\.[a-z]+(_[a-z]+)*$` without a regex crate.
     fn is_valid_code_string(s: &str) -> bool {
@@ -891,6 +999,80 @@ mod tests {
                 CoreErrorCode::ServerVersionLocked,
                 "server.version_locked",
                 false,
+            ),
+            (
+                CoreErrorCode::ProxyInvalidRequest,
+                "proxy.invalid_request",
+                false,
+            ),
+            (CoreErrorCode::ProxyInvalidPort, "proxy.invalid_port", false),
+            (
+                CoreErrorCode::ProxyPortExhausted,
+                "proxy.port_exhausted",
+                false,
+            ),
+            (
+                CoreErrorCode::ProxyBackendIsProxy,
+                "proxy.backend_is_proxy",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokInvalidRequest,
+                "ngrok.invalid_request",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokTokenMissing,
+                "ngrok.token_missing",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokTokenInvalid,
+                "ngrok.token_invalid",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokTokenAccessDenied,
+                "ngrok.token_access_denied",
+                true,
+            ),
+            (
+                CoreErrorCode::NgrokTokenStoreFailed,
+                "ngrok.token_store_failed",
+                true,
+            ),
+            (
+                CoreErrorCode::NgrokNotInstalled,
+                "ngrok.not_installed",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokBinaryInvalid,
+                "ngrok.binary_invalid",
+                false,
+            ),
+            (CoreErrorCode::NgrokNotRunning, "ngrok.not_running", false),
+            (CoreErrorCode::NgrokStartFailed, "ngrok.start_failed", true),
+            (CoreErrorCode::NgrokStopFailed, "ngrok.stop_failed", true),
+            (
+                CoreErrorCode::NgrokShuttingDown,
+                "ngrok.shutting_down",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokDownloadRejected,
+                "ngrok.download_rejected",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokArchiveInvalid,
+                "ngrok.archive_invalid",
+                false,
+            ),
+            (
+                CoreErrorCode::NgrokInstallFailed,
+                "ngrok.install_failed",
+                true,
             ),
         ];
         for (code, wire, retryable) in expected {
