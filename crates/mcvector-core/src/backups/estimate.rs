@@ -111,4 +111,67 @@ mod tests {
         );
         assert_eq!(estimate, None);
     }
+
+    #[test]
+    fn skips_bad_samples_caps_history_and_saturates_extreme_durations() {
+        let estimate = estimate_from_samples(
+            300,
+            [
+                BackupDurationSample {
+                    size: 100,
+                    duration_ms: Some(100),
+                },
+                BackupDurationSample {
+                    size: 300,
+                    duration_ms: Some(100),
+                },
+                BackupDurationSample {
+                    size: 0,
+                    duration_ms: Some(1),
+                },
+                BackupDurationSample {
+                    size: 500,
+                    duration_ms: Some(100),
+                },
+                BackupDurationSample {
+                    size: 700,
+                    duration_ms: Some(100),
+                },
+                BackupDurationSample {
+                    size: 900,
+                    duration_ms: Some(100),
+                },
+                BackupDurationSample {
+                    size: 100_000,
+                    duration_ms: Some(100),
+                },
+            ],
+        )
+        .expect("five valid samples should be enough");
+        assert_eq!(estimate.duration_ms, 60);
+        assert_eq!(
+            estimate_from_samples(
+                0,
+                [BackupDurationSample {
+                    size: 1,
+                    duration_ms: Some(1),
+                }]
+            )
+            .unwrap()
+            .duration_ms,
+            0
+        );
+        assert_eq!(
+            estimate_from_samples(
+                u64::MAX,
+                [BackupDurationSample {
+                    size: 1,
+                    duration_ms: Some(u64::MAX),
+                }]
+            )
+            .unwrap()
+            .duration_ms,
+            u64::MAX
+        );
+    }
 }
