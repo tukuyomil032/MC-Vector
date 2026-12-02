@@ -34,7 +34,24 @@ struct RootView: View {
         }
         .feedbackHost(feedback)
         .sheet(item: $app.activeSheet) { sheet in
-            ShellSheetPlaceholder(sheet: sheet)
+            switch sheet {
+            case .addServerChoice:
+                AddServerChoiceSheet()
+            case .addServer:
+                #if DEBUG
+                CreateServerSheet(model: CaptureState.takeCreateServerModel() ?? CreateServerModel())
+                #else
+                CreateServerSheet()
+                #endif
+            case .importServer:
+                #if DEBUG
+                ImportServerSheet(model: CaptureState.takeImportServerModel() ?? ImportServerModel())
+                #else
+                ImportServerSheet()
+                #endif
+            default:
+                ShellSheetPlaceholder(sheet: sheet)
+            }
         }
         .task {
             await app.reloadServers()

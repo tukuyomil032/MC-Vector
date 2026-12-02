@@ -4013,6 +4013,142 @@
         }
       }
     },
+    "error.download.checksum_mismatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded file did not match the official checksum, so it was discarded. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードしたファイルが公式のチェックサムと一致しなかったため、破棄しました。もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.download.network_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download failed. Check your internet connection and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードに失敗しました。インターネット接続を確認して、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.download.too_large": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download is larger than allowed, so it was stopped."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードするファイルが上限より大きいため、中止しました。"
+          }
+        }
+      }
+    },
+    "error.download.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download information could not be read from the official site. Try again later."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式サイトからダウンロード情報を取得できませんでした。時間をおいてもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.import.invalid_folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder cannot be imported. It must be a real folder without symbolic links, and must not change while importing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダーは取り込めません。シンボリックリンクを含まない実体のフォルダーで、取り込み中に変更されないようにしてください。"
+          }
+        }
+      }
+    },
+    "error.import.session_expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected folder is no longer available. Choose it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだフォルダーの情報の有効期限が切れました。もう一度選んでください。"
+          }
+        }
+      }
+    },
+    "error.import.timed_out": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing took too long and was stopped. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り込みに時間がかかりすぎたため中止しました。もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.import.too_large": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder is too large to import (too many files, too much data, or nested too deeply)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダーが大きすぎるため取り込めません（ファイル数、容量、階層の深さのいずれかが上限を超えています）。"
+          }
+        }
+      }
+    },
     "error.internal.unknown": {
       "extractionState": "manual",
       "localizations": {
@@ -4128,6 +4264,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーバー一覧を読み込めませんでした。"
+          }
+        }
+      }
+    },
+    "error.server.invalid_memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The memory must be between 1 and 1024 GB."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリは 1〜1024 GB の範囲で指定してください。"
+          }
+        }
+      }
+    },
+    "error.server.invalid_name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use only letters, numbers, - and _ for the server name (up to 128 characters)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー名には英数字と - と _ だけを使ってください（128 文字まで）。"
+          }
+        }
+      }
+    },
+    "error.server.invalid_port": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The port must be between 1 and 65535."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポートは 1〜65535 の範囲で指定してください。"
+          }
+        }
+      }
+    },
+    "error.server.invalid_request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some server settings are not valid. Check the form and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーの設定に正しくない値があります。入力内容を確認してください。"
           }
         }
       }
@@ -6781,6 +6985,228 @@
           "stringUnit": {
             "state": "translated",
             "value": "MC-Vector（Tauri 版）が起動中です。\n両方の版は同じサーバーとデータを使うため、同時には起動できません。"
+          }
+        }
+      }
+    },
+    "native.addServer.automaticJar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector downloads the official server jar and checks it against the published checksum."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式のサーバー JAR をダウンロードし、公開されているチェックサムで確認します。"
+          }
+        }
+      }
+    },
+    "native.addServer.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中止"
+          }
+        }
+      }
+    },
+    "native.addServer.createdManualJar": {
+      "comment": "Placeholders: {name}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server \"{name}\" created. Place its server jar in the server folder before starting it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー「{name}」を作成しました。起動する前に、サーバーのフォルダーに JAR を置いてください。"
+          }
+        }
+      }
+    },
+    "native.addServer.finishing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the server…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーを保存しています…"
+          }
+        }
+      }
+    },
+    "native.addServer.manualJar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector cannot download this software automatically. After creating the server, place its jar in the server folder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このソフトウェアは自動でダウンロードできません。サーバーを作成したあと、JAR をサーバーのフォルダーに置いてください。"
+          }
+        }
+      }
+    },
+    "native.addServer.memoryUnit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GB"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GB"
+          }
+        }
+      }
+    },
+    "native.addServer.resolving": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking up the official download…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式のダウンロード先を確認しています…"
+          }
+        }
+      }
+    },
+    "native.addServer.savePath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in a new folder inside MC-Vector's servers folder. The folder name is chosen automatically."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector のサーバー用フォルダーの中に、新しいフォルダーを作って保存します。フォルダー名は自動で決まります。"
+          }
+        }
+      }
+    },
+    "native.import.chooseAnother": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Another…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のフォルダーを選ぶ…"
+          }
+        }
+      }
+    },
+    "native.import.copyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector copies this folder into its servers folder. The original folder is not changed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダーを MC-Vector のサーバー用フォルダーにコピーします。元のフォルダーは変更しません。"
+          }
+        }
+      }
+    },
+    "native.import.copying": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying the server folder…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーのフォルダーをコピーしています…"
+          }
+        }
+      }
+    },
+    "native.import.nameInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name cannot contain /, \\, : or control characters, and can be up to 128 characters."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前には /、\\、: と制御文字は使えません。128 文字までです。"
+          }
+        }
+      }
+    },
+    "native.import.softwareUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The software could not be detected from the jar name. Check it before importing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAR の名前からソフトウェアを判定できませんでした。取り込む前に確認してください。"
           }
         }
       }
