@@ -3,11 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { compareVersions, normalizeVersion } from './release-version.mjs';
+import { compareVersions, normalizeVersion, releaseTag } from './release-version.mjs';
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
-const CHANGELOG_PATH = path.join(REPOSITORY_ROOT, 'CHANGELOG.md');
+const CHANGELOG_PATHS = {
+  tauri: path.join(REPOSITORY_ROOT, 'CHANGELOG.md'),
+  swift: path.join(REPOSITORY_ROOT, 'native', 'CHANGELOG.md'),
+};
 const USER_FACING_SECTIONS = ['Breaking Changes', 'Features', 'Bug Fixes', 'Performance'];
 const SECTION_ORDER = [...USER_FACING_SECTIONS, 'Maintenance', 'Other Changes'];
 const CONVENTIONAL_COMMIT =
@@ -116,6 +119,32 @@ function parseGitLog(range) {
     });
 }
 
+function parseGitPaths(range) {
+  const args = ['log', '--no-merges', '--format=%H%x1f%s%x1e', '--name-only'];
+  if (range) args.push(range);
+  return new Map(
+    runGit(args)
+      .split('\x1e')
+      .map((record) => record.trim())
+      .filter(Boolean)
+      .map((record) => {
+        const [header, ...paths] = record.split(/\r?\n/).filter(Boolean);
+        const [hash] = header.split('\x1f');
+        return [hash, paths];
+      }),
+  );
+}
+
+function includesEditionPath(paths, edition) {
+  const hasSharedCore = paths.some((file) =>
+    file.startsWith('crates/mcvector-core/') || file.startsWith('crates/mcvector-ffi/'),
+  );
+  if (edition === 'swift') {
+    return hasSharedCore || paths.some((file) => file.startsWith('native/'));
+  }
+  return hasSharedCore || paths.some((file) => !file.startsWith('native/'));
+}
+
 function classifyCommit(commit) {
   if (isReleaseAutomation(commit.subject)) return null;
   assertSafeCommitSubject(commit);
@@ -138,9 +167,10 @@ function classifyCommit(commit) {
   return { section, summary };
 }
 
-function renderSection(version, range) {
+function renderSection(version, range, edition = 'tauri') {
   const buckets = new Map(SECTION_ORDER.map((section) => [section, []]));
   const seenSummaries = new Map(SECTION_ORDER.map((section) => [section, new Set()]));
+  const pathsByCommit = parseGitPaths(range);
   const addEntry = (section, summary) => {
     const escapedSummary = escapeMarkdown(summary);
     if (seenSummaries.get(section).has(escapedSummary)) return;
@@ -148,10 +178,11 @@ function renderSection(version, range) {
     buckets.get(section).push({ section, summary: escapedSummary });
   };
   for (const commit of parseGitLog(range)) {
+    if (!includesEditionPath(pathsByCommit.get(commit.hash) ?? [], edition)) continue;
     const entry = classifyCommit(commit);
     if (entry) addEntry(entry.section, entry.summary);
   }
-  for (const [section, summaries] of LEGACY_RELEASE_SUPPLEMENTS.get(`v${version}`) ?? []) {
+  for (const [section, summaries] of LEGACY_RELEASE_SUPPLEMENTS.get(releaseTag(edition, version)) ?? []) {
     for (const summary of summaries) addEntry(section, summary);
   }
 
@@ -167,12 +198,19 @@ function renderSection(version, range) {
   return `${lines.join('\n')}\n`;
 }
 
-function readChangelog() {
+function changelogPath(edition = 'tauri') {
+  const result = CHANGELOG_PATHS[edition];
+  if (!result) fail(`Unknown release edition: ${edition}.`);
+  return result;
+}
+
+function readChangelog(edition = 'tauri') {
+  const target = changelogPath(edition);
   try {
-    return fs.readFileSync(CHANGELOG_PATH, 'utf8');
+    return fs.readFileSync(target, 'utf8');
   } catch (error) {
     if (error?.code === 'ENOENT') return '# Changelog\n\n';
-    fail(`Unable to read CHANGELOG.md: ${error instanceof Error ? error.message : String(error)}`);
+    fail(`Unable to read ${path.relative(REPOSITORY_ROOT, target)}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -241,16 +279,17 @@ function validateTagChronology(tags) {
   }
 }
 
-function writeChangelog(content) {
+function writeChangelog(edition, content) {
+  const target = changelogPath(edition);
   const temporaryPath = path.join(
-    path.dirname(CHANGELOG_PATH),
-    `.${path.basename(CHANGELOG_PATH)}.${process.pid}.${Date.now()}.${Math.random()
+    path.dirname(target),
+    `.${path.basename(target)}.${process.pid}.${Date.now()}.${Math.random()
       .toString(16)
       .slice(2)}.tmp`,
   );
   try {
     fs.writeFileSync(temporaryPath, content, 'utf8');
-    fs.renameSync(temporaryPath, CHANGELOG_PATH);
+    fs.renameSync(temporaryPath, target);
   } catch (error) {
     try {
       fs.rmSync(temporaryPath, { force: true });
@@ -258,18 +297,49 @@ function writeChangelog(content) {
       // Preserve the original error while best-effort cleaning the temporary file.
     }
     fail(
-      `Unable to write CHANGELOG.md atomically: ${error instanceof Error ? error.message : String(error)}`,
+      `Unable to write ${path.relative(REPOSITORY_ROOT, target)} atomically: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
 
-function generate(versionArg, previousTag) {
-  if (!versionArg || !previousTag) {
+function generate(edition, versionArg, previousTag) {
+  if (!versionArg || previousTag === undefined) {
     fail(
-      'Usage: node scripts/changelog.mjs generate <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag>',
+      'Usage: node scripts/changelog.mjs generate <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag|none>',
     );
   }
   const version = normalizeVersion(versionArg);
+  if (edition === 'swift' && previousTag === 'none') {
+    if (version !== '0.0.1') fail('Only the first Swift release (0.0.1) may use manual release notes.');
+    const changelog = readChangelog(edition);
+    const versionHeading = `## v${version}`;
+    let section;
+    if (changelog.split('\n').some((line) => line.trim() === versionHeading)) {
+      section = getReleaseSection(changelog, version);
+    } else {
+      const unreleasedHeading = /^## Unreleased[\t ]*$/m.exec(changelog);
+      if (!unreleasedHeading || unreleasedHeading.index === undefined) {
+        fail('native/CHANGELOG.md must contain the manually summarized Unreleased section for v0.0.1.');
+      }
+      const start = unreleasedHeading.index;
+      const bodyStart = start + unreleasedHeading[0].length;
+      const nextHeadingOffset = changelog.slice(bodyStart).search(/^##\s+/m);
+      const end = nextHeadingOffset === -1 ? changelog.length : bodyStart + nextHeadingOffset;
+      const body = changelog.slice(bodyStart, end);
+      const notes = body.replace(/<!--[^]*?-->/g, '').trim();
+      if (!notes) fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
+      const updated = `${changelog.slice(0, start)}${versionHeading}${body}${changelog.slice(end)}`;
+      writeChangelog(edition, updated);
+      section = `${versionHeading}${body}`;
+    }
+    const notes = section.replace(/^## v[^\n]+\s*/, '').replace(/<!--[^]*?-->/g, '').trim();
+    if (!notes) fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
+    process.stdout.write(section);
+    return;
+  }
+  if (!previousTag || previousTag === 'none') {
+    fail(`No published ${edition} base release was found; cannot generate a changelog range.`);
+  }
   const previousCommit = resolveCommit(previousTag);
   const headCommit = resolveCommit('HEAD');
   if (previousCommit === headCommit) {
@@ -278,14 +348,14 @@ function generate(versionArg, previousTag) {
   if (!isStrictAncestor(previousCommit, headCommit)) {
     fail(`Cannot generate ${version}: ${previousTag} is not an ancestor of HEAD.`);
   }
-  const changelog = readChangelog();
+  const changelog = readChangelog(edition);
   if (new RegExp(`^## v${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(changelog)) {
-    fail(`CHANGELOG.md already contains version ${version}.`);
+    fail(`${path.relative(REPOSITORY_ROOT, changelogPath(edition))} already contains version ${version}.`);
   }
-  const release = renderSection(version, `${previousTag}..HEAD`);
+  const release = renderSection(version, `${previousTag}..HEAD`, edition);
   const existingEntries = changelog.replace(/^# Changelog\s*/m, '').trimStart();
   const updated = `# Changelog\n\n${release}\n${existingEntries}`;
-  writeChangelog(updated);
+  writeChangelog(edition, updated);
   process.stdout.write(release);
 }
 
@@ -325,9 +395,9 @@ function backfill(tagArgs) {
   validateTagChronology(tags);
   const sections = tags.map(({ tag, version }, index) => {
     const range = index === 0 ? tag : `${tags[index - 1].tag}..${tag}`;
-    return renderSection(version, range);
+    return renderSection(version, range, 'tauri');
   });
-  const existing = readChangelog();
+  const existing = readChangelog('tauri');
   if (!replace) {
     const headings = new Set(
       [
@@ -345,31 +415,39 @@ function backfill(tagArgs) {
   const content = replace
     ? `${header}${sections.reverse().join('\n')}`
     : `${header}${sections.reverse().join('\n')}${existing.replace(/^# Changelog\s*/m, '').trimStart()}`;
-  writeChangelog(content);
+  writeChangelog('tauri', content);
   process.stdout.write(
     `${replace ? 'Replaced' : 'Backfilled'} ${tags.length} published releases into CHANGELOG.md.\n`,
   );
 }
 
-function printSection(command, versionArg) {
+function printSection(command, edition, versionArg) {
   if (!versionArg) fail(`Usage: node scripts/changelog.mjs ${command} <X.Y.Z|X.Y.Z-beta.N>`);
   const version = normalizeVersion(versionArg);
-  const release = getReleaseSection(readChangelog(), version);
+  const release = getReleaseSection(readChangelog(edition), version);
   process.stdout.write(command === 'notes' ? filterUpdaterNotes(release) : release);
 }
 
 function main() {
   const [command, ...args] = process.argv.slice(2);
-  if (command === 'generate') generate(args[0], args[1]);
+  if (command === 'generate') {
+    const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
+    const versionIndex = edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? 0 : 1;
+    generate(edition, args[versionIndex], args[versionIndex + 1]);
+  }
   else if (command === 'backfill') backfill(args);
-  else if (command === 'section' || command === 'notes') printSection(command, args[0]);
+  else if (command === 'section' || command === 'notes') {
+    const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
+    const version = edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? args[0] : args[1];
+    printSection(command, edition, version);
+  }
   else {
     fail(
       'Usage: node scripts/changelog.mjs <generate|backfill|section|notes> ...\n' +
-        '  generate <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag>\n' +
+        '  generate <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag|none>\n' +
         '  backfill [--replace] <oldest-published-tag> [... <newest-published-tag>]\n' +
-        '  section <X.Y.Z|X.Y.Z-beta.N>\n' +
-        '  notes <X.Y.Z|X.Y.Z-beta.N>',
+        '  section <tauri|swift> <X.Y.Z|X.Y.Z-beta.N>\n' +
+        '  notes <tauri|swift> <X.Y.Z|X.Y.Z-beta.N>',
     );
   }
 }

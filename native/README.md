@@ -2,7 +2,7 @@
 
 The macOS-only Native edition of MC-Vector. The UI is written entirely in SwiftUI; all server, file, backup, Java, plugin and Ngrok logic comes from the same Rust core as the Tauri edition (`crates/mcvector-core`), exposed to Swift through UniFFI (`crates/mcvector-ffi`).
 
-> Status: early. The app starts, takes the shared data lock, and lists registered servers. Other screens are being ported.
+The Native edition is implemented as a separate SwiftUI product and is prepared for independent releases alongside the Tauri edition.
 
 ## Relationship with the Tauri edition
 
@@ -45,13 +45,23 @@ with Sparkle's `generate_keys` tool. Put only the public key in
 and store it as the GitHub Actions secret `SPARKLE_ED_PRIVATE_KEY` for appcast
 publication with Sparkle's `sign_update` tool. The checked-in public-key file is
 an empty placeholder, so builds without a configured key cannot verify updates.
-Release builds pass `MCVECTOR_APP_VERSION` for the displayed version; the build
-number remains the numeric git revision count for Sparkle's update ordering.
+`native/version.env` is the canonical Native product version. `MCVECTOR_APP_VERSION`
+can override it for a specific build; the build number remains the numeric git
+revision count for Sparkle's update ordering.
 
-The Native jobs in `.github/workflows/release.yml` build and sign the universal
-ZIP, attach it to the GitHub Release after the Tauri release succeeds, and append
-the signed item to `appcast.xml` on `gh-pages` using the existing Pages deploy
-action. Prereleases receive the `beta` Sparkle channel; stable items omit it.
+Run `just release` from `main`, choose Swift, and enter a version newer than both
+the latest Native stable and beta releases. The command opens the same release
+preparation PR flow as Tauri. After that PR merges, `.github/workflows/release.yml`
+publishes a separate `native-vVERSION` GitHub Release, builds and signs the
+universal ZIP, and appends its Markdown notes to `appcast.xml` on `gh-pages`.
+Prereleases receive the `beta` Sparkle channel; stable items omit it. Stable
+Native releases also create or update the `mc-vector-native` Homebrew Cask.
+
+`native/CHANGELOG.md` is the Native release-notes source. Its manually written
+`Unreleased` notes become the `0.0.1` entry during the first release preparation;
+later entries are generated from changes under `native/`, `crates/mcvector-core/`,
+and `crates/mcvector-ffi/`.
+The appcast embeds each release's Markdown notes for Sparkle's standard updater.
 
 `SUEnableAutomaticChecks` defaults to `false`; set
 `SPARKLE_ENABLE_AUTOMATIC_CHECKS=true` when building to change Sparkle's initial

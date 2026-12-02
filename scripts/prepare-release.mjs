@@ -4,11 +4,11 @@ import path from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { normalizeVersion, VERSION_PATTERN } from './release-version.mjs';
+import { normalizeVersion, releaseTag, VERSION_PATTERN } from './release-version.mjs';
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
-const RELEASE_FILE_ORDER = [
+const TAURI_RELEASE_FILE_ORDER = [
   'package.json',
   'README.md',
   'src-tauri/Cargo.toml',
@@ -16,6 +16,8 @@ const RELEASE_FILE_ORDER = [
   'src-tauri/tauri.conf.json',
   'src-tauri/src/commands/download.rs',
 ];
+const SWIFT_RELEASE_FILE_ORDER = ['native/version.env'];
+let releaseFileOrder = TAURI_RELEASE_FILE_ORDER;
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -246,7 +248,7 @@ function getVersions(files) {
 function assertTargetIsClean() {
   const result = spawnSync(
     'git',
-    ['status', '--short', '--untracked-files=all', '--', ...RELEASE_FILE_ORDER],
+    ['status', '--short', '--untracked-files=all', '--', ...releaseFileOrder],
     { cwd: REPOSITORY_ROOT, encoding: 'utf8' },
   );
   if (result.error) {
@@ -298,7 +300,7 @@ function computeUpdates(files, currentVersion, nextVersion) {
     ),
   );
 
-  for (const relativePath of RELEASE_FILE_ORDER) {
+  for (const relativePath of TAURI_RELEASE_FILE_ORDER) {
     const before = files.get(relativePath).text;
     const after = updates.get(relativePath);
     if (typeof after !== 'string' || after === before) {
@@ -326,7 +328,7 @@ function rollback(files, writtenPaths) {
 function writeUpdates(files, updates) {
   const writtenPaths = [];
   try {
-    for (const relativePath of RELEASE_FILE_ORDER) {
+    for (const relativePath of releaseFileOrder) {
       writtenPaths.push(relativePath);
       fs.writeFileSync(files.get(relativePath).absolutePath, updates.get(relativePath), 'utf8');
     }
@@ -366,51 +368,74 @@ function copyToClipboard(value) {
 }
 
 async function getRequestedVersion() {
-  if (process.argv.length > 3) {
-    fail('Usage: node scripts/prepare-release.mjs [X.Y.Z|X.Y.Z-beta.N|vX.Y.Z|vX.Y.Z-beta.N]');
+  const arguments_ = process.argv.slice(2);
+  if (arguments_.length > 2) {
+    fail('Usage: node scripts/prepare-release.mjs [tauri|swift] [X.Y.Z|X.Y.Z-beta.N|v-prefixed]');
   }
 
-  if (process.argv.length === 3) {
-    return process.argv[2];
+  const hasEdition = arguments_[0] === 'tauri' || arguments_[0] === 'swift';
+  const edition = hasEdition ? arguments_[0] : 'tauri';
+  const providedVersion = hasEdition ? arguments_[1] : arguments_[0];
+  if (providedVersion !== undefined) {
+    return { edition, version: providedVersion };
   }
 
   const readline = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    return await readline.question('Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ');
+    const version = await readline.question('Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ');
+    return { edition, version };
   } finally {
     readline.close();
   }
 }
 
+function getSwiftVersion(text) {
+  const matches = [...text.matchAll(/^MCVECTOR_APP_VERSION=(.+)$/gm)];
+  if (matches.length !== 1 || !VERSION_PATTERN.test(matches[0][1])) {
+    fail('native/version.env must contain exactly one valid MCVECTOR_APP_VERSION=... entry.');
+  }
+  return normalizeVersion(matches[0][1]);
+}
+
+function updateSwiftVersion(text, currentVersion, nextVersion) {
+  return replaceExactly(
+    text,
+    new RegExp(`(^MCVECTOR_APP_VERSION=)${escapeRegExp(currentVersion)}(?=\\r?$)`, 'gm'),
+    (_match, prefix) => `${prefix}${nextVersion}`,
+    'native/version.env app version',
+  );
+}
+
 async function main() {
-  const requestedVersion = await getRequestedVersion();
+  const { edition, version: requestedVersion } = await getRequestedVersion();
   if (!VERSION_PATTERN.test(requestedVersion)) {
     fail(`Invalid version "${requestedVersion}". Use X.Y.Z, X.Y.Z-beta.N, or a v prefix.`);
   }
 
   const nextVersion = normalizeVersion(requestedVersion);
-  const nextTag = `v${nextVersion}`;
-  const files = new Map(
-    RELEASE_FILE_ORDER.map((relativePath) => [relativePath, readTarget(relativePath)]),
-  );
-  const currentVersion = getVersions(files);
+  const nextTag = releaseTag(edition, nextVersion);
+  releaseFileOrder = edition === 'swift' ? SWIFT_RELEASE_FILE_ORDER : TAURI_RELEASE_FILE_ORDER;
+  const files = new Map(releaseFileOrder.map((relativePath) => [relativePath, readTarget(relativePath)]));
+  const currentVersion = edition === 'swift' ? getSwiftVersion(files.get('native/version.env').text) : getVersions(files);
 
   if (currentVersion === nextVersion) {
     fail(`Version ${nextTag} is already current; no files were changed.`);
   }
 
   assertTargetIsClean();
-  const updates = computeUpdates(files, currentVersion, nextVersion);
+  const updates = edition === 'swift'
+    ? new Map([['native/version.env', updateSwiftVersion(files.get('native/version.env').text, currentVersion, nextVersion)]])
+    : computeUpdates(files, currentVersion, nextVersion);
   writeUpdates(files, updates);
 
-  const stageCommand = `git add -- ${RELEASE_FILE_ORDER.join(' ')}`;
+  const stageCommand = `git add -- ${releaseFileOrder.join(' ')}`;
   const commitCommand = `git commit -m "chore: prepare release ${nextTag}"`;
   const clipboardCommand = `${stageCommand} && ${commitCommand}`;
   const clipboardProvider = copyToClipboard(clipboardCommand);
 
-  console.log(`Prepared release ${nextTag}.`);
+  console.log(`Prepared ${edition} release ${nextTag}.`);
   console.log('Updated files:');
-  for (const relativePath of RELEASE_FILE_ORDER) {
+  for (const relativePath of releaseFileOrder) {
     console.log(`- ${relativePath}`);
   }
   console.log(`Commit message: chore: prepare release ${nextTag}`);

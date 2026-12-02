@@ -1,0 +1,53 @@
+{
+  "releaseBranch": "main",
+  "trigger": "prepare-pr",
+  "publishMode": "auto",
+  "channelMode": "stable-beta",
+  "scriptLanguage": "javascript",
+  "changelogPolicy": "managed",
+  "setup": {
+    "scope": "local",
+    "delivery": "local"
+  },
+  "products": {
+    "tauri": {
+      "versionSource": "package.json#/version",
+      "versionMirrors": [
+        "src-tauri/tauri.conf.json#/version",
+        "src-tauri/Cargo.toml#[package].version",
+        "Cargo.lock#mc-vector.version"
+      ],
+      "tagFormat": "v{version}",
+      "changelog": "CHANGELOG.md",
+      "homebrewTap": "tukuyomil032/mc-vector",
+      "homebrewCask": "mc-vector"
+    },
+    "swift": {
+      "versionSource": "native/version.env#MCVECTOR_APP_VERSION",
+      "tagFormat": "native-v{version}",
+      "changelog": "native/CHANGELOG.md",
+      "changelogGeneration": "path-filtered-commits",
+      "initialRelease": {
+        "version": "0.0.1",
+        "notes": "manual"
+      },
+      "homebrewTap": "tukuyomil032/mc-vector",
+      "homebrewCask": "mc-vector-native",
+      "homebrewCaskSource": "generated after first stable release"
+    }
+  },
+  "feeds": {
+    "tauri": {
+      "kind": "pages",
+      "provider": "tauri",
+      "branch": "gh-pages",
+      "root": "."
+    },
+    "swift": {
+      "kind": "pages",
+      "provider": "sparkle",
+      "branch": "gh-pages",
+      "root": "."
+    }
+  }
+}

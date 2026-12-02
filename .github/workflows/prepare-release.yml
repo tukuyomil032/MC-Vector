@@ -3,6 +3,13 @@ name: Prepare Release PR
 on:
   workflow_dispatch:
     inputs:
+      edition:
+        description: Product edition to release
+        required: true
+        type: choice
+        options:
+          - tauri
+          - swift
       version:
         description: Exact target version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed)
         required: true
@@ -32,66 +39,67 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Find latest published release
-        id: previous
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REQUESTED_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          previous_tag=$(node scripts/release-version.mjs base "$REQUESTED_VERSION" < "$RUNNER_TEMP/releases.json")
-          echo "tag=$previous_tag" >> "$GITHUB_OUTPUT"
-
-      - name: Validate requested version
+      - name: Fetch releases and validate target
         id: version
         env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION: ${{ inputs.edition }}
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          CURRENT_VERSION=$(jq -er '.version | select(type == "string" and length > 0)' package.json)
-          VERSION_OUTPUT=$(node scripts/release-version.mjs validate "$REQUESTED_VERSION" "$CURRENT_VERSION")
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+
+          VERSION_OUTPUT=$(node scripts/release-version.mjs validate-published "$EDITION" "$REQUESTED_VERSION" < "$RUNNER_TEMP/releases.json")
           VERSION=$(printf '%s\n' "$VERSION_OUTPUT" | sed -n 's/^version=//p')
-          if [ -z "$VERSION" ]; then
-            echo "Version validator did not return a normalized version" >&2
+          TAG=$(printf '%s\n' "$VERSION_OUTPUT" | sed -n 's/^tag=//p')
+          PREVIOUS_TAG=$(node scripts/release-version.mjs base "$EDITION" "$VERSION" < "$RUNNER_TEMP/releases.json")
+          if [ -z "$VERSION" ] || [ -z "$TAG" ]; then
+            echo "Version validator did not return a normalized version and product tag." >&2
             exit 1
           fi
 
-          if git rev-parse --verify --quiet "refs/tags/v$VERSION" >/dev/null; then
-            echo "Tag v$VERSION already exists." >&2
+          if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            echo "Tag $TAG already exists." >&2
             exit 1
           fi
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "previous_tag=$PREVIOUS_TAG"
+            echo 'files<<RELEASE_FILES'
+            if [ "$EDITION" = "swift" ]; then
+              printf 'native/version.env\nnative/CHANGELOG.md\n'
+            else
+              printf 'CHANGELOG.md\nREADME.md\npackage.json\nsrc-tauri/Cargo.toml\nCargo.lock\nsrc-tauri/tauri.conf.json\nsrc-tauri/src/commands/download.rs\n'
+            fi
+            echo 'RELEASE_FILES'
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Update version files
+      - name: Update product version
         env:
+          EDITION: ${{ inputs.edition }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: bun run release:prepare "$VERSION"
+        run: bun run release:prepare "$EDITION" "$VERSION"
 
-      - name: Generate changelog entry
+      - name: Generate product changelog entry
         env:
+          EDITION: ${{ inputs.edition }}
           VERSION: ${{ steps.version.outputs.version }}
-          PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}
-        run: node scripts/changelog.mjs generate "$VERSION" "$PREVIOUS_TAG"
+          PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+        run: node scripts/changelog.mjs generate "$EDITION" "$VERSION" "$PREVIOUS_TAG"
 
       - name: Create release pull request
         uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
         with:
           token: ${{ github.token }}
-          add-paths: |
-            CHANGELOG.md
-            README.md
-            package.json
-            src-tauri/Cargo.toml
-            Cargo.lock
-            src-tauri/tauri.conf.json
-            src-tauri/src/commands/download.rs
-          commit-message: 'chore: prepare release v${{ steps.version.outputs.version }}'
-          branch: release/v${{ steps.version.outputs.version }}
-          title: 'chore: prepare release v${{ steps.version.outputs.version }}'
+          add-paths: ${{ steps.version.outputs.files }}
+          commit-message: 'chore: prepare ${{ inputs.edition }} release ${{ steps.version.outputs.tag }}'
+          branch: release/${{ steps.version.outputs.tag }}
+          title: 'chore: prepare ${{ inputs.edition }} release ${{ steps.version.outputs.tag }}'
           body: |
-            This pull request prepares the next release.
+            This pull request prepares the ${{ inputs.edition }} release.
 
-            - Version: `v${{ steps.version.outputs.version }}`
-            - Changelog range starts after `${{ steps.previous.outputs.tag }}`
+            - Version: `${{ steps.version.outputs.tag }}`
+            - Changelog range starts after `${{ steps.version.outputs.previous_tag }}`
+            - Merge starts the ${{ inputs.edition }} release workflow.
