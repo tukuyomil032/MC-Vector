@@ -1,0 +1,16 @@
+//! Shared domain core for MC-Vector.
+//!
+//! Both the Tauri edition (`src-tauri`) and the Native SwiftUI edition (via
+//! `mcvector-ffi`) depend on this crate. It must never depend on `tauri` or any
+//! `tauri-plugin-*` crate.
+
+pub mod config;
+pub mod error;
+pub mod instance_lock;
+pub mod lifecycle;
+pub mod managed_path;
+pub mod operations;
+pub mod paths;
+pub mod recovery_record;
+pub mod registry;
+pub mod shutdown;
