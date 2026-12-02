@@ -7,8 +7,24 @@ import Testing
 
 @Suite("AppWindowPreview")
 struct AppWindowPreviewTests {
-    @Test func onlyTheBackupsRowIsPicked() {
-        #expect(AppRoute.serverViews.filter { AppWindowPreview.isHighlighted($0) } == [.backups])
+    @Test(arguments: [PreviewScreen.backups, .plugins, .files])
+    func onlyTheShownScreensRowIsPicked(screen: PreviewScreen) {
+        #expect(
+            AppRoute.serverViews.filter { AppWindowPreview.isHighlighted($0, screen: screen) } == [screen.route])
+    }
+
+    @Test func eachScreenIsASidebarView() {
+        #expect(PreviewScreen.backups.route == .backups)
+        #expect(PreviewScreen.plugins.route == .plugins)
+        #expect(PreviewScreen.files.route == .files)
+    }
+
+    @Test func theLooksStartAtTheAppDefaults() {
+        let looks = PreviewLooks()
+        #expect(looks.backupsLayout == .cards)
+        #expect(looks.pluginsPaging == .infinite)
+        #expect(looks.pluginsHeader == .rows)
+        #expect(looks.filesViewMode == .list)
     }
 
     @Test func everySidebarLabelIsTranslated() {

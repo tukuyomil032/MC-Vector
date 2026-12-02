@@ -80,14 +80,13 @@ on_interrupt() {
 # grants such as Accessibility stay; an ad-hoc signature changes every build.
 DEFAULT_SIGN_IDENTITY="MC-Vector Dev"
 
-# resolve_sign_identity: MCVECTOR_SIGN_IDENTITY ("-" = ad-hoc), else ad-hoc for
-# --release (the local certificate means nothing on other Macs), else the local
-# certificate when the keychain has it, else ad-hoc (CI).
+# Release builds are always ad-hoc signed. Debug builds can override the
+# identity, use the local certificate when present, or fall back to ad-hoc (CI).
 resolve_sign_identity() {
-  if [ -n "${MCVECTOR_SIGN_IDENTITY:-}" ]; then
-    printf '%s' "$MCVECTOR_SIGN_IDENTITY"
-  elif [ "$PROFILE" = "release" ]; then
+  if [ "$PROFILE" = "release" ]; then
     printf '%s' "-"
+  elif [ -n "${MCVECTOR_SIGN_IDENTITY:-}" ]; then
+    printf '%s' "$MCVECTOR_SIGN_IDENTITY"
   elif security find-identity -p codesigning 2>/dev/null | grep -qF "\"$DEFAULT_SIGN_IDENTITY\""; then
     printf '%s' "$DEFAULT_SIGN_IDENTITY"
   else
@@ -232,7 +231,9 @@ build_swift() {
       flags+=(--disable-sandbox)
     fi
     run_logged "swift-build-$triple" swift build "${flags[@]}" \
-      -Xlinker -L -Xlinker "$BUILD_DIR/rust/lib" --product MCVector || return 1
+      -Xlinker -L -Xlinker "$BUILD_DIR/rust/lib" \
+      -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' \
+      --product MCVector || return 1
     bin_dir="$(swift build "${flags[@]}" --show-bin-path 2>/dev/null)" || {
       log_fail "Could not resolve the Swift build directory for $triple"
       return 1
@@ -309,6 +310,7 @@ copy_highlight_queries() {
 # place, so an interrupted build never leaves a half-made app behind.
 assemble_app() {
   local t0 version build_number template crate_toml catalog versions stamp app staging staged_app
+  local sparkle_framework sparkle_public_key sparkle_auto_checks sparkle_config sparkle_config_stamp
   t0="$(timer_start)"
   log_step 5 5 "Assemble app"
 
@@ -321,6 +323,7 @@ assemble_app() {
   staging="$BUILD_DIR/app/.staging"
   staged_app="$staging/MC-Vector Native.app"
   APP_DIR="$app"
+  sparkle_config_stamp="$BUILD_DIR/stamps/sparkle-config.stamp"
 
   if [ ! -f "$template" ]; then
     log_fail "Info.plist template not found: $template"
@@ -330,6 +333,40 @@ assemble_app() {
     log_fail "Minecraft version list not found: $versions (run bun native/scripts/sync-versions.ts)"
     return 1
   fi
+  if [ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]; then
+    sparkle_public_key="$SPARKLE_PUBLIC_ED_KEY"
+  else
+    sparkle_public_key="$(tr -d '\r\n' < "$NATIVE_DIR/Resources/sparkle-public-key.txt")"
+  fi
+  if [ -n "$sparkle_public_key" ] && [[ ! "$sparkle_public_key" =~ ^[A-Za-z0-9+/=]+$ ]]; then
+    log_fail "SPARKLE_PUBLIC_ED_KEY must contain only the base64 public-key value"
+    return 1
+  fi
+  sparkle_auto_checks="${SPARKLE_ENABLE_AUTOMATIC_CHECKS:-false}"
+  case "$sparkle_auto_checks" in
+    true|false) ;;
+    *)
+      log_fail "SPARKLE_ENABLE_AUTOMATIC_CHECKS must be true or false"
+      return 1
+      ;;
+  esac
+  version="${MCVECTOR_APP_VERSION:-}"
+  if [ -z "$version" ]; then
+    version="$(awk -F'"' '/^\[/ { pkg = ($0 == "[package]") } pkg && /^version[ \t]*=/ { print $2; exit }' \
+      "$crate_toml" 2>/dev/null)" || version=""
+  fi
+  if [ -z "$version" ]; then
+    log_fail "Could not read the app version from MCVECTOR_APP_VERSION or $crate_toml"
+    return 1
+  fi
+  sparkle_config="$(printf '%s\0%s\0%s' "$sparkle_public_key" "$sparkle_auto_checks" "$version" | shasum -a 256 | awk '{print $1}')"
+  local previous_sparkle_config=""
+  if [ -f "$sparkle_config_stamp" ]; then
+    IFS= read -r previous_sparkle_config < "$sparkle_config_stamp" || true
+  fi
+  if [ "$previous_sparkle_config" != "$sparkle_config" ]; then
+    rm -f "$stamp"
+  fi
   local identity identity_file="$BUILD_DIR/stamps/sign-identity"
   identity="$(resolve_sign_identity)"
   # A changed signing identity re-signs the app even when nothing else changed.
@@ -337,17 +374,12 @@ assemble_app() {
     rm -f "$stamp"
   fi
   if stamp_is_fresh "$stamp" "$app/Contents/MacOS/MCVector" \
-    "$APP_BINARY" "$template" "$crate_toml" "$catalog" "$NATIVE_DIR/Resources"; then
+    "$APP_BINARY" "$template" "$crate_toml" "$catalog" \
+    "$NATIVE_DIR/Resources/sparkle-public-key.txt" "$NATIVE_DIR/Resources"; then
     log_skip "Up to date"
     return 0
   fi
 
-  version="$(awk -F'"' '/^\[/ { pkg = ($0 == "[package]") } pkg && /^version[ \t]*=/ { print $2; exit }' \
-    "$crate_toml" 2>/dev/null)" || version=""
-  if [ -z "$version" ]; then
-    log_fail "Could not read the package version from $crate_toml"
-    return 1
-  fi
   build_number="$(git -C "$ROOT_DIR" rev-list --count HEAD 2>/dev/null)" || build_number=""
   if [ -z "$build_number" ]; then
     build_number="1"
@@ -362,6 +394,17 @@ assemble_app() {
   chmod 755 "$staged_app/Contents/MacOS/MCVector" || return 1
   sed -e "s|__VERSION__|$version|g" -e "s|__BUILD__|$build_number|g" \
     "$template" >"$staged_app/Contents/Info.plist" || return 1
+  /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://tukuyomil032.github.io/MC-Vector/appcast.xml" \
+    "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  if [ -n "$sparkle_public_key" ]; then
+    /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string $sparkle_public_key" \
+      "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  else
+    /usr/libexec/PlistBuddy -c "Add :SUPublicEDKey string" \
+      "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  fi
+  /usr/libexec/PlistBuddy -c "Add :SUEnableAutomaticChecks bool $sparkle_auto_checks" \
+    "$staged_app/Contents/Info.plist" >/dev/null || return 1
   if ! plutil -lint "$staged_app/Contents/Info.plist" >/dev/null 2>&1; then
     log_fail "Generated Info.plist is not valid (plutil -lint)"
     return 1
@@ -369,6 +412,13 @@ assemble_app() {
   if [ -f "$NATIVE_DIR/Resources/AppIcon.icns" ]; then
     cp "$NATIVE_DIR/Resources/AppIcon.icns" "$staged_app/Contents/Resources/" || return 1
   fi
+  sparkle_framework="$BUILD_DIR/swift/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+  if [ ! -d "$sparkle_framework" ]; then
+    log_fail "Sparkle.framework was not found in the resolved SwiftPM artifact"
+    return 1
+  fi
+  mkdir -p "$staged_app/Contents/Frameworks" || return 1
+  cp -R "$sparkle_framework" "$staged_app/Contents/Frameworks/Sparkle.framework" || return 1
   # The String Catalog is compiled into en.lproj and ja.lproj inside the bundle.
   run_logged "xcstrings-compile" xcrun xcstringstool compile "$catalog" \
     --output-directory "$staged_app/Contents/Resources" || return 1
@@ -397,7 +447,11 @@ assemble_app() {
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi
-  run_logged "codesign" codesign --force --deep --timestamp=none --sign "$identity" "$staged_app" || return 1
+  if [ "$PROFILE" = "release" ]; then
+    run_logged "codesign" codesign --force --deep -s - "$staged_app" || return 1
+  else
+    run_logged "codesign" codesign --force --deep --timestamp=none --sign "$identity" "$staged_app" || return 1
+  fi
 
   ensure_inside_build "$app"
   rm -rf "$app" || return 1
@@ -408,6 +462,7 @@ assemble_app() {
   mkdir -p "$BUILD_DIR/stamps" || return 1
   touch "$stamp" || return 1
   printf '%s' "$identity" > "$identity_file" || return 1
+  printf '%s\n' "$sparkle_config" > "$sparkle_config_stamp" || return 1
   if [ "$identity" = "-" ]; then
     log_ok "App assembled (ad-hoc signed)" "$(timer_elapsed "$t0")"
   else
@@ -438,6 +493,12 @@ main() {
     log_info "Removed $BUILD_DIR"
   fi
   setup_build_env
+  MODULE_CACHE_DIR="$BUILD_DIR/cache/module-cache"
+  ensure_inside_build "$MODULE_CACHE_DIR"
+  mkdir -p "$MODULE_CACHE_DIR"
+  export SWIFTPM_MODULECACHE_OVERRIDE="$MODULE_CACHE_DIR"
+  export CLANG_MODULE_CACHE_PATH="$MODULE_CACHE_DIR"
+  export SWIFT_MODULECACHE_PATH="$MODULE_CACHE_DIR"
 
   check_toolchain
   build_rust_core

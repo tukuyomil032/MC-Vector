@@ -1191,6 +1191,7 @@
   "native.plugins.source.spigot": { "en": "SpigotMC", "ja": "SpigotMC" },
   "native.plugins.versions": { "en": "Versions", "ja": "バージョン" },
   "native.plugins.category": { "en": "Category", "ja": "カテゴリ" },
+  "native.plugins.filter": { "en": "Filter", "ja": "絞り込み" },
   "native.plugins.allCategories": { "en": "All Categories", "ja": "すべてのカテゴリ" },
   "native.plugins.results": { "en": "{count} results", "ja": "{count} 件" },
   "native.plugins.searchInstalled": { "en": "Search installed", "ja": "入れたものを検索" },
@@ -1301,6 +1302,22 @@
   "native.settings.pluginsPaging.pages": {
     "en": "Page numbers",
     "ja": "ページ番号"
+  },
+  "native.settings.pluginsHeader": {
+    "en": "Plugin search bar",
+    "ja": "プラグインの検索欄"
+  },
+  "native.settings.pluginsHeader.rows": {
+    "en": "Two rows",
+    "ja": "2 段"
+  },
+  "native.settings.pluginsHeader.field": {
+    "en": "One field",
+    "ja": "1 本にまとめる"
+  },
+  "native.help.native.settings.pluginsHeader": {
+    "en": "Two rows show the source, search, category and sort side by side. One field puts the source and a Filter button inside a single wide search field.",
+    "ja": "2 段は、配布元・検索・カテゴリ・並び替えを横に並べます。1 本にまとめるは、配布元と「絞り込み」ボタンを横いっぱいの検索欄の中に入れます。"
   },
   "native.settings.fileIcons.files": {
     "en": "File icons",
@@ -1714,6 +1731,10 @@
   "native.settings.updateCheck": {
     "en": "Software Update",
     "ja": "ソフトウェア・アップデート"
+  },
+  "native.settings.updatesUnavailable": {
+    "en": "Updates are not set up in this build.",
+    "ja": "このビルドでは、アップデートを使えません。"
   },
   "native.settings.betaWarning": {
     "en": "Beta builds can have bugs and unfinished features.",
