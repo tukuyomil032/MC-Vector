@@ -23,7 +23,7 @@ public struct GlassTextField: View {
                 .onSubmit(onSubmit)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .glassSurface(RoundedRectangle(cornerRadius: 10, style: .continuous), interactive: true)
+                .glassPressSurface(RoundedRectangle(cornerRadius: 10, style: .continuous), stretches: false)
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(Color.accentColor.opacity(focused ? 0.8 : 0), lineWidth: 1.5)

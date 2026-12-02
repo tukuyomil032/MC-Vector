@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Combine
 import Foundation
 import MCVectorCore
 import Observation
@@ -23,6 +24,8 @@ final class FilesModel {
     private(set) var isLoading = false
     private(set) var folderSizes: [String: FolderSize] = [:]
     var selection: Set<String> = []
+    /// The item a ⇧-click or an arrow key starts from.
+    @ObservationIgnored var selectionAnchor: String?
     var sortOrder = [KeyPathComparator(\FileRow.sortName)]
 
     // MARK: History, filter, hidden files, favorites
@@ -32,10 +35,34 @@ final class FilesModel {
     var filter = ""
     var isFiltering = false
     var showsHidden: Bool {
-        didSet { UserDefaults.standard.set(showsHidden, forKey: Self.hiddenKey) }
+        didSet {
+            guard showsHidden != oldValue else { return }
+            UserDefaults.standard.set(showsHidden, forKey: Self.hiddenKey)
+        }
     }
     /// Relative folder paths ("" is the server folder), in the order added.
     private(set) var favorites: [String]
+
+    // MARK: Layout
+
+    /// Column view: the rows of the folders above the current one, keyed by
+    /// their relative path. The current folder's rows are `visibleRows`.
+    var columnListings: [String: [FileRow]] = [:]
+
+    /// The current folder's view. Changing it remembers it for this folder.
+    var viewMode: FilesViewMode {
+        didSet {
+            guard viewMode != oldValue, !isOpeningFolder else { return }
+            FilesViewMode.remember(viewMode, serverID: serverID, folder: currentPath)
+        }
+    }
+    var grouping: FilesGrouping {
+        didSet { UserDefaults.standard.set(grouping.rawValue, forKey: FilesGrouping.storageKey) }
+    }
+    /// Icon view tile size in points.
+    var iconSize: Double {
+        didSet { UserDefaults.standard.set(iconSize, forKey: Self.iconSizeKey) }
+    }
 
     // MARK: Editor, sheets and the running action
 
@@ -44,21 +71,57 @@ final class FilesModel {
     var pendingOpen: String?
     /// The ＋ popover in the toolbar.
     var isShowingNew = false
+    /// The toolbar customization sheet is open.
+    var isCustomizingToolbar = false
     /// Entries waiting for a destination in the move sheet.
     var moveRequest: MoveRequest?
     /// The action in progress or just finished, shown as a popover.
     var activity: FileActivity?
+    /// The entry whose ⌘I info popover is open.
+    var infoTarget: String?
+    /// Check Format's problems, shown as a sheet.
+    var validationReport: FilesValidationReport?
     var isBusy: Bool { activity?.state == .running }
 
     private var sizeTask: Task<Void, Never>?
+    @ObservationIgnored private var defaultsObserver: AnyCancellable?
 
     static let hiddenKey = "files.showHidden"
+    static let iconSizeKey = "files.iconSize"
     private var favoritesKey: String { "files.favorites:\(serverID)" }
 
     init(serverID: String) {
         self.serverID = serverID
-        showsHidden = UserDefaults.standard.bool(forKey: Self.hiddenKey)
-        favorites = UserDefaults.standard.stringArray(forKey: "files.favorites:\(serverID)") ?? []
+        let defaults = UserDefaults.standard
+        showsHidden = defaults.bool(forKey: Self.hiddenKey)
+        favorites = defaults.stringArray(forKey: "files.favorites:\(serverID)") ?? []
+        viewMode = FilesViewMode.remembered(serverID: serverID, folder: "") ?? .preferred
+        grouping = defaults.string(forKey: FilesGrouping.storageKey).flatMap(FilesGrouping.init(rawValue:)) ?? .none
+        let size = defaults.double(forKey: Self.iconSizeKey)
+        iconSize = size == 0 ? 64 : size
+        defaultsObserver = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let showsHidden = UserDefaults.standard.bool(forKey: Self.hiddenKey)
+                    guard self.showsHidden != showsHidden else { return }
+                    self.showsHidden = showsHidden
+                }
+            }
+    }
+
+    /// The view a folder opens in: its own, or the default from App Settings.
+    /// Column view stays while browsing, as in Finder.
+    private func viewMode(for newPath: [String]) -> FilesViewMode {
+        if viewMode == .columns { return .columns }
+        return FilesViewMode.remembered(serverID: serverID, folder: newPath.joined(separator: "/")) ?? .preferred
+    }
+
+    /// Sections of the visible rows for the icon, list and gallery views.
+    var sections: [FilesGrouping.Section] {
+        grouping.sections(visibleRows) { [folderSizes, path] name in
+            folderSizes[(path + [name]).joined(separator: "/")]?.bytes
+        }
     }
 
     var currentPath: String { path.joined(separator: "/") }
@@ -86,9 +149,36 @@ final class FilesModel {
             backStack.append(path)
             forwardStack = []
         }
+        // The folder being left stays on screen as a column: keep its rows.
+        columnListings[currentPath] = columnRows(items)
+        columnListings[newPath.joined(separator: "/")] = nil
         selection = []
+        infoTarget = nil
         filter = ""
+        let mode = viewMode(for: newPath)
         path = newPath
+        // Opening a folder is not choosing its view, so nothing is remembered.
+        isOpeningFolder = true
+        viewMode = mode
+        isOpeningFolder = false
+    }
+
+    @ObservationIgnored private var isOpeningFolder = false
+
+    /// A column's rows: hidden files as set, folders first, then by name.
+    func columnRows(_ rows: [FileRow]) -> [FileRow] {
+        let shown = rows.filter { showsHidden || !$0.isHidden }.sorted { $0.sortName < $1.sortName }
+        return shown.filter(\.isDirectory) + shown.filter { !$0.isDirectory }
+    }
+
+    /// Lists a column that is not kept yet (opening column view deep inside a
+    /// folder, or after the hidden-files setting changed).
+    func loadColumn(_ folder: [String]) async {
+        let key = folder.joined(separator: "/")
+        guard columnListings[key] == nil, folder != path,
+            let listed = try? await CoreClient.listFiles(serverID: serverID, relative: key)
+        else { return }
+        columnListings[key] = columnRows(listed.map(FileRow.init))
     }
 
     func goUp() {
@@ -108,12 +198,12 @@ final class FilesModel {
         navigate(to: next, recordHistory: false)
     }
 
-    func open(_ name: String) {
+    func open(_ name: String, atLine line: Int? = nil) {
         guard let row = items.first(where: { $0.name == name }) else { return }
         if row.isDirectory {
             navigate(to: path + [name])
         } else {
-            openedFile = OpenedFile(relative: relative(name), name: name, size: row.size)
+            openedFile = OpenedFile(relative: relative(name), name: name, size: row.size, line: line)
         }
     }
 

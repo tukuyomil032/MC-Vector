@@ -39,6 +39,8 @@ let package = Package(
         .target(
             name: "GlassKit",
             path: "Sources/GlassKit",
+            // build.sh compiles the Metal shaders into the app's Contents/Resources.
+            exclude: ["Shaders"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // UniFFI-generated C header + hand-written module map for the Rust static library.
@@ -82,8 +84,14 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
+            name: "GlassKitTests",
+            dependencies: ["GlassKit"],
+            path: "Tests/GlassKitTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
             name: "MCVectorTests",
-            dependencies: ["MCVectorCore"],
+            dependencies: ["MCVector", "MCVectorCore"],
             path: "Tests/MCVectorTests"
         ),
     ]

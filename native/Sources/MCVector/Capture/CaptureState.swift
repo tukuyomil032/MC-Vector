@@ -42,6 +42,8 @@
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case "VERIFY-customize-toolbar":
+                await verifyToolbarCustomization(app: app)
             case "SHELL-ROOT":
                 app.navigate(to: .dashboard)
             case "CONTENT-noserver-empty", "CONTENT-noserver-select":
@@ -49,10 +51,7 @@
             case let id where id.hasPrefix("SERVERSETTINGS-") || id.hasPrefix("SETTINGS-"):
                 await showSettings(id, app: app)
             case "SEARCH-open":
-                app.isSearchFocused = true
-            case "SEARCH-filtered":
-                app.isSearchFocused = true
-                app.searchText = "con"
+                app.isPaletteOpen = true
             case "TOAST-success":
                 feedback.toast(.success, L10n.t("server.toast.cloned"))
             case "TOAST-error":
@@ -225,6 +224,55 @@
                 "FILES-trash-confirm",
                 "FILES-filter":
                 await showFilesAction(id, app: app)
+            case "FILES-toolbar-customize":
+                await showFilesToolbarEditor(app: app)
+            case "FILES-finderpaste":
+                await showFilesFinderPaste(app: app, feedback: feedback)
+            case "FILES-icons":
+                FilesView.capturePreset = .init(selection: ["config"], viewMode: .icons)
+                app.navigate(to: .files)
+            case "FILES-columns":
+                FilesView.capturePreset = .init(path: ["plugins"], selection: ["Essentials.jar"], viewMode: .columns)
+                app.navigate(to: .files)
+            case "FILES-columns-deep":
+                // Opens folders one at a time, as clicks do, from the server folder.
+                FilesView.capturePreset = .init(viewMode: .columns)
+                app.navigate(to: .files)
+                let model = app.files(for: "server-1")
+                try? await Task.sleep(for: .milliseconds(700))
+                model.navigate(to: ["plugins"])
+                try? await Task.sleep(for: .milliseconds(500))
+                model.navigate(to: ["plugins", "Essentials"])
+                try? await Task.sleep(for: .milliseconds(500))
+                model.selection = ["config.yml"]
+            case "FILES-nbt", "FILES-nbt-search":
+                FilesView.capturePreset = .init(path: ["world"], viewMode: .list)
+                NbtTreeView.captureQuery = id == "FILES-nbt-search" ? "seed" : nil
+                app.navigate(to: .files)
+                try? await Task.sleep(for: .milliseconds(900))
+                app.files(for: "server-1").open("level.dat")
+            case "FILES-world-info":
+                FilesView.capturePreset = .init(selection: ["world"], viewMode: .gallery)
+                app.navigate(to: .files)
+            case "FILES-info", "FILES-quicklook":
+                FilesView.capturePreset = .init(selection: ["server.properties"], viewMode: .list)
+                app.navigate(to: .files)
+                try? await Task.sleep(for: .milliseconds(900))
+                let model = app.files(for: "server-1")
+                if id == "FILES-info" {
+                    model.infoTarget = "server.properties"
+                } else {
+                    FilesQuickLook.shared.toggle(model)
+                }
+            case "FILES-gallery":
+                FilesView.capturePreset = .init(selection: ["server.properties"], viewMode: .gallery)
+                app.navigate(to: .files)
+            case "FILES-grouped":
+                FilesView.capturePreset = .init(viewMode: .icons, grouping: .kind)
+                app.navigate(to: .files)
+            case "FILES-grouped-list":
+                FilesView.capturePreset = .init(viewMode: .list, grouping: .kind)
+                app.navigate(to: .files)
             case "FILES-plugins":
                 FilesView.capturePreset = .init(path: ["plugins"])
                 app.navigate(to: .files)
@@ -453,6 +501,8 @@
             switch id {
             case "SERVERSETTINGS-search": SettingsWindow.captureScript = .init(search: "port")
             case "SETTINGS-search": SettingsWindow.captureScript = .init(search: "update")
+            case "SETTINGS-icons":
+                SettingsWindow.captureScript = .init(search: L10n.language == "ja" ? "アイコン" : "icons")
             case "SERVERSETTINGS-dirty":
                 SettingsWindow.captureScript = .init(values: ["server-port": "70000", "max-players": "40"])
             case "SERVERSETTINGS-secret": SettingsWindow.captureScript = .init(reveal: "rcon.password")

@@ -10,6 +10,8 @@ import SwiftUI
 /// save state.
 struct FileEditorView: View {
     let close: () -> Void
+    /// The line to show once loaded.
+    private let startLine: Int?
 
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
@@ -22,6 +24,7 @@ struct FileEditorView: View {
         close: @escaping () -> Void
     ) {
         self.close = close
+        startLine = file.line
         _document = State(
             initialValue: EditorDocument(
                 serverID: serverID, relativePath: file.relative, fileName: file.name, size: file.size,
@@ -43,6 +46,7 @@ struct FileEditorView: View {
         .focusedSceneValue(\.isEditorActive, document.isEditable)
         .task {
             await document.load()
+            if let startLine { document.goTo(line: startLine) }
             #if DEBUG
                 await runCaptureScript()
             #endif
@@ -92,8 +96,7 @@ struct FileEditorView: View {
             .help(L10n.t("files.editor.close"))
             .disabled(document.isSaving)
 
-            Image(systemName: FileKind.symbol(for: document.fileName))
-                .foregroundStyle(.secondary)
+            FileIconView(name: document.fileName, isDirectory: false)
             Text(document.fileName)
                 .font(.headline)
                 .lineLimit(1)
@@ -328,4 +331,9 @@ struct OpenedFile: Equatable {
     let relative: String
     let name: String
     let size: UInt64
+    /// The line to show once loaded (Check Format's problem list).
+    var line: Int?
+
+    /// NBT files open in the read-only tag tree; everything else in the editor.
+    var isNbt: Bool { FileKind.isNbt(name) }
 }

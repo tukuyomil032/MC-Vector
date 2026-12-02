@@ -5,8 +5,17 @@
     import SwiftUI
 
     extension CaptureState {
+        /// FILES-toolbar-customize: the Files view with Customize Toolbar… open.
+        @MainActor
+        static func showFilesToolbarEditor(app: AppState) async {
+            app.navigate(to: .files)
+            guard let server = app.selectedServerID else { return }
+            try? await Task.sleep(for: .seconds(0.9))
+            app.files(for: server).isCustomizingToolbar = true
+        }
+
         /// FILES-new, -move, -activity, -trashed, -rename, -filter: the Files view
-        /// with one of its popovers, sheets or the filter open.
+        /// with one of its popovers, sheets or the search field open.
         @MainActor
         static func showFilesAction(_ id: String, app: AppState) async {
             if id == "FILES-zip" {

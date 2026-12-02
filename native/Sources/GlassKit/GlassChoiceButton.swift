@@ -42,9 +42,9 @@ public struct GlassChoiceButton<Value: Hashable>: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .contentShape(Capsule())
-                .glassSurface(Capsule(), interactive: true)
             }
             .buttonStyle(.plain)
+            .glassPressSurface(Capsule())
             .animation(motion.quick, value: isOpen)
             .accessibilityValue(title(selection))
 

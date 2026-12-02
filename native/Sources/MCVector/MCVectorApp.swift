@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import GlassKit
 import MCVectorCore
 import SwiftUI
 
@@ -56,12 +57,58 @@ struct MCVectorApp: App {
     @State private var app = AppState()
     @State private var feedback: FeedbackCenter
     @State private var runtime: ServerRuntime
+    /// How held glass moves, app-wide. The UI Playground's Motion switch sets
+    /// it while spring and shader are being compared.
+    @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
+    static let pressStyleKey = "glass.pressStyle"
 
     init() {
+        #if DEBUG
+            Self.traceGlassMotion()
+        #endif
         let feedback = FeedbackCenter()
         _feedback = State(initialValue: feedback)
         _runtime = State(initialValue: ServerRuntime(feedback: feedback))
     }
+
+    #if DEBUG
+        /// MCVECTOR_GLASS_LOG=<file> writes GlassKit's motion trace there
+        /// (debug captures that chase a glass animation bug).
+        private static func traceGlassMotion() {
+            guard let path = ProcessInfo.processInfo.environment["MCVECTOR_GLASS_LOG"], !path.isEmpty else { return }
+            guard GlassDebug.sink == nil else { return }
+            FileManager.default.createFile(atPath: path, contents: nil)
+            guard let handle = FileHandle(forWritingAtPath: path) else { return }
+
+            let menuTrackingObservers = [
+                NotificationCenter.default.addObserver(
+                    forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
+                ) { notification in
+                    nonisolated(unsafe) let menu = notification.object as? NSMenu
+                    let items = MainActor.assumeIsolated { Self.describe(menu) }
+                    GlassDebug.log("menu.didBeginTracking", "items=\(items)")
+                },
+                NotificationCenter.default.addObserver(
+                    forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main
+                ) { notification in
+                    nonisolated(unsafe) let menu = notification.object as? NSMenu
+                    let items = MainActor.assumeIsolated { Self.describe(menu) }
+                    GlassDebug.log("menu.didEndTracking", "items=\(items)")
+                },
+            ]
+
+            GlassDebug.sink = { [handle, menuTrackingObservers] line in
+                _ = menuTrackingObservers
+                handle.write(Data((line + "\n").utf8))
+            }
+        }
+
+        /// A menu's items as "title[action]", to tell AppKit's own menus apart.
+        @MainActor
+        private static func describe(_ menu: NSMenu?) -> [String] {
+            menu?.items.map { "\($0.title)[\($0.action.map(NSStringFromSelector) ?? "-")]" } ?? []
+        }
+    #endif
 
     var body: some Scene {
         // One window, like the Tauri app (ui-parity-a D1). Minimum 720x520, default 1200x800.
@@ -73,11 +120,17 @@ struct MCVectorApp: App {
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
+                .environment(\.glassPressStyle, pressStyle)
                 .onAppear { appDelegate.attach(app: app, feedback: feedback, runtime: runtime) }
         }
         .defaultSize(width: 1200, height: 800)
+        // No state restoration: the app keeps its own route and server, and
+        // AppKit has crashed laying out the restored windows' toolbars
+        // (NSToolbarItemViewer minSize) before the app had loaded its servers.
+        .restorationBehavior(.disabled)
         .commands {
             ShellCommands(app: app)
+            FilesCommands()
             EditorCommands()
         }
 
@@ -88,18 +141,40 @@ struct MCVectorApp: App {
                 .environment(app)
                 .environment(runtime)
                 .environment(\.locale, Locale(identifier: L10n.language))
+                .environment(\.glassPressStyle, pressStyle)
         }
         .defaultSize(width: 900, height: 680)
         .windowToolbarStyle(.unified)
         .windowResizability(.contentMinSize)
+        .restorationBehavior(.disabled)
 
         #if DEBUG
             // Develop › UI Playground (⌥⌘P): GlassKit's parts on their own.
             Window("UI Playground", id: PlaygroundWindow.windowID) {
                 PlaygroundWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
             }
             .defaultSize(width: 1180, height: 760)
+            .restorationBehavior(.disabled)
+
+            // The Files toolbar candidates need a real window toolbar.
+            Window("Files Sample", id: FilesSampleWindow.windowID) {
+                FilesSampleWindow()
+                    .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
+            }
+            .defaultSize(width: 1100, height: 720)
+            .restorationBehavior(.disabled)
+
+            // The Finder-style Files toolbar, Standard and Own side by side.
+            Window("Finder-Style Toolbar", id: FinderToolbarSampleWindow.windowID) {
+                FinderToolbarSampleWindow()
+                    .environment(\.locale, Locale(identifier: L10n.language))
+                    .environment(\.glassPressStyle, pressStyle)
+            }
+            .defaultSize(width: 1100, height: 720)
+            .restorationBehavior(.disabled)
         #endif
     }
 }
@@ -116,8 +191,7 @@ struct ShellCommands: Commands {
                 .keyboardShortcut(",", modifiers: .command)
         }
         CommandGroup(after: .sidebar) {
-            // React's ⌘K palette is the toolbar search field here.
-            Button(L10n.t("commandPalette.label")) { app.isSearchFocused = true }
+            Button(L10n.t("commandPalette.label")) { app.isPaletteOpen.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
             Button(L10n.t("native.menu.nextView")) { app.cycleServerView(forward: true) }
                 .keyboardShortcut(.tab, modifiers: .control)

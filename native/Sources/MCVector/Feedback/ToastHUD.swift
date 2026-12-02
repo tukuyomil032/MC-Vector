@@ -20,8 +20,9 @@ struct ToastHUD: View {
                             ? .opacity
                             : .asymmetric(
                                 insertion: .move(edge: .top).combined(with: .opacity).combined(
-                                    with: .scale(scale: 0.92, anchor: .top)),
-                                removal: .move(edge: .top).combined(with: .opacity)
+                                    with: .scale(scale: 0.92, anchor: .top)
+                                ).combined(with: .glassBlur),
+                                removal: .move(edge: .top).combined(with: .opacity).combined(with: .glassBlur)
                             )
                     )
                     .id(toast.id)

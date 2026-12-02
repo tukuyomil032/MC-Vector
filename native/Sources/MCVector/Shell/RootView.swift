@@ -9,7 +9,6 @@ struct RootView: View {
     @Environment(FeedbackCenter.self) private var feedback
     @Environment(ServerRuntime.self) private var runtime
     @Environment(\.openWindow) private var openWindow
-    @FocusState private var isSearchFieldFocused: Bool
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
@@ -23,10 +22,8 @@ struct RootView: View {
                 // Toasts sit just below the toolbar, centered on the content.
                 .overlay(alignment: .top) { ToastHUD(feedback: feedback) }
                 .serverToolbar()
+                .sheet(isPresented: $app.isPaletteOpen) { CommandPaletteSheet() }
         }
-        .searchable(text: $app.searchText, placement: .toolbar, prompt: Text(L10n.t("commandPalette.placeholder")))
-        .searchFocused($isSearchFieldFocused)
-        .searchSuggestions { SearchSuggestions() }
         // The Settings window takes the request itself once it is open.
         .onChange(of: app.settingsRequest) { _, request in
             if request != nil { openWindow(id: SettingsWindow.windowID) }
@@ -36,12 +33,6 @@ struct RootView: View {
                 openWindow(id: PlaygroundWindow.windowID)
             }
         #endif
-        .onChange(of: app.isSearchFocused) { _, focus in
-            if focus {
-                isSearchFieldFocused = true
-                app.isSearchFocused = false
-            }
-        }
         .feedbackHost(feedback)
         .sheet(item: $app.activeSheet) { sheet in
             switch sheet {

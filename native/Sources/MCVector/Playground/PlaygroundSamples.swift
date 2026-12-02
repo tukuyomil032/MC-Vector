@@ -18,7 +18,13 @@
             case .buttons: buttons
             case .textField: textField
             case .numbers: numbers
-            case .pluginsHeader: pluginsHeader
+            case .glassMotion: GlassMotionSample(state: state)
+            case .finderToolbar: FinderToolbarSample()
+            case .filesWindow: FilesWindowSample()
+            case .palette: PaletteSample(state: state)
+            case .pluginsHeader: PluginsHeaderSample(state: state)
+            case .icons: IconComparisonSample(state: state)
+            case .iconsList: IconListSample(state: state)
             }
         }
 
@@ -47,7 +53,6 @@
                         .init(
                             id: "forward", title: playgroundText("進む", "Forward"), symbol: "chevron.right",
                             isEnabled: false),
-                        .init(id: "up", title: playgroundText("上の階層へ", "Enclosing Folder"), symbol: "chevron.up"),
                     ]),
                 GlassBarGroup(
                     id: "create",
@@ -144,9 +149,23 @@
             VStack(alignment: .leading, spacing: 14) {
                 GlassSegmentedPicker(
                     tabs, selection: $state.tab, title: tabTitle,
-                    symbol: { $0 == "browse" ? "magnifyingglass" : "checkmark.circle" })
+                    symbol: { $0 == "browse" ? "magnifyingglass" : "checkmark.circle" }
+                )
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
+                    PlaygroundWindow.segmentedFrames["tab"] = $0
+                }
                 GlassSegmentedPicker(sources, selection: $state.source, title: sourceTitle)
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .global)
+                    } action: {
+                        // Where PLAYGROUND-segmented-click clicks with real mouse events.
+                        PlaygroundWindow.segmentedFrames["source"] = $0
+                    }
             }
+            // Captures hold the thumbs (PLAYGROUND-segmented-holdthumbleft).
+            .environment(\.glassScriptedPress, state.filesPress)
         }
 
         private var search: some View {
@@ -205,31 +224,6 @@
                     .frame(maxWidth: 440)
                 Slider(value: $state.progress, in: 0...1).frame(maxWidth: 440)
             }
-        }
-
-        // MARK: Plugins header
-
-        private var pluginsHeader: some View {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    GlassSegmentedPicker(
-                        tabs, selection: $state.tab, title: tabTitle,
-                        symbol: { $0 == "browse" ? "magnifyingglass" : "checkmark.circle" })
-                    Text(6_456.formatted(.number.locale(Locale(identifier: L10n.language))))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    GlassSegmentedPicker(sources, selection: $state.source, title: sourceTitle)
-                }
-                HStack {
-                    search
-                    GlassChoiceButton(
-                        symbol: "line.3.horizontal.decrease.circle", selection: $state.category,
-                        options: categories, title: categoryTitle)
-                    GlassChoiceButton(
-                        symbol: "arrow.up.arrow.down", selection: $state.sort, options: sorts, title: sortTitle)
-                }
-            }
-            .frame(maxWidth: 900)
         }
     }
 #endif

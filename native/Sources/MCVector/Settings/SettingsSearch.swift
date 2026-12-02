@@ -35,7 +35,11 @@ enum SettingsSearch {
             [
                 (
                     "native.settings.section.appearance",
-                    ["settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsPaging"]
+                    [
+                        "settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsPaging",
+                        "native.settings.fileIcons.files", "native.settings.fileIcons.folders",
+                        "native.settings.filesView", "native.files.showHidden",
+                    ]
                 ),
                 ("settings.update.title", ["native.settings.updateCheck", "settings.update.channelLabel"]),
                 ("settings.security.title", ["settings.security.label"]),
