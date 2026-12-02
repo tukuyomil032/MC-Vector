@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import AppKit
 import Testing
 
 @testable import MCVector
@@ -7,6 +8,7 @@ import Testing
 /// AddServerChoiceSheet: when Next is enabled and which sheet each choice opens.
 /// Pure values, no core.
 @Suite("AddServerChoiceSheet")
+@MainActor
 struct AddServerChoiceSheetTests {
     @Test func nextNeedsAChoice() {
         #expect(!AddServerChoiceRules.canContinue(nil))
@@ -24,6 +26,23 @@ struct AddServerChoiceSheetTests {
 
     @Test func nothingChosenOpensNothing() {
         #expect(AddServerChoiceRules.nextSheet(for: nil) == nil)
+    }
+
+    @Test func bothWaysAreListedCreateFirst() {
+        #expect(AddServerChoiceSheet.Choice.allCases == [.create, .importFolder])
+    }
+
+    @Test func eachWayHasItsOwnTextAndARealSymbol() {
+        for choice in AddServerChoiceSheet.Choice.allCases {
+            #expect(StringCatalog.entries[choice.titleKey]?.japanese != nil, "\(choice.titleKey)")
+            #expect(StringCatalog.entries[choice.hintKey]?.japanese != nil, "\(choice.hintKey)")
+            #expect(NSImage(systemSymbolName: choice.symbol, accessibilityDescription: nil) != nil, "\(choice.symbol)")
+        }
+        #expect(AddServerChoiceSheet.Choice.create.titleKey != AddServerChoiceSheet.Choice.importFolder.titleKey)
+    }
+
+    @Test func theSheetIsCompact() {
+        #expect(AddServerChoiceSheet.width <= 420)
     }
 
     @Test func everyKeyTheSheetUsesHasJapaneseText() {
