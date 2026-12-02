@@ -293,6 +293,7 @@ fn text(value: Option<&Value>) -> Option<String> {
 mod tests {
     use super::*;
     use flate2::write::GzEncoder;
+    use flate2::write::ZlibEncoder;
     use flate2::Compression;
     use std::io::Write;
 
@@ -353,6 +354,12 @@ mod tests {
         encoder.finish().unwrap()
     }
 
+    fn zlib(bytes: &[u8]) -> Vec<u8> {
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(bytes).unwrap();
+        encoder.finish().unwrap()
+    }
+
     fn temp_dir() -> tempfile::TempDir {
         tempfile::tempdir().unwrap()
     }
@@ -406,6 +413,22 @@ mod tests {
         assert!(nodes
             .iter()
             .any(|node| node.name == "[1]" && node.value == "64"));
+    }
+
+    #[test]
+    fn reads_zlib_and_reports_missing_file_io_errors() {
+        let dir = temp_dir();
+        let packed = dir.path().join("zlib.nbt");
+        let plain = dir.path().join("plain.nbt");
+        std::fs::write(&packed, zlib(&level_dat())).unwrap();
+        std::fs::write(&plain, level_dat()).unwrap();
+
+        let tree = read_nbt_tree(&packed).unwrap();
+        assert_eq!(tree.compression, "zlib");
+        assert_eq!(tree.nodes, read_nbt_tree(&plain).unwrap().nodes);
+
+        let error = read_nbt_tree(&dir.path().join("missing.nbt")).unwrap_err();
+        assert_eq!(error.kind, NbtErrorKind::Io);
     }
 
     #[test]

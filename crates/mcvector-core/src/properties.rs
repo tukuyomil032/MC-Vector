@@ -1014,4 +1014,92 @@ mod tests {
         assert_eq!(fs::read(path).expect("restored file should read"), original);
         assert_eq!(registry.get_servers().unwrap()[0].port, 25565.into());
     }
+
+    #[test]
+    fn parser_enforces_line_key_value_and_file_size_boundaries() {
+        let parsed = parse_properties(
+            "\u{feff}# comment\r\n! ignored\nmotd=first=second\nserver-port=25565\nserver-port=25566",
+        )
+        .expect("valid properties should parse");
+        assert_eq!(parsed["motd"], "first=second");
+        assert_eq!(parsed["server-port"], "25566");
+
+        assert_eq!(
+            parse_properties("missing delimiter").unwrap_err().kind,
+            PropertiesErrorKind::Malformed
+        );
+        assert_eq!(
+            parse_properties("=empty key").unwrap_err().kind,
+            PropertiesErrorKind::Malformed
+        );
+        assert_eq!(
+            parse_properties("invalid\nkey=value").unwrap_err().kind,
+            PropertiesErrorKind::Malformed
+        );
+        assert_eq!(
+            parse_properties(&format!(
+                "key={}",
+                "x".repeat(MAX_PROPERTIES_VALUE_BYTES + 1)
+            ))
+            .unwrap_err()
+            .kind,
+            PropertiesErrorKind::Invalid
+        );
+        assert_eq!(
+            parse_properties(&"x".repeat(MAX_PROPERTIES_BYTES + 1))
+                .unwrap_err()
+                .kind,
+            PropertiesErrorKind::Invalid
+        );
+        assert_eq!(
+            patch_properties(
+                "motd=valid\n",
+                &HashMap::from([("motd".to_string(), "two\nlines".to_string())]),
+            )
+            .unwrap_err()
+            .kind,
+            PropertiesErrorKind::Invalid
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reads_reject_symlinked_properties_without_following_external_files() {
+        use std::os::unix::fs::symlink;
+
+        let (directory, registry, server_dir) = registered_server_fixture();
+        let properties = server_dir.join("server.properties");
+        let external = directory.path().join("outside.properties");
+        fs::write(&external, "server-port=25565\n").unwrap();
+        symlink(&external, &properties).unwrap();
+
+        assert_eq!(
+            read_properties_bytes(&properties).unwrap_err().kind,
+            PropertiesErrorKind::Invalid,
+            "the file reader classifies a non-regular path as invalid"
+        );
+
+        let error = get_server_properties(
+            &ServerOperationManager::default(),
+            directory.path().join("app"),
+            registry,
+            "server-1".to_string(),
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(
+            error.kind,
+            PropertiesErrorKind::Io,
+            "managed-path resolution rejects the symlink before file reading"
+        );
+        assert_eq!(
+            fs::read_to_string(&external).unwrap(),
+            "server-port=25565\n"
+        );
+        assert!(fs::symlink_metadata(properties)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+    }
 }
