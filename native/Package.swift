@@ -14,18 +14,26 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .executable(name: "MCVector", targets: ["MCVector"]),
+        .library(name: "MCVectorEditorKit", targets: ["MCVectorEditorKit"]),
     ],
     // Approved packages only (requirements DEP-001, DEP-002). The Neon plugin pins
     // Neon by revision, so SwiftPM only accepts the plugin itself by revision too
     // (this is its 0.8.1 tag).
     dependencies: [
         .package(url: "https://github.com/krzyzanowskim/STTextView", from: "2.4.1"),
+        .package(url: "https://github.com/krzyzanowskim/STTextView-Plugin-TextFormation", from: "0.7.0"),
+        .package(url: "https://github.com/krzyzanowskim/STTextView-Plugin-Annotations", from: "1.3.0"),
         .package(
             url: "https://github.com/krzyzanowskim/STTextView-Plugin-Neon",
             revision: "5a30db4ce7908a5414e7b499e2379bdc49991cd1"
         ),
     ],
     targets: [
+        .target(
+            name: "MCVectorEditorKit",
+            path: "Sources/MCVectorEditorKit",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         // UniFFI-generated C header + hand-written module map for the Rust static library.
         .systemLibrary(
             name: "MCVectorFFI",
@@ -50,10 +58,20 @@ let package = Package(
             name: "MCVector",
             dependencies: [
                 "MCVectorCore",
+                "MCVectorEditorKit",
                 .product(name: "STTextView", package: "STTextView"),
                 .product(name: "STTextView-Plugin-Neon", package: "STTextView-Plugin-Neon"),
+                .product(name: "TextFormationPlugin", package: "STTextView-Plugin-TextFormation"),
+                .product(name: "STTextViewAnnotationsPlugin", package: "STTextView-Plugin-Annotations"),
             ],
             path: "Sources/MCVector"
+        ),
+        .testTarget(
+            name: "MCVectorEditorKitTests",
+            dependencies: ["MCVectorEditorKit"],
+            path: "Tests/MCVectorEditorKitTests",
+            resources: [.copy("Fixtures")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
             name: "MCVectorTests",
