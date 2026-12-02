@@ -364,4 +364,38 @@ mod tests {
             );
         }
     }
+
+    #[tokio::test]
+    async fn configured_selection_bypasses_registry_and_system_discovery() {
+        struct UnexpectedStore;
+
+        impl JavaRegistryStore for UnexpectedStore {
+            fn load(&self) -> Result<Option<serde_json::Value>, String> {
+                panic!("configured Java must not read the registry")
+            }
+
+            fn save(&self, _: serde_json::Value) -> Result<(), String> {
+                panic!("selection must not write the registry")
+            }
+        }
+
+        let store = std::sync::Arc::new(UnexpectedStore);
+        let (choice, system) =
+            resolve_selection(store.clone(), Some("/picked/java"), Some(21)).await;
+        assert_eq!(
+            choice,
+            JavaSelection::Explicit {
+                path: "/picked/java".to_owned()
+            }
+        );
+        assert!(!system.present);
+        assert_eq!(system.major, None);
+        assert_eq!(system.version, None);
+
+        let (choice, system) = resolve_selection(store, Some(SYSTEM_JAVA_SENTINEL), Some(21)).await;
+        assert_eq!(choice, JavaSelection::SystemDefault);
+        assert!(!system.present);
+        assert_eq!(system.major, None);
+        assert_eq!(system.version, None);
+    }
 }

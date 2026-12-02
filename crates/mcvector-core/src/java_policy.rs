@@ -147,4 +147,72 @@ mod tests {
             PathBuf::from("java")
         );
     }
+
+    #[test]
+    fn executable_paths_must_be_regular_java_files_inside_a_trusted_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let managed_root = dir.path().join("data/java");
+        let managed_java = managed_root.join("jdk-21/bin/java");
+        let outside_java = dir.path().join("outside/bin/java");
+        let non_java = managed_root.join("jdk-21/bin/javac");
+        std::fs::create_dir_all(managed_java.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(outside_java.parent().unwrap()).unwrap();
+        std::fs::write(&managed_java, "fixture").unwrap();
+        std::fs::write(&outside_java, "fixture").unwrap();
+        std::fs::write(&non_java, "fixture").unwrap();
+
+        assert_eq!(
+            validate_java_executable_path(&managed_java.to_string_lossy(), &managed_root).unwrap(),
+            managed_java.canonicalize().unwrap()
+        );
+        assert!(
+            validate_java_executable_path(&outside_java.to_string_lossy(), &managed_root).is_err()
+        );
+        assert!(validate_java_executable_path(&non_java.to_string_lossy(), &managed_root).is_err());
+        assert!(validate_java_executable_path(
+            &managed_java.parent().unwrap().to_string_lossy(),
+            &managed_root
+        )
+        .is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn executable_and_managed_root_symlinks_are_refused() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let managed_root = dir.path().join("managed-java");
+        let java = managed_root.join("jdk-21/bin/java");
+        std::fs::create_dir_all(java.parent().unwrap()).unwrap();
+        std::fs::write(&java, "fixture").unwrap();
+        let linked_java = managed_root.join("jdk-21/bin/java-link");
+        symlink(&java, &linked_java).unwrap();
+        assert!(
+            validate_java_executable_path(&linked_java.to_string_lossy(), &managed_root).is_err()
+        );
+
+        let linked_root = dir.path().join("linked-java-root");
+        symlink(&managed_root, &linked_root).unwrap();
+        assert!(validate_java_executable_path(&java.to_string_lossy(), &linked_root).is_err());
+    }
+
+    #[test]
+    fn jvm_argument_count_and_length_limits_accept_the_boundary_only() {
+        assert!(validate_jvm_extra_args(&["-Dkey=value"; 32].join(" ")).is_ok());
+        assert!(validate_jvm_extra_args(&["-Dkey=value"; 33].join(" ")).is_err());
+        assert!(validate_jvm_extra_args(&format!("-D{}", "x".repeat(254))).is_ok());
+        assert!(validate_jvm_extra_args(&format!("-D{}", "x".repeat(255))).is_err());
+    }
+
+    #[test]
+    /// The arguments are passed to the JVM one by one without a shell, so a
+    /// newline only separates them, as when Aikar's flags are pasted on
+    /// several lines.
+    fn jvm_arguments_may_be_separated_by_newlines() {
+        assert_eq!(
+            validate_jvm_extra_args("-Dsafe=true\n-XX:+UseG1GC\r\n\t-XX:-UseParallelGC").unwrap(),
+            vec!["-Dsafe=true", "-XX:+UseG1GC", "-XX:-UseParallelGC"]
+        );
+    }
 }

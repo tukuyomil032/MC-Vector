@@ -1,6 +1,7 @@
 use super::*;
 use crate::test_http::{LoopbackServer, Route};
 use sha2::{Digest, Sha256};
+use std::sync::Mutex;
 
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -33,8 +34,43 @@ impl Fixture {
         }
     }
 
+    fn context_with_store(&self, store: Arc<dyn JavaRegistryStore>) -> JavaContext<'_> {
+        JavaContext {
+            data_dir: &self.data,
+            store,
+            operations: &self.operations,
+            servers: &self.servers,
+        }
+    }
+
     fn entries(&self) -> Vec<JavaVersion> {
         registry::read_java_versions(self.store.as_ref()).unwrap()
+    }
+}
+
+struct RejectingJavaStore {
+    value: Mutex<Option<serde_json::Value>>,
+}
+
+impl RejectingJavaStore {
+    fn seeded(versions: &[JavaVersion]) -> Self {
+        Self {
+            value: Mutex::new(Some(serde_json::to_value(versions).unwrap())),
+        }
+    }
+
+    fn value(&self) -> Option<serde_json::Value> {
+        self.value.lock().unwrap().clone()
+    }
+}
+
+impl JavaRegistryStore for RejectingJavaStore {
+    fn load(&self) -> Result<Option<serde_json::Value>, String> {
+        Ok(self.value())
+    }
+
+    fn save(&self, _: serde_json::Value) -> Result<(), String> {
+        Err("fixture rejects registry writes".to_owned())
     }
 }
 
@@ -148,6 +184,72 @@ async fn install_downloads_verifies_extracts_and_registers_from_loopback() {
     assert_eq!(reinstalled.runtime.version.as_deref(), Some("21.0.6"));
     assert_eq!(fixture.entries().len(), 1);
     assert_eq!(java_root_entries(&fixture), ["jdk-21"]);
+}
+
+#[tokio::test]
+async fn failed_registry_persistence_rolls_back_a_reinstalled_runtime() {
+    let fixture = Fixture::new();
+    let old_home = managed_install_dir(&fixture.data, 21).join("old-home");
+    std::fs::create_dir_all(&old_home).unwrap();
+    std::fs::write(old_home.join("release"), "old runtime").unwrap();
+    let old_entry = JavaVersion {
+        version: 21,
+        path: old_home.to_string_lossy().into_owned(),
+        name: "Java 21 old".into(),
+        is_custom: None,
+    };
+    let store = Arc::new(RejectingJavaStore::seeded(std::slice::from_ref(&old_entry)));
+    let previous_value = store.value();
+    let context = fixture.context_with_store(store.clone());
+
+    let body = jdk_archive("21.0.6");
+    let server = LoopbackServer::start(vec![Route::bytes("/jdk.tar.gz", body.clone())], 1);
+    let error = install_package_locked(
+        &context,
+        21,
+        &package_for(&server, &body, None),
+        None,
+        |_| {},
+    )
+    .await
+    .unwrap_err();
+    server.finish();
+
+    assert_eq!(error.kind, JavaErrorKind::InstallFailed);
+    assert_eq!(store.value(), previous_value);
+    assert_eq!(
+        std::fs::read_to_string(old_home.join("release")).unwrap(),
+        "old runtime"
+    );
+    assert_eq!(java_root_entries(&fixture), ["jdk-21"]);
+}
+
+#[tokio::test]
+async fn failed_delete_persistence_restores_the_managed_runtime() {
+    let fixture = Fixture::new();
+    let install_dir = managed_install_dir(&fixture.data, 17);
+    std::fs::create_dir_all(&install_dir).unwrap();
+    std::fs::write(install_dir.join("release"), "preserve me").unwrap();
+    let entry = JavaVersion {
+        version: 17,
+        path: install_dir.to_string_lossy().into_owned(),
+        name: "Java 17".into(),
+        is_custom: None,
+    };
+    let store = Arc::new(RejectingJavaStore::seeded(std::slice::from_ref(&entry)));
+    let previous_value = store.value();
+
+    let error = delete(&fixture.context_with_store(store.clone()), 17)
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.kind, JavaErrorKind::InstallFailed);
+    assert_eq!(store.value(), previous_value);
+    assert_eq!(
+        std::fs::read_to_string(install_dir.join("release")).unwrap(),
+        "preserve me"
+    );
+    assert_eq!(java_root_entries(&fixture), ["jdk-17"]);
 }
 
 #[tokio::test]
@@ -374,4 +476,81 @@ fn releases_are_newest_first_and_marked_installed() {
             },
         ]
     );
+}
+
+#[test]
+fn major_version_validation_accepts_inclusive_bounds_only() {
+    assert!(validate_major(1).is_ok());
+    assert!(validate_major(99).is_ok());
+    assert_eq!(
+        validate_major(0).unwrap_err().kind,
+        JavaErrorKind::InvalidRequest
+    );
+    assert_eq!(
+        validate_major(100).unwrap_err().kind,
+        JavaErrorKind::InvalidRequest
+    );
+}
+
+#[test]
+fn java_errors_map_to_their_stable_core_codes() {
+    for (kind, code) in [
+        (
+            JavaErrorKind::InvalidRequest,
+            CoreErrorCode::JavaInvalidRequest,
+        ),
+        (JavaErrorKind::InUse, CoreErrorCode::JavaInUse),
+        (JavaErrorKind::Duplicate, CoreErrorCode::JavaDuplicate),
+        (
+            JavaErrorKind::UnsupportedPlatform,
+            CoreErrorCode::JavaUnsupportedPlatform,
+        ),
+        (
+            JavaErrorKind::InvalidExecutable,
+            CoreErrorCode::JavaInvalidExecutable,
+        ),
+        (JavaErrorKind::ProbeFailed, CoreErrorCode::JavaProbeFailed),
+        (
+            JavaErrorKind::ArchiveInvalid,
+            CoreErrorCode::JavaArchiveInvalid,
+        ),
+        (
+            JavaErrorKind::RegistryInvalid,
+            CoreErrorCode::JavaRegistryInvalid,
+        ),
+        (
+            JavaErrorKind::InstallFailed,
+            CoreErrorCode::JavaInstallFailed,
+        ),
+        (
+            JavaErrorKind::Unavailable,
+            CoreErrorCode::DownloadUnavailable,
+        ),
+        (JavaErrorKind::Network, CoreErrorCode::DownloadNetworkFailed),
+        (
+            JavaErrorKind::ChecksumMismatch,
+            CoreErrorCode::DownloadChecksumMismatch,
+        ),
+        (JavaErrorKind::TooLarge, CoreErrorCode::DownloadTooLarge),
+        (JavaErrorKind::Cancelled, CoreErrorCode::OperationCancelled),
+    ] {
+        assert_eq!(JavaError::new(kind, "fixture").code(), code, "{kind:?}");
+    }
+}
+
+#[test]
+fn release_merge_sorts_and_deduplicates_provider_values() {
+    let merged = merge_releases(&[17, 21, 17, 8], &[], false);
+    assert!(!merged.offline);
+    assert_eq!(
+        merged.releases,
+        vec![21, 17, 8]
+            .into_iter()
+            .map(|major| JavaRelease {
+                major,
+                installed: false,
+            })
+            .collect::<Vec<_>>()
+    );
+    assert!(merge_releases(&[], &[], true).releases.is_empty());
 }
