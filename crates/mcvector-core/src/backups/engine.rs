@@ -338,7 +338,15 @@ fn validate_archive_entry_name(name: &str, policy: ArchivePolicy) -> Result<Path
     Ok(path.to_path_buf())
 }
 
+/// Errors start with "Backup name is invalid" so the create and delete error
+/// mappers classify every rejection as an invalid name, not as an archive or
+/// source problem.
 fn validate_output_file_name(name: &str, policy: ArchivePolicy) -> Result<PathBuf, String> {
+    validate_output_file_name_inner(name, policy)
+        .map_err(|reason| format!("Backup name is invalid: {reason}"))
+}
+
+fn validate_output_file_name_inner(name: &str, policy: ArchivePolicy) -> Result<PathBuf, String> {
     let path = validate_archive_entry_name(name, policy)?;
     if path.components().count() != 1 {
         return Err("Output file name must not contain a directory".to_string());
