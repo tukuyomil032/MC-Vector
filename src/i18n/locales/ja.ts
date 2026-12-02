@@ -776,6 +776,17 @@ export const ja: TranslationDictionary = {
     viewHelp: '設定方法の詳細を見る',
     confirmFewServers: '接続するサーバーが1つ以下です。ネットワークを構築しますか？',
     dialogTitle: 'プロキシ構成',
+    players: 'プレイヤー',
+    connect: '押して接続',
+    disconnect: '押して接続を解除',
+    portUnavailable: '空きなし',
+    summary: '{software} :{port} → {count} 台',
+    pickHint: '右側のサーバーを押して接続します',
+    note: {
+      velocity: '推奨。新しくて高速です',
+      waterfall: 'BungeeCordの改良版（現在は開発終了）',
+      bungeecord: '昔からの定番。古いプラグイン向け',
+    },
   },
 
   proxyHelp: {

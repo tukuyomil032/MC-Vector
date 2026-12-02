@@ -778,6 +778,17 @@ export const en: TranslationDictionary = {
     viewHelp: 'View Setup Guide',
     confirmFewServers: 'Only 1 or fewer servers selected. Build network anyway?',
     dialogTitle: 'Proxy Configuration',
+    players: 'Players',
+    connect: 'Press to connect',
+    disconnect: 'Press to disconnect',
+    portUnavailable: 'none',
+    summary: '{software} :{port} → {count} servers',
+    pickHint: 'Press servers on the right to connect them',
+    note: {
+      velocity: 'Recommended: modern and fast',
+      waterfall: 'Improved BungeeCord (no longer developed)',
+      bungeecord: 'The classic; for older plugins',
+    },
   },
 
   proxyHelp: {
