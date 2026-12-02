@@ -10,10 +10,14 @@
 
 mod jar_upgrade;
 mod java_runtimes;
+mod ngrok;
 mod plugins;
+mod proxy_network;
 pub use jar_upgrade::*;
 pub use java_runtimes::*;
+pub use ngrok::*;
 pub use plugins::*;
+pub use proxy_network::*;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -1301,14 +1305,17 @@ pub async fn running_server_ids() -> Vec<String> {
     SERVERS.running_server_ids().await
 }
 
-/// Stops every running server (force-killing stragglers), for quitting.
+/// Stops every running server (force-killing stragglers) and the ngrok tunnel, for quitting.
 #[uniffi::export(async_runtime = "tokio")]
 pub async fn shutdown_all_servers() -> Result<(), FfiError> {
     AUTO_BACKUPS.shutdown().await;
-    SERVERS
+    let servers = SERVERS
         .shutdown_all()
         .await
-        .map_err(|error| core_error(CoreErrorCode::ServerOperationFailed, error))
+        .map_err(|error| core_error(CoreErrorCode::ServerOperationFailed, error));
+    let tunnel = ngrok::shutdown_tunnel().await;
+    servers?;
+    tunnel
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]

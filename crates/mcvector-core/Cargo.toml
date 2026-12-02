@@ -34,11 +34,17 @@ flate2 = "1"
 fastnbt = "2.6"
 # `server_creation` stamps createdDate like the Tauri edition did.
 chrono = { version = "0.4", features = ["clock"] }
+# `secret_store` keeps the ngrok auth token in the OS credential store (same features as src-tauri).
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "linux-native-sync-persistent"] }
 
 pulldown-cmark = "0.13"
 ammonia = "4"
 regex = "1"
 base64 = "0.22"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Reads the Keychain status code of a locked or refused item (the 3.x crate keyring already uses).
+security-framework = "3"
 
 [dev-dependencies]
 tempfile = "3"

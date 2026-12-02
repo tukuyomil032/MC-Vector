@@ -4,6 +4,20 @@ export interface NgrokTokenStatus {
   configured: boolean;
 }
 
+export interface NgrokSnapshot {
+  status: 'stopped' | 'downloading' | 'connecting' | 'connected' | 'error' | 'stopping';
+  progress?: number;
+  message?: string;
+  url: string | null;
+  serverId: string | null;
+  recentLog: string[];
+}
+
+export async function getNgrokSnapshot(): Promise<NgrokSnapshot> {
+  return tauriInvoke<NgrokSnapshot>('get_ngrok_snapshot', {});
+}
+
+// Downloads the ngrok binary first when it is missing, then starts the tunnel.
 export async function startNgrok(protocol: string, port: number, serverId: string): Promise<void> {
   return tauriInvoke('start_ngrok', { protocol, port, serverId });
 }

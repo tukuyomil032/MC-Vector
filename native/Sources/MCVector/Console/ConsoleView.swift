@@ -13,6 +13,7 @@ struct ConsoleView: View {
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(NgrokModel.self) private var ngrok
 
     @State private var levelFilter: LogLevel?
     @State private var isSearching = false
@@ -22,6 +23,8 @@ struct ConsoleView: View {
     @State private var pinnedIDs: [Int] = []
     @State private var isAtBottom = true
     @State private var copied = false
+    /// The public ngrok address is the one showing (it takes turns with localhost).
+    @State private var showsPublic = false
     @FocusState private var searchFocused: Bool
     /// Bumped to move typing back to the command line.
     @State private var commandFocusRequest = 0
@@ -110,11 +113,16 @@ struct ConsoleView: View {
             Button {
                 copyAddress()
             } label: {
-                Label(copied ? L10n.t("console.status.copied") : address, systemImage: "network")
-                    .monospacedDigit()
+                Label(
+                    copied ? L10n.t("console.status.copied") : address,
+                    systemImage: showsPublic && publicAddress != nil ? "globe" : "network"
+                )
+                .monospacedDigit()
+                .contentTransition(.opacity)
             }
             .buttonStyle(.borderless)
             .help(L10n.t("console.status.clickToCopy"))
+            .task(id: publicAddress) { await alternateAddress() }
 
             Label {
                 Text(L10n.t(ServerStatusStyle.labelKey(status)))
@@ -169,7 +177,25 @@ struct ConsoleView: View {
         .padding(.vertical, 8)
     }
 
-    private var address: String { ConsoleFilter.address(port: server?.port) }
+    private var address: String {
+        ConsoleFilter.shownAddress(port: server?.port, publicAddress: publicAddress, showsPublic: showsPublic)
+    }
+
+    /// This server's ngrok address while its tunnel is connected.
+    private var publicAddress: String? {
+        ngrok.isOn(for: serverID) ? ngrok.shareAddress : nil
+    }
+
+    /// Swaps the local and public address every few seconds while there is one.
+    private func alternateAddress() async {
+        showsPublic = false
+        guard publicAddress != nil else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: ConsoleFilter.addressSwap)
+            guard !Task.isCancelled else { return }
+            withAnimation(Motion.standard) { showsPublic.toggle() }
+        }
+    }
 
     private var memoryText: String? {
         ConsoleFilter.memoryText(usedBytes: runtime.memoryBytes[serverID], totalMb: server?.memoryMb)

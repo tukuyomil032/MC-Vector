@@ -14,8 +14,8 @@ struct ContentRouter: View {
 
     /// What the content area shows.
     enum Screen: Equatable {
-        /// An app-wide route not ported yet (Proxy and its guides).
-        case notPorted(AppRoute)
+        /// An app-wide view: Proxy Network and the setup guides.
+        case appWide(AppRoute)
         case failed(CoreError)
         case loading
         case server(String)
@@ -26,7 +26,7 @@ struct ContentRouter: View {
     /// Static routes first, then the load state, then the selected server.
     static func screen(route: AppRoute, load: AppState.ServersLoad, selected: String?, hasServers: Bool) -> Screen {
         switch route {
-        case .proxy, .proxyHelp, .ngrokGuide: return .notPorted(route)
+        case .proxy, .proxyHelp, .ngrokGuide: return .appWide(route)
         default: break
         }
         switch load {
@@ -54,7 +54,7 @@ struct ContentRouter: View {
                     route: app.route, load: app.serversLoad, selected: app.selectedServer?.id,
                     hasServers: !app.servers.isEmpty)
                 {
-                case .notPorted(let route): NotPortedView(route: route)
+                case .appWide(let route): appWideView(route)
                 case .failed(let error): ContentStateView(title: error.uiText)
                 case .loading:
                     ProgressView(L10n.t("common.loadingView"))
@@ -76,6 +76,16 @@ struct ContentRouter: View {
 
     private var contentKey: String {
         Self.contentKey(load: app.serversLoad, selected: app.selectedServerID, route: app.route)
+    }
+
+    @ViewBuilder
+    private func appWideView(_ route: AppRoute) -> some View {
+        switch route {
+        case .proxy: ProxyView()
+        case .proxyHelp: ProxyHelpView()
+        case .ngrokGuide: NgrokGuideView()
+        default: NotPortedView(route: route)
+        }
     }
 
     @ViewBuilder

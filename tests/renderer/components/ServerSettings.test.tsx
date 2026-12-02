@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { MinecraftServer } from '@/renderer/shared/server declaration';
 import ServerSettings from '@/renderer/components/properties/ServerSettings';
+import { notify } from '@/renderer/shared/notify';
 import { hasUnsavedViewChanges } from '@/renderer/components/properties/use-unsaved-changes-guard';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
+  getNgrokSnapshotMock,
+  onNgrokStatusChangeMock,
   clearNgrokTokenMock,
   hasNgrokTokenMock,
   setNgrokTokenMock,
@@ -12,6 +15,8 @@ const {
   stopNgrokMock,
   getJavaVersionsMock,
 } = vi.hoisted(() => ({
+  getNgrokSnapshotMock: vi.fn(),
+  onNgrokStatusChangeMock: vi.fn(),
   clearNgrokTokenMock: vi.fn(),
   hasNgrokTokenMock: vi.fn(),
   setNgrokTokenMock: vi.fn(),
@@ -24,9 +29,10 @@ vi.mock('@/i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@/lib/ngrok-commands', () => ({
+  getNgrokSnapshot: getNgrokSnapshotMock,
   clearNgrokToken: clearNgrokTokenMock,
   hasNgrokToken: hasNgrokTokenMock,
-  onNgrokStatusChange: vi.fn().mockResolvedValue(() => {}),
+  onNgrokStatusChange: onNgrokStatusChangeMock,
   setNgrokToken: setNgrokTokenMock,
   startNgrok: startNgrokMock,
   stopNgrok: stopNgrokMock,
@@ -78,6 +84,10 @@ function settingsElement(current: MinecraftServer, onSave = vi.fn().mockResolved
 vi.setConfig({ testTimeout: 20_000 });
 
 beforeEach(() => {
+  onNgrokStatusChangeMock.mockReset().mockResolvedValue(() => {});
+  getNgrokSnapshotMock
+    .mockReset()
+    .mockResolvedValue({ status: 'stopped', url: null, serverId: null, recentLog: [] });
   clearNgrokTokenMock.mockReset().mockResolvedValue(undefined);
   hasNgrokTokenMock.mockReset().mockResolvedValue(true);
   setNgrokTokenMock.mockReset().mockResolvedValue(undefined);
@@ -207,4 +217,46 @@ describe('ServerSettings auto restart and auto backup fields', () => {
     expect(screen.getByLabelText('serverSettings.autoBackup.retainCount')).toBeDisabled();
     expect(screen.getByLabelText('serverSettings.autoBackup.retainDays')).toBeDisabled();
   });
+});
+
+it('restores a running tunnel when settings mounts again', async () => {
+  getNgrokSnapshotMock.mockResolvedValue({
+    status: 'connected',
+    url: 'tcp://0.tcp.ngrok.io:12345',
+    serverId: server.id,
+    recentLog: ['connected'],
+  });
+  render(settingsElement(server));
+  expect(await screen.findByTestId('ngrok-online-badge')).toBeInTheDocument();
+  expect(screen.getByText('0.tcp.ngrok.io:12345')).toBeInTheDocument();
+});
+
+it('reports tunnel start failures through the existing toast', async () => {
+  startNgrokMock.mockRejectedValueOnce(new Error('Tunnel could not start'));
+  render(settingsElement(server));
+  fireEvent.click(await screen.findByTestId('ngrok-toggle'));
+  await waitFor(() => expect(notify.error).toHaveBeenCalledWith('Error: Tunnel could not start'));
+});
+
+it('does not show another server tunnel as active', async () => {
+  getNgrokSnapshotMock.mockResolvedValue({
+    status: 'connected',
+    url: 'tcp://0.tcp.ngrok.io:12345',
+    serverId: 'another-server',
+    recentLog: [],
+  });
+  render(settingsElement(server));
+  await waitFor(() => expect(getNgrokSnapshotMock).toHaveBeenCalled());
+  expect(screen.queryByTestId('ngrok-online-badge')).not.toBeInTheDocument();
+});
+
+it('shows the tunnel as on while ngrok downloads for this server', async () => {
+  render(settingsElement(server));
+  await waitFor(() => expect(onNgrokStatusChangeMock).toHaveBeenCalled());
+  const listener = onNgrokStatusChangeMock.mock.calls[0][0] as (data: {
+    status: string;
+    serverId?: string;
+  }) => void;
+  act(() => listener({ status: 'downloading', serverId: server.id }));
+  expect(await screen.findByTestId('ngrok-online-badge')).toBeInTheDocument();
 });

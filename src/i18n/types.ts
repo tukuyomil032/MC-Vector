@@ -788,6 +788,17 @@ export interface TranslationDictionary {
     viewHelp: string;
     confirmFewServers: string;
     dialogTitle: string;
+    players: string;
+    connect: string;
+    disconnect: string;
+    portUnavailable: string;
+    summary: string;
+    pickHint: string;
+    note: {
+      velocity: string;
+      waterfall: string;
+      bungeecord: string;
+    };
   };
 
   /** Proxy help view translations */

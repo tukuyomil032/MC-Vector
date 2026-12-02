@@ -4557,6 +4557,244 @@
         }
       }
     },
+    "error.ngrok.archive_invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok download is unsafe or damaged, so it was not installed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok のダウンロードファイルが安全でないか壊れているため、インストールしませんでした。"
+          }
+        }
+      }
+    },
+    "error.ngrok.binary_invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installed ngrok program is damaged or cannot run. Download it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みの ngrok が壊れているか、実行できません。もう一度ダウンロードしてください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.download_rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok download came from an address that is not allowed."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok のダウンロード元が許可されていないアドレスでした。"
+          }
+        }
+      }
+    },
+    "error.ngrok.install_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok could not be installed. The previous version was kept."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok をインストールできませんでした。以前のバージョンはそのまま残しています。"
+          }
+        }
+      }
+    },
+    "error.ngrok.invalid_request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok tunnel request is invalid. Check the protocol, port, and server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok のトンネル設定が正しくありません。プロトコル、ポート、サーバーを確認してください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.not_installed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok is not installed yet. Download it first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok がまだインストールされていません。先にダウンロードしてください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.not_running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok tunnel is not running."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok のトンネルは動いていません。"
+          }
+        }
+      }
+    },
+    "error.ngrok.shutting_down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector is quitting, so the tunnel cannot start."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector を終了しているため、トンネルを開始できません。"
+          }
+        }
+      }
+    },
+    "error.ngrok.start_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok could not be started. Check the auth token and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok を起動できませんでした。認証トークンを確認して、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.stop_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok did not stop in time. It may still be running, so check before you start it again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok が時間内に停止しませんでした。まだ動いている可能性があるため、再開する前に確認してください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.token_access_denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system credential store refused access to the ngrok token. Unlock it or allow MC-Vector, then try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの資格情報ストアが ngrok トークンへのアクセスを拒否しました。ロックを解除するか、MC-Vector のアクセスを許可してから、もう一度お試しください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.token_invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok auth token is invalid. Paste the whole token without spaces or line breaks."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok の認証トークンが正しくありません。空白や改行を入れずに、トークン全体を貼り付けてください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.token_missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an ngrok auth token before starting the tunnel."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トンネルを開始する前に ngrok の認証トークンを追加してください。"
+          }
+        }
+      }
+    },
+    "error.ngrok.token_store_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ngrok token could not be saved or read. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok トークンを保存または読み取りできませんでした。もう一度お試しください。"
+          }
+        }
+      }
+    },
     "error.operation.cancelled": {
       "extractionState": "manual",
       "localizations": {
@@ -4910,6 +5148,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "server.properties がまだありません。サーバーを一度起動すると作られます。"
+          }
+        }
+      }
+    },
+    "error.proxy.backend_is_proxy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A proxy server cannot be used as a backend server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシサーバーはバックエンドサーバーとして設定できません。"
+          }
+        }
+      }
+    },
+    "error.proxy.invalid_port": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy port must be between 1 and 65535."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシのポートは1から65535の範囲で指定してください。"
+          }
+        }
+      }
+    },
+    "error.proxy.invalid_request": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy network settings are invalid. Check the proxy software and the backend servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシ構成の指定が正しくありません。プロキシの種類とバックエンドのサーバーを確認してください。"
+          }
+        }
+      }
+    },
+    "error.proxy.port_exhausted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are not enough free ports for all the backend servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックエンドのサーバーに割り当てられる空きポートが足りません。"
           }
         }
       }
@@ -13198,6 +13504,159 @@
         }
       }
     },
+    "native.ngrok.downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading ngrok…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok をダウンロード中…"
+          }
+        }
+      }
+    },
+    "native.ngrok.hideToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide token"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンを隠す"
+          }
+        }
+      }
+    },
+    "native.ngrok.keychainDenied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector was not allowed to use the ngrok token in the Keychain. Allow access in Keychain Access and try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーチェーンの ngrok トークンを使う許可がありませんでした。キーチェーンアクセスで許可してから、もう一度試してください。"
+          }
+        }
+      }
+    },
+    "native.ngrok.log": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok log"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok のログ"
+          }
+        }
+      }
+    },
+    "native.ngrok.noPort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the server's port in General Settings first."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に General Settings でサーバーのポートを設定してください。"
+          }
+        }
+      }
+    },
+    "native.ngrok.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the token"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンを保存できませんでした"
+          }
+        }
+      }
+    },
+    "native.ngrok.showToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show token"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トークンを表示"
+          }
+        }
+      }
+    },
+    "native.ngrok.startFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start ngrok"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok を起動できませんでした"
+          }
+        }
+      }
+    },
+    "native.ngrok.stopFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not confirm that ngrok stopped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok が止まったことを確認できませんでした"
+          }
+        }
+      }
+    },
     "native.notPorted": {
       "extractionState": "manual",
       "localizations": {
@@ -13762,6 +14221,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "通知"
+          }
+        }
+      }
+    },
+    "native.serverSettings.general.publicAccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public Access (ngrok)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部公開（ngrok）"
           }
         }
       }
@@ -14602,6 +15078,23 @@
         }
       }
     },
+    "native.settings.page.publicAccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public Access"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部公開"
+          }
+        }
+      }
+    },
     "native.settings.page.server": {
       "extractionState": "manual",
       "localizations": {
@@ -15281,6 +15774,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前"
+          }
+        }
+      }
+    },
+    "native.settings.serverSection.ngrok": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok Tunnel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngrok トンネル"
+          }
+        }
+      }
+    },
+    "native.settings.serverSection.ngrokStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続"
           }
         }
       }
@@ -21049,6 +21576,23 @@
         }
       }
     },
+    "proxySetup.connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press to connect"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "押して接続"
+          }
+        }
+      }
+    },
     "proxySetup.dialogTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -21062,6 +21606,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "プロキシ構成"
+          }
+        }
+      }
+    },
+    "proxySetup.disconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press to disconnect"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "押して接続を解除"
           }
         }
       }
@@ -21100,6 +21661,91 @@
         }
       }
     },
+    "proxySetup.note.bungeecord": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The classic; for older plugins"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昔からの定番。古いプラグイン向け"
+          }
+        }
+      }
+    },
+    "proxySetup.note.velocity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended: modern and fast"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推奨。新しくて高速です"
+          }
+        }
+      }
+    },
+    "proxySetup.note.waterfall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Improved BungeeCord (no longer developed)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BungeeCordの改良版（現在は開発終了）"
+          }
+        }
+      }
+    },
+    "proxySetup.pickHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press servers on the right to connect them"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右側のサーバーを押して接続します"
+          }
+        }
+      }
+    },
+    "proxySetup.players": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Players"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイヤー"
+          }
+        }
+      }
+    },
     "proxySetup.portHint": {
       "extractionState": "manual",
       "localizations": {
@@ -21113,6 +21759,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "プレイヤーが最初に接続するポートです (デフォルト: 25577)"
+          }
+        }
+      }
+    },
+    "proxySetup.portUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空きなし"
           }
         }
       }
@@ -21182,6 +21845,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "{total} 台中 {selected} 台を選択"
+          }
+        }
+      }
+    },
+    "proxySetup.summary": {
+      "comment": "Placeholders: {software}, {port}, {count}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{software} :{port} → {count} servers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{software} :{port} → {count} 台"
           }
         }
       }

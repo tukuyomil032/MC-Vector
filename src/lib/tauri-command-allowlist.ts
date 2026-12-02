@@ -56,6 +56,7 @@ const CORE_COMMANDS = [
   'get_ngrok_token_status',
   'set_ngrok_token',
   'clear_ngrok_token',
+  'get_ngrok_snapshot',
   'create_managed_backup',
   'list_managed_backups',
   'restore_managed_backup',

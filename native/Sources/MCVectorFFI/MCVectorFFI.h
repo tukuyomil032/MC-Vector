@@ -299,6 +299,20 @@ typedef void (*UniffiCallbackInterfaceJavaInstallObserverMethod0)(uint64_t, Rust
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER_METHOD0
+typedef void (*UniffiCallbackInterfaceNgrokEventObserverMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER_METHOD1
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER_METHOD1
+typedef void (*UniffiCallbackInterfaceNgrokEventObserverMethod1)(uint64_t, RustBuffer, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_PLUGIN_BULK_OBSERVER_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_PLUGIN_BULK_OBSERVER_METHOD0
 typedef void (*UniffiCallbackInterfacePluginBulkObserverMethod0)(uint64_t, RustBuffer, void* _Nonnull, 
@@ -359,6 +373,16 @@ typedef struct UniffiVTableCallbackInterfaceJavaInstallObserver {
     UniffiCallbackInterfaceClone _Nonnull uniffiClone;
     UniffiCallbackInterfaceJavaInstallObserverMethod0 _Nonnull onProgress;
 } UniffiVTableCallbackInterfaceJavaInstallObserver;
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_NGROK_EVENT_OBSERVER
+typedef struct UniffiVTableCallbackInterfaceNgrokEventObserver {
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+    UniffiCallbackInterfaceClone _Nonnull uniffiClone;
+    UniffiCallbackInterfaceNgrokEventObserverMethod0 _Nonnull onStatus;
+    UniffiCallbackInterfaceNgrokEventObserverMethod1 _Nonnull onLog;
+} UniffiVTableCallbackInterfaceNgrokEventObserver;
 
 #endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_PLUGIN_BULK_OBSERVER
@@ -492,6 +516,31 @@ void uniffi_mcvector_ffi_fn_init_callback_vtable_javainstallobserver(const Uniff
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_JAVAINSTALLOBSERVER_ON_PROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_JAVAINSTALLOBSERVER_ON_PROGRESS
 void uniffi_mcvector_ffi_fn_method_javainstallobserver_on_progress(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_CLONE_NGROKEVENTOBSERVER
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_CLONE_NGROKEVENTOBSERVER
+uint64_t uniffi_mcvector_ffi_fn_clone_ngrokeventobserver(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FREE_NGROKEVENTOBSERVER
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FREE_NGROKEVENTOBSERVER
+void uniffi_mcvector_ffi_fn_free_ngrokeventobserver(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_INIT_CALLBACK_VTABLE_NGROKEVENTOBSERVER
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_INIT_CALLBACK_VTABLE_NGROKEVENTOBSERVER
+void uniffi_mcvector_ffi_fn_init_callback_vtable_ngrokeventobserver(const UniffiVTableCallbackInterfaceNgrokEventObserver* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_NGROKEVENTOBSERVER_ON_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_NGROKEVENTOBSERVER_ON_STATUS
+void uniffi_mcvector_ffi_fn_method_ngrokeventobserver_on_status(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_NGROKEVENTOBSERVER_ON_LOG
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_METHOD_NGROKEVENTOBSERVER_ON_LOG
+void uniffi_mcvector_ffi_fn_method_ngrokeventobserver_on_log(uint64_t ptr, RustBuffer event, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_CLONE_PLUGINBULKOBSERVER
@@ -934,6 +983,45 @@ RustBuffer uniffi_mcvector_ffi_fn_func_system_java_sentinel(RustCallStatus *_Non
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_CLEAR_NGROK_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_CLEAR_NGROK_TOKEN
+void uniffi_mcvector_ffi_fn_func_clear_ngrok_token(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_NGROK_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_NGROK_SNAPSHOT
+RustBuffer uniffi_mcvector_ffi_fn_func_ngrok_snapshot(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_NGROK_TOKEN_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_NGROK_TOKEN_STATUS
+RustBuffer uniffi_mcvector_ffi_fn_func_ngrok_token_status(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_SET_NGROK_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_SET_NGROK_TOKEN
+void uniffi_mcvector_ffi_fn_func_set_ngrok_token(RustBuffer token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_START_NGROK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_START_NGROK
+uint64_t uniffi_mcvector_ffi_fn_func_start_ngrok(RustBuffer protocol, uint16_t port, RustBuffer server_id
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_STOP_NGROK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_STOP_NGROK
+uint64_t uniffi_mcvector_ffi_fn_func_stop_ngrok(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_SUBSCRIBE_NGROK_EVENTS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_SUBSCRIBE_NGROK_EVENTS
+void uniffi_mcvector_ffi_fn_func_subscribe_ngrok_events(uint64_t observer, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_BULK_UPDATE_PLUGINS
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_BULK_UPDATE_PLUGINS
 uint64_t uniffi_mcvector_ffi_fn_func_bulk_update_plugins(RustBuffer operation_id, RustBuffer server_id, uint64_t observer
@@ -997,6 +1085,11 @@ uint64_t uniffi_mcvector_ffi_fn_func_toggle_installed_plugin(RustBuffer server_i
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_UNINSTALL_PLUGIN
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_UNINSTALL_PLUGIN
 uint64_t uniffi_mcvector_ffi_fn_func_uninstall_plugin(RustBuffer server_id, RustBuffer file_name
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_CONFIGURE_PROXY_NETWORK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_CONFIGURE_PROXY_NETWORK
+uint64_t uniffi_mcvector_ffi_fn_func_configure_proxy_network(RustBuffer software, uint16_t port, RustBuffer backend_server_ids
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_MCVECTOR_FFI_RUSTBUFFER_ALLOC
@@ -1727,6 +1820,48 @@ uint16_t uniffi_mcvector_ffi_checksum_func_system_java_sentinel(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_CLEAR_NGROK_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_CLEAR_NGROK_TOKEN
+uint16_t uniffi_mcvector_ffi_checksum_func_clear_ngrok_token(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_NGROK_SNAPSHOT
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_NGROK_SNAPSHOT
+uint16_t uniffi_mcvector_ffi_checksum_func_ngrok_snapshot(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_NGROK_TOKEN_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_NGROK_TOKEN_STATUS
+uint16_t uniffi_mcvector_ffi_checksum_func_ngrok_token_status(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_SET_NGROK_TOKEN
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_SET_NGROK_TOKEN
+uint16_t uniffi_mcvector_ffi_checksum_func_set_ngrok_token(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_START_NGROK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_START_NGROK
+uint16_t uniffi_mcvector_ffi_checksum_func_start_ngrok(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_STOP_NGROK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_STOP_NGROK
+uint16_t uniffi_mcvector_ffi_checksum_func_stop_ngrok(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_SUBSCRIBE_NGROK_EVENTS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_SUBSCRIBE_NGROK_EVENTS
+uint16_t uniffi_mcvector_ffi_checksum_func_subscribe_ngrok_events(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_BULK_UPDATE_PLUGINS
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_BULK_UPDATE_PLUGINS
 uint16_t uniffi_mcvector_ffi_checksum_func_bulk_update_plugins(void
@@ -1805,6 +1940,12 @@ uint16_t uniffi_mcvector_ffi_checksum_func_uninstall_plugin(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_CONFIGURE_PROXY_NETWORK
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_CONFIGURE_PROXY_NETWORK
+uint16_t uniffi_mcvector_ffi_checksum_func_configure_proxy_network(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_BACKUPPROGRESSOBSERVER_ON_PROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_BACKUPPROGRESSOBSERVER_ON_PROGRESS
 uint16_t uniffi_mcvector_ffi_checksum_method_backupprogressobserver_on_progress(void
@@ -1850,6 +1991,18 @@ uint16_t uniffi_mcvector_ffi_checksum_method_serverjarupgradeobserver_on_progres
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_JAVAINSTALLOBSERVER_ON_PROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_JAVAINSTALLOBSERVER_ON_PROGRESS
 uint16_t uniffi_mcvector_ffi_checksum_method_javainstallobserver_on_progress(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_NGROKEVENTOBSERVER_ON_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_NGROKEVENTOBSERVER_ON_STATUS
+uint16_t uniffi_mcvector_ffi_checksum_method_ngrokeventobserver_on_status(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_NGROKEVENTOBSERVER_ON_LOG
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_METHOD_NGROKEVENTOBSERVER_ON_LOG
+uint16_t uniffi_mcvector_ffi_checksum_method_ngrokeventobserver_on_log(void
     
 );
 #endif

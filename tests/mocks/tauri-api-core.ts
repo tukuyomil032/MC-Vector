@@ -13,6 +13,8 @@ import {
 import { emit } from './tauri-api-event';
 import { pluginCatalogFixture } from './plugin-catalog';
 
+let mockNgrokServerId: string | null = null;
+
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
@@ -826,11 +828,20 @@ async function invokeCommand(cmd: string, args: unknown): Promise<unknown> {
       return resolveRuntimePath({ root: 'java', relativePath: `jdk-${majorVersion}` });
     }
 
+    case 'get_ngrok_snapshot':
+      return {
+        status: state.ngrokStatus === 'online' ? 'connected' : 'stopped',
+        url: state.ngrokStatus === 'online' ? 'tcp://0.tcp.ngrok.io:12345' : null,
+        serverId: state.ngrokStatus === 'online' ? mockNgrokServerId : null,
+        recentLog: [],
+      };
+
     case 'start_ngrok':
+      mockNgrokServerId = String(payload.serverId);
       state.ngrokStatus = 'online';
       void emit('ngrok-status-change', {
         status: 'connected',
-        url: 'https://example.ngrok.test',
+        url: 'tcp://0.tcp.ngrok.io:12345',
         serverId: payload.serverId,
       });
       return null;
@@ -848,7 +859,7 @@ async function invokeCommand(cmd: string, args: unknown): Promise<unknown> {
 
     case 'stop_ngrok':
       state.ngrokStatus = 'offline';
-      void emit('ngrok-status-change', { status: 'stopped', serverId: payload.serverId });
+      void emit('ngrok-status-change', { status: 'stopped', serverId: mockNgrokServerId });
       return null;
 
     case 'download_ngrok':

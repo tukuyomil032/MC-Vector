@@ -1,13 +1,13 @@
 import { Button } from '@/components/arc/button/button';
-import { Card } from '@/components/arc/card/card';
-import { Checkbox } from '@/components/arc/checkbox/checkbox';
 import { NumberField } from '@/components/arc/number-field/number-field';
-import { Select } from '@/components/arc/select/select';
+import { ArrowRight, Droplet, Link2, Network, Users, Zap } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { useTranslation } from '../../i18n';
-import { useArcMessages } from '../shared/arc-messages';
+import { motionTokens } from '@/components/arc/motion-tokens';
 import { EmptyLine } from './ui/EmptyLine';
 import type { MinecraftServer } from '../shared/server declaration';
+import { planProxyBackendPorts } from '../shared/proxy-network-preview';
 import { useAppFeedback } from './AppFeedbackProvider';
 import styles from './ProxySetupView.module.css';
 
@@ -23,46 +23,79 @@ export interface ProxyNetworkConfig {
   backendServerIds: string[];
 }
 
+const SERVER_TILE_HEIGHT = 64;
+const SERVER_TILE_GAP = 10;
+const CONNECTION_VIEWPORT_MAX_HEIGHT = 430;
+
+const softwareOptions = [
+  { value: 'Velocity', noteKey: 'velocity', Icon: Zap },
+  { value: 'Waterfall', noteKey: 'waterfall', Icon: Droplet },
+  { value: 'BungeeCord', noteKey: 'bungeecord', Icon: Link2 },
+] as const;
+type ProxySoftware = (typeof softwareOptions)[number]['value'];
+
 export default function ProxySetupView({
   servers,
   onBuildNetwork,
   onOpenHelp,
 }: ProxySetupViewProps) {
   const { t } = useTranslation();
-  const arc = useArcMessages();
   const { confirm } = useAppFeedback();
-  const [proxySoftware, setProxySoftware] = useState('Velocity');
+  const reducedMotion = useReducedMotion() ?? false;
+  const [proxySoftware, setProxySoftware] = useState<ProxySoftware>('Velocity');
   const [proxyPort, setProxyPort] = useState(25577);
+  const [portIsValid, setPortIsValid] = useState(true);
   const [selectedBackendIds, setSelectedBackendIds] = useState<string[]>([]);
   const [isBuilding, setIsBuilding] = useState(false);
+  const [connectionScrollTop, setConnectionScrollTop] = useState(0);
 
   const backendCandidates = servers.filter(
-    (s) =>
-      !['Velocity', 'Waterfall', 'BungeeCord'].includes(s.software) &&
-      !s.name.toLowerCase().includes('proxy'),
+    (server) =>
+      !['Velocity', 'Waterfall', 'BungeeCord'].includes(server.software) &&
+      !server.name.toLowerCase().includes('proxy'),
   );
-  // A selection for a server that is no longer listed (deleted, or renamed into a proxy) is ignored, so it is never sent.
+  const selectedIds = new Set(selectedBackendIds);
   const listedSelectedIds = backendCandidates
     .map((server) => server.id)
-    .filter((id) => selectedBackendIds.includes(id));
+    .filter((id) => selectedIds.has(id));
+  const selectedServers = backendCandidates.filter((server) => selectedIds.has(server.id));
   const selectedCount = listedSelectedIds.length;
-  const allSelected = backendCandidates.length > 0 && selectedCount === backendCandidates.length;
-  const selectAllState = allSelected ? true : selectedCount > 0 ? 'indeterminate' : false;
+  const plannedPorts = planProxyBackendPorts(selectedCount, portIsValid ? proxyPort : null);
+  const plannedPortById = new Map(
+    selectedServers.map((server, index) => [server.id, plannedPorts[index]]),
+  );
+
+  const contentHeight = Math.max(
+    SERVER_TILE_HEIGHT,
+    backendCandidates.length * (SERVER_TILE_HEIGHT + SERVER_TILE_GAP) - SERVER_TILE_GAP,
+  );
+  const connectionViewportHeight = Math.min(contentHeight, CONNECTION_VIEWPORT_MAX_HEIGHT);
+  const connectionCanvasHeight = Math.max(contentHeight, connectionViewportHeight);
+  const selectedIndices = backendCandidates.flatMap((server, index) =>
+    selectedIds.has(server.id) ? [index] : [],
+  );
 
   const toggleBackend = (serverId: string) => {
-    setSelectedBackendIds((prev) =>
-      prev.includes(serverId) ? prev.filter((id) => id !== serverId) : [...prev, serverId],
+    setSelectedBackendIds((previous) =>
+      previous.includes(serverId)
+        ? previous.filter((id) => id !== serverId)
+        : [...previous, serverId],
     );
   };
 
-  const toggleAllBackends = () => {
-    setSelectedBackendIds(allSelected ? [] : backendCandidates.map((server) => server.id));
+  const handlePortInput = (target: EventTarget) => {
+    if (!(target instanceof HTMLInputElement) || target.id !== 'proxy-setup-port') return;
+    const parsedPort = Number(target.value);
+    setPortIsValid(
+      /^\d+$/.test(target.value) &&
+        Number.isInteger(parsedPort) &&
+        parsedPort >= 1 &&
+        parsedPort <= 65535,
+    );
   };
 
   const handleBuild = async () => {
-    if (isBuilding) {
-      return;
-    }
+    if (isBuilding || !portIsValid) return;
     // One confirm covers the whole build. Fewer than two backends adds its warning above the rewrite notice.
     const fewBackends = listedSelectedIds.length < 2;
     const confirmed = await confirm({
@@ -86,27 +119,69 @@ export default function ProxySetupView({
     }
   };
 
-  const softwareOptions = [
-    { value: 'Velocity', label: t('proxySetup.velocityRecommended') },
-    { value: 'Waterfall', label: t('proxySetup.waterfall') },
-    { value: 'BungeeCord', label: t('proxySetup.bungeecord') },
-  ];
+  const selectedSoftware =
+    softwareOptions.find((option) => option.value === proxySoftware) ?? softwareOptions[0];
 
   return (
-    <div className={styles.root} data-testid="proxy-view">
-      <div className={styles.inner}>
-        <Card title={t('proxySetup.dialogTitle')} className={styles.card}>
-          <div className={styles.body}>
-            <div className={styles.fields}>
-              <Select
-                id="proxy-setup-software"
-                label={t('proxySetup.proxySoftware')}
-                placeholder={arc.select.placeholder}
-                options={softwareOptions}
-                value={proxySoftware}
-                onValueChange={setProxySoftware}
-                disabled={isBuilding}
-              />
+    <section className={styles.root} data-testid="proxy-view">
+      <div className={styles.diagramViewport}>
+        <div className={styles.diagram}>
+          <div className={styles.playersNode}>
+            <span className={styles.playersIcon} aria-hidden="true">
+              <Users size={22} strokeWidth={1.8} />
+            </span>
+            <span className={styles.playersLabel}>{t('proxySetup.players')}</span>
+          </div>
+
+          <span className={styles.incomingLine} aria-hidden="true" />
+
+          <section
+            className={styles.proxyCard}
+            id="proxy-setup-software"
+            aria-labelledby="proxy-setup-title"
+          >
+            <div className={styles.cardTitle}>
+              <Network size={18} strokeWidth={1.8} aria-hidden="true" />
+              <h2 id="proxy-setup-title">{t('proxySetup.dialogTitle')}</h2>
+            </div>
+
+            <div
+              className={styles.softwareTiles}
+              role="group"
+              aria-label={t('proxySetup.proxySoftware')}
+            >
+              {softwareOptions.map(({ value, Icon }) => {
+                const isSelected = proxySoftware === value;
+                return (
+                  <button
+                    key={value}
+                    className={styles.softwareTile}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={value}
+                    disabled={isBuilding}
+                    onClick={() => setProxySoftware(value)}
+                  >
+                    <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{value}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              className={styles.portField}
+              onChangeCapture={(event) => handlePortInput(event.target)}
+              onBlurCapture={(event) => {
+                handlePortInput(event.target);
+                if (
+                  event.target instanceof HTMLInputElement &&
+                  event.target.id === 'proxy-setup-port'
+                ) {
+                  setPortIsValid(true);
+                }
+              }}
+            >
               <NumberField
                 id="proxy-setup-port"
                 label={t('proxySetup.proxyPort')}
@@ -120,66 +195,157 @@ export default function ProxySetupView({
               />
             </div>
 
-            <section className={styles.section} aria-labelledby="proxy-setup-backends">
-              <div className={styles.sectionHead}>
-                <h3 id="proxy-setup-backends" className={styles.sectionTitle}>
-                  {t('proxySetup.backendServers')}
-                </h3>
-                {backendCandidates.length > 0 && (
-                  <span className={styles.count}>
-                    {t('proxySetup.selectedCount', {
-                      selected: selectedCount,
-                      total: backendCandidates.length,
-                    })}
-                  </span>
+            <p className={styles.softwareNote}>
+              {t(`proxySetup.note.${selectedSoftware.noteKey}`)}
+            </p>
+          </section>
+
+          <div
+            className={styles.connectionScroller}
+            style={{ height: `${connectionViewportHeight}px` }}
+            onScroll={(event) => setConnectionScrollTop(event.currentTarget.scrollTop)}
+            aria-label={t('proxySetup.backendServers')}
+          >
+            <div
+              className={styles.connectionCanvas}
+              style={{ height: `${connectionCanvasHeight}px` }}
+            >
+              <svg
+                className={styles.connectors}
+                viewBox={`0 0 100 ${connectionCanvasHeight}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <AnimatePresence initial={false}>
+                  {selectedIndices.map((index) => {
+                    const maxScrollTop = Math.max(
+                      0,
+                      connectionCanvasHeight - connectionViewportHeight,
+                    );
+                    const sourceY =
+                      Math.min(connectionScrollTop, maxScrollTop) + connectionViewportHeight / 2;
+                    const targetY =
+                      index * (SERVER_TILE_HEIGHT + SERVER_TILE_GAP) + SERVER_TILE_HEIGHT / 2;
+                    return (
+                      <motion.path
+                        key={backendCandidates[index].id}
+                        d={`M 0 ${sourceY} C 55 ${sourceY}, 45 ${targetY}, 100 ${targetY}`}
+                        initial={reducedMotion ? false : { opacity: 0, pathLength: 0 }}
+                        animate={{ opacity: 1, pathLength: 1 }}
+                        exit={{ opacity: 0, pathLength: 0 }}
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : {
+                                duration: motionTokens.duration.standard,
+                                ease: [...motionTokens.ease.enter],
+                              }
+                        }
+                      />
+                    );
+                  })}
+                </AnimatePresence>
+              </svg>
+
+              <div className={styles.backendColumn}>
+                {backendCandidates.length === 0 ? (
+                  <div className={styles.emptyBackend}>
+                    <EmptyLine title={t('proxySetup.noBackendServers')} />
+                  </div>
+                ) : (
+                  backendCandidates.map((server) => {
+                    const isSelected = selectedIds.has(server.id);
+                    const plannedPort = plannedPortById.get(server.id);
+                    return (
+                      <label
+                        className={`${styles.backendTile} ${isSelected ? styles.backendSelected : ''}`}
+                        key={server.id}
+                        htmlFor={`proxy-backend-${server.id}`}
+                        title={t(isSelected ? 'proxySetup.disconnect' : 'proxySetup.connect')}
+                      >
+                        <input
+                          className={styles.backendCheck}
+                          type="checkbox"
+                          id={`proxy-backend-${server.id}`}
+                          aria-label={server.name}
+                          checked={isSelected}
+                          disabled={isBuilding}
+                          title={t(isSelected ? 'proxySetup.disconnect' : 'proxySetup.connect')}
+                          onChange={() => toggleBackend(server.id)}
+                        />
+                        <span className={styles.backendCopy}>
+                          <span className={styles.serverHeading}>
+                            <span
+                              className={styles.statusDot}
+                              data-status={server.status}
+                              aria-hidden="true"
+                            />
+                            <span className={styles.serverName}>{server.name}</span>
+                          </span>
+                          {isSelected ? (
+                            <span className={styles.portPreview}>
+                              <span>{server.port ?? '—'}</span>
+                              <ArrowRight size={13} strokeWidth={1.8} aria-hidden="true" />
+                              <span className={plannedPort == null ? styles.noPlannedPort : ''}>
+                                {plannedPort ?? t('proxySetup.portUnavailable')}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className={styles.backendDetail}>
+                              {server.software} {server.version}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    );
+                  })
                 )}
               </div>
-
-              {backendCandidates.length === 0 ? (
-                <EmptyLine title={t('proxySetup.noBackendServers')} />
-              ) : (
-                <div className={styles.backendList}>
-                  <Checkbox
-                    checked={selectAllState}
-                    onCheckedChange={toggleAllBackends}
-                    disabled={isBuilding}
-                    label={t('proxySetup.selectAll')}
-                  />
-                  {backendCandidates.map((server) => (
-                    <Checkbox
-                      key={server.id}
-                      id={`proxy-backend-${server.id}`}
-                      checked={selectedBackendIds.includes(server.id)}
-                      onCheckedChange={() => toggleBackend(server.id)}
-                      disabled={isBuilding}
-                      label={server.name}
-                      description={t('proxySetup.backendDetail', {
-                        software: server.software,
-                        version: server.version,
-                        port: server.port,
-                      })}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
+            </div>
           </div>
-
-          <div className={styles.actions}>
-            <Button
-              type="button"
-              variant="secondary"
-              data-testid="proxy-view-help-button"
-              onClick={onOpenHelp}
-            >
-              {t('proxySetup.viewHelp')}
-            </Button>
-            <Button type="button" variant="primary" loading={isBuilding} onClick={handleBuild}>
-              {isBuilding ? t('proxySetup.building') : t('proxySetup.buildNetwork')}
-            </Button>
-          </div>
-        </Card>
+        </div>
       </div>
-    </div>
+
+      <footer className={styles.summaryBar}>
+        <div className={styles.summaryCopy} aria-live="polite">
+          <span className={styles.summaryHeadline}>
+            {t('proxySetup.summary', {
+              software: proxySoftware,
+              port: proxyPort,
+              count: selectedCount,
+            })}
+          </span>
+          <span className={styles.selectedCount}>
+            {t('proxySetup.selectedCount', {
+              selected: selectedCount,
+              total: backendCandidates.length,
+            })}
+          </span>
+          {selectedCount === 0 && (
+            <span className={styles.pickHint}>{t('proxySetup.pickHint')}</span>
+          )}
+        </div>
+        <div className={styles.actions}>
+          <Button
+            type="button"
+            variant="secondary"
+            data-testid="proxy-view-help-button"
+            disabled={isBuilding}
+            onClick={onOpenHelp}
+          >
+            {t('proxySetup.viewHelp')}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            loading={isBuilding}
+            disabled={isBuilding || !portIsValid}
+            onClick={handleBuild}
+          >
+            {isBuilding ? t('proxySetup.building') : t('proxySetup.buildNetwork')}
+          </Button>
+        </div>
+      </footer>
+    </section>
   );
 }

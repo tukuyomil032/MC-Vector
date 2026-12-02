@@ -1275,6 +1275,245 @@ public func FfiConverterTypeJavaInstallObserver_lower(_ value: JavaInstallObserv
 
 
 
+/**
+ * Receives tunnel status changes and log lines. Called from background threads.
+ */
+public protocol NgrokEventObserver: AnyObject, Sendable {
+    
+    func onStatus(event: NgrokStatusEvent) 
+    
+    func onLog(event: NgrokLogEvent) 
+    
+}
+/**
+ * Receives tunnel status changes and log lines. Called from background threads.
+ */
+open class NgrokEventObserverImpl: NgrokEventObserver, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_mcvector_ffi_fn_clone_ngrokeventobserver(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_mcvector_ffi_fn_free_ngrokeventobserver(handle, $0) }
+    }
+
+    
+
+    
+open func onStatus(event: NgrokStatusEvent)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_method_ngrokeventobserver_on_status(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNgrokStatusEvent_lower(event),uniffiCallStatus
+    )
+}
+}
+    
+open func onLog(event: NgrokLogEvent)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_method_ngrokeventobserver_on_log(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeNgrokLogEvent_lower(event),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceNgrokEventObserver {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceNgrokEventObserver = UniffiVTableCallbackInterfaceNgrokEventObserver(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeNgrokEventObserver.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface NgrokEventObserver: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeNgrokEventObserver.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface NgrokEventObserver: handle missing in uniffiClone")
+            }
+        },
+        onStatus: { (
+            uniffiHandle: UInt64,
+            event: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNgrokEventObserver.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.onStatus(
+                     event: try FfiConverterTypeNgrokStatusEvent_lift(event)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        onLog: { (
+            uniffiHandle: UInt64,
+            event: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeNgrokEventObserver.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.onLog(
+                     event: try FfiConverterTypeNgrokLogEvent_lift(event)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceNgrokEventObserver> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceNgrokEventObserver>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitNgrokEventObserver() {
+    uniffi_mcvector_ffi_fn_init_callback_vtable_ngrokeventobserver(UniffiCallbackInterfaceNgrokEventObserver.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokEventObserver: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<NgrokEventObserver>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = NgrokEventObserver
+
+    public static func lift(_ handle: UInt64) throws -> NgrokEventObserver {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return NgrokEventObserverImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: NgrokEventObserver) -> UInt64 {
+         if let rustImpl = value as? NgrokEventObserverImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokEventObserver {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: NgrokEventObserver, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokEventObserver_lift(_ handle: UInt64) throws -> NgrokEventObserver {
+    return try FfiConverterTypeNgrokEventObserver.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokEventObserver_lower(_ value: NgrokEventObserver) -> UInt64 {
+    return FfiConverterTypeNgrokEventObserver.lower(value)
+}
+
+
+
+
+
+
 public protocol PluginBulkObserver: AnyObject, Sendable {
     
     func onProgress(event: PluginBulkProgress) 
@@ -4276,6 +4515,208 @@ public func FfiConverterTypeNewServerInput_lower(_ value: NewServerInput) -> Rus
 }
 
 
+/**
+ * EVT-007 `NgrokLog` payload: one redacted line of ngrok output.
+ */
+public struct NgrokLogEvent: Equatable, Hashable {
+    public var line: String
+    public var serverId: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(line: String, serverId: String?) {
+        self.line = line
+        self.serverId = serverId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NgrokLogEvent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokLogEvent: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokLogEvent {
+        return
+            try NgrokLogEvent(
+                line: FfiConverterString.read(from: &buf), 
+                serverId: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NgrokLogEvent, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.line, into: &buf)
+        FfiConverterOptionString.write(value.serverId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokLogEvent_lift(_ buf: RustBuffer) throws -> NgrokLogEvent {
+    return try FfiConverterTypeNgrokLogEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokLogEvent_lower(_ value: NgrokLogEvent) -> RustBuffer {
+    return FfiConverterTypeNgrokLogEvent.lower(value)
+}
+
+
+/**
+ * What the tunnel looks like right now (OP-NGROK-006).
+ */
+public struct NgrokSnapshot: Equatable, Hashable {
+    public var status: NgrokStatus
+    /**
+     * The public address, such as `tcp://0.tcp.ngrok.io:12345`, when connected.
+     */
+    public var url: String?
+    /**
+     * The server the tunnel forwards to, while one is starting, running or stopping.
+     */
+    public var serverId: String?
+    /**
+     * The last 200 log lines, oldest first, token redacted.
+     */
+    public var recentLog: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(status: NgrokStatus, 
+        /**
+         * The public address, such as `tcp://0.tcp.ngrok.io:12345`, when connected.
+         */url: String?, 
+        /**
+         * The server the tunnel forwards to, while one is starting, running or stopping.
+         */serverId: String?, 
+        /**
+         * The last 200 log lines, oldest first, token redacted.
+         */recentLog: [String]) {
+        self.status = status
+        self.url = url
+        self.serverId = serverId
+        self.recentLog = recentLog
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NgrokSnapshot: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokSnapshot: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokSnapshot {
+        return
+            try NgrokSnapshot(
+                status: FfiConverterTypeNgrokStatus.read(from: &buf), 
+                url: FfiConverterOptionString.read(from: &buf), 
+                serverId: FfiConverterOptionString.read(from: &buf), 
+                recentLog: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NgrokSnapshot, into buf: inout [UInt8]) {
+        FfiConverterTypeNgrokStatus.write(value.status, into: &buf)
+        FfiConverterOptionString.write(value.url, into: &buf)
+        FfiConverterOptionString.write(value.serverId, into: &buf)
+        FfiConverterSequenceString.write(value.recentLog, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokSnapshot_lift(_ buf: RustBuffer) throws -> NgrokSnapshot {
+    return try FfiConverterTypeNgrokSnapshot.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokSnapshot_lower(_ value: NgrokSnapshot) -> RustBuffer {
+    return FfiConverterTypeNgrokSnapshot.lower(value)
+}
+
+
+/**
+ * EVT-007 `NgrokStatus` payload. `server_id` is absent for changes that
+ * belong to no server.
+ */
+public struct NgrokStatusEvent: Equatable, Hashable {
+    public var status: NgrokStatus
+    public var url: String?
+    public var serverId: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(status: NgrokStatus, url: String?, serverId: String?) {
+        self.status = status
+        self.url = url
+        self.serverId = serverId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension NgrokStatusEvent: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokStatusEvent: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokStatusEvent {
+        return
+            try NgrokStatusEvent(
+                status: FfiConverterTypeNgrokStatus.read(from: &buf), 
+                url: FfiConverterOptionString.read(from: &buf), 
+                serverId: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: NgrokStatusEvent, into buf: inout [UInt8]) {
+        FfiConverterTypeNgrokStatus.write(value.status, into: &buf)
+        FfiConverterOptionString.write(value.url, into: &buf)
+        FfiConverterOptionString.write(value.serverId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokStatusEvent_lift(_ buf: RustBuffer) throws -> NgrokStatusEvent {
+    return try FfiConverterTypeNgrokStatusEvent.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokStatusEvent_lower(_ value: NgrokStatusEvent) -> RustBuffer {
+    return FfiConverterTypeNgrokStatusEvent.lower(value)
+}
+
+
 public struct PlayerEntry: Equatable, Hashable {
     public var uuid: String?
     public var name: String
@@ -5512,6 +5953,63 @@ public func FfiConverterTypePropertyUpdate_lift(_ buf: RustBuffer) throws -> Pro
 #endif
 public func FfiConverterTypePropertyUpdate_lower(_ value: PropertyUpdate) -> RustBuffer {
     return FfiConverterTypePropertyUpdate.lower(value)
+}
+
+
+/**
+ * A backend server and the `server-port` it was given behind the proxy.
+ */
+public struct ProxyBackendPort: Equatable, Hashable {
+    public var serverId: String
+    public var port: UInt16
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(serverId: String, port: UInt16) {
+        self.serverId = serverId
+        self.port = port
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ProxyBackendPort: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeProxyBackendPort: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ProxyBackendPort {
+        return
+            try ProxyBackendPort(
+                serverId: FfiConverterString.read(from: &buf), 
+                port: FfiConverterUInt16.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ProxyBackendPort, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.serverId, into: &buf)
+        FfiConverterUInt16.write(value.port, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProxyBackendPort_lift(_ buf: RustBuffer) throws -> ProxyBackendPort {
+    return try FfiConverterTypeProxyBackendPort.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeProxyBackendPort_lower(_ value: ProxyBackendPort) -> RustBuffer {
+    return FfiConverterTypeProxyBackendPort.lower(value)
 }
 
 
@@ -8443,6 +8941,195 @@ public func FfiConverterTypeLogLevel_lower(_ value: LogLevel) -> RustBuffer {
 
 
 
+/**
+ * Where the tunnel is in its life cycle.
+ */
+
+public enum NgrokStatus: Equatable, Hashable {
+    
+    case stopped
+    /**
+     * The binary is downloading before the first start; `progress` is 0...100.
+     */
+    case downloading(progress: UInt32
+    )
+    case connecting
+    case connected
+    /**
+     * ngrok reported an error while its process keeps running.
+     */
+    case error(message: String
+    )
+    /**
+     * A stop was asked for and has not been confirmed. Never shown as stopped.
+     */
+    case stopping
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NgrokStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokStatus: FfiConverterRustBuffer {
+    typealias SwiftType = NgrokStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .stopped
+        
+        case 2: return .downloading(progress: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 3: return .connecting
+        
+        case 4: return .connected
+        
+        case 5: return .error(message: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 6: return .stopping
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NgrokStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .stopped:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .downloading(progress):
+            writeInt(&buf, Int32(2))
+            FfiConverterUInt32.write(progress, into: &buf)
+            
+        
+        case .connecting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .connected:
+            writeInt(&buf, Int32(4))
+        
+        
+        case let .error(message):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(message, into: &buf)
+            
+        
+        case .stopping:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokStatus_lift(_ buf: RustBuffer) throws -> NgrokStatus {
+    return try FfiConverterTypeNgrokStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokStatus_lower(_ value: NgrokStatus) -> RustBuffer {
+    return FfiConverterTypeNgrokStatus.lower(value)
+}
+
+
+
+/**
+ * Whether the ngrok auth token is saved (OP-NGROK-003). A store that refuses
+ * access is `AccessDenied`, never `Missing`.
+ */
+
+public enum NgrokTokenStatus: Equatable, Hashable {
+    
+    case missing
+    case present
+    case accessDenied
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension NgrokTokenStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeNgrokTokenStatus: FfiConverterRustBuffer {
+    typealias SwiftType = NgrokTokenStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> NgrokTokenStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .missing
+        
+        case 2: return .present
+        
+        case 3: return .accessDenied
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: NgrokTokenStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .missing:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .present:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .accessDenied:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokTokenStatus_lift(_ buf: RustBuffer) throws -> NgrokTokenStatus {
+    return try FfiConverterTypeNgrokTokenStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeNgrokTokenStatus_lower(_ value: NgrokTokenStatus) -> RustBuffer {
+    return FfiConverterTypeNgrokTokenStatus.lower(value)
+}
+
+
+
 
 public enum PlayerListAction: Equatable, Hashable {
     
@@ -10644,6 +11331,31 @@ fileprivate struct FfiConverterSequenceTypePropertyUpdate: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeProxyBackendPort: FfiConverterRustBuffer {
+    typealias SwiftType = [ProxyBackendPort]
+
+    public static func write(_ value: [ProxyBackendPort], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeProxyBackendPort.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ProxyBackendPort] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ProxyBackendPort]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeProxyBackendPort.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeResourcePoint: FfiConverterRustBuffer {
     typealias SwiftType = [ResourcePoint]
 
@@ -11659,7 +12371,7 @@ public func setUpdateChannel(channel: String)throws   {try rustCallWithError(Ffi
 }
 }
 /**
- * Stops every running server (force-killing stragglers), for quitting.
+ * Stops every running server (force-killing stragglers) and the ngrok tunnel, for quitting.
  */
 public func shutdownAllServers()async throws   {
     return
@@ -12081,6 +12793,93 @@ public func systemJavaSentinel() -> String  {
     )
 })
 }
+/**
+ * Deletes the saved ngrok auth token.
+ */
+public func clearNgrokToken()throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_clear_ngrok_token(uniffiCallStatus
+    )
+}
+}
+/**
+ * The tunnel as it is now. Screens call this when they open, so a running
+ * tunnel still shows as on after they were closed.
+ */
+public func ngrokSnapshot() -> NgrokSnapshot  {
+    return try!  FfiConverterTypeNgrokSnapshot_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_ngrok_snapshot(uniffiCallStatus
+    )
+})
+}
+/**
+ * Whether an ngrok auth token is saved. Never returns the token itself.
+ */
+public func ngrokTokenStatus()throws  -> NgrokTokenStatus  {
+    return try  FfiConverterTypeNgrokTokenStatus_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_ngrok_token_status(uniffiCallStatus
+    )
+})
+}
+/**
+ * Saves the ngrok auth token after trimming it. A failed write keeps the
+ * previous token.
+ */
+public func setNgrokToken(token: String)throws   {try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_set_ngrok_token(
+        FfiConverterString.lower(token),uniffiCallStatus
+    )
+}
+}
+/**
+ * Starts a tunnel to `port` for `server_id`, downloading ngrok first when it is
+ * missing, and replacing a running tunnel. Only `tcp` is supported. Progress
+ * arrives as `Downloading` status events.
+ */
+public func startNgrok(`protocol`: String, port: UInt16, serverId: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_mcvector_ffi_fn_func_start_ngrok(FfiConverterString.lower(`protocol`),FfiConverterUInt16.lower(port),FfiConverterString.lower(serverId)
+                )
+            },
+            pollFunc: ffi_mcvector_ffi_rust_future_poll_void,
+            completeFunc: ffi_mcvector_ffi_rust_future_complete_void,
+            freeFunc: ffi_mcvector_ffi_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeFfiError_lift
+        )
+}
+/**
+ * Stops the tunnel. Fails with `ngrok.not_running` when none is running.
+ */
+public func stopNgrok()async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_mcvector_ffi_fn_func_stop_ngrok(
+                )
+            },
+            pollFunc: ffi_mcvector_ffi_rust_future_poll_void,
+            completeFunc: ffi_mcvector_ffi_rust_future_complete_void,
+            freeFunc: ffi_mcvector_ffi_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeFfiError_lift
+        )
+}
+/**
+ * Sets the one observer of tunnel events (replacing any earlier one).
+ */
+public func subscribeNgrokEvents(observer: NgrokEventObserver)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_subscribe_ngrok_events(
+        FfiConverterTypeNgrokEventObserver_lower(observer),uniffiCallStatus
+    )
+}
+}
 public func bulkUpdatePlugins(operationId: String, serverId: String, observer: PluginBulkObserver)async throws  -> PluginBulkOutcome  {
     return
         try  await uniffiRustCallAsync(
@@ -12257,6 +13056,26 @@ public func uninstallPlugin(serverId: String, fileName: String)async throws   {
             errorHandler: FfiConverterTypeFfiError_lift
         )
 }
+/**
+ * Points the backend servers at a Velocity, Waterfall or BungeeCord proxy
+ * listening on `port`. Each backend gets `online-mode=false` and a unique
+ * `server-port`, from 25566 upward and skipping `port`. All or nothing: a
+ * failure leaves every backend and the registry unchanged.
+ */
+public func configureProxyNetwork(software: String, port: UInt16, backendServerIds: [String])async throws  -> [ProxyBackendPort]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_mcvector_ffi_fn_func_configure_proxy_network(FfiConverterString.lower(software),FfiConverterUInt16.lower(port),FfiConverterSequenceString.lower(backendServerIds)
+                )
+            },
+            pollFunc: ffi_mcvector_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_mcvector_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_mcvector_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeProxyBackendPort.lift,
+            errorHandler: FfiConverterTypeFfiError_lift
+        )
+}
 
 private enum InitializationResult {
     case ok
@@ -12429,7 +13248,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_func_set_update_channel() != 30965) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mcvector_ffi_checksum_func_shutdown_all_servers() != 30519) {
+    if (uniffi_mcvector_ffi_checksum_func_shutdown_all_servers() != 21064) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_software_options() != 54829) {
@@ -12507,6 +13326,27 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_func_system_java_sentinel() != 59075) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mcvector_ffi_checksum_func_clear_ngrok_token() != 54332) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_ngrok_snapshot() != 50366) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_ngrok_token_status() != 43574) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_set_ngrok_token() != 16548) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_start_ngrok() != 26528) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_stop_ngrok() != 28823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_subscribe_ngrok_events() != 63182) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mcvector_ffi_checksum_func_bulk_update_plugins() != 10162) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12546,6 +13386,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_func_uninstall_plugin() != 19849) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mcvector_ffi_checksum_func_configure_proxy_network() != 4282) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mcvector_ffi_checksum_method_backupprogressobserver_on_progress() != 4035) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12570,6 +13413,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_method_javainstallobserver_on_progress() != 58852) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_mcvector_ffi_checksum_method_ngrokeventobserver_on_status() != 6852) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_method_ngrokeventobserver_on_log() != 52229) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_mcvector_ffi_checksum_method_pluginbulkobserver_on_progress() != 58331) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -12580,6 +13429,7 @@ private let initializationResult: InitializationResult = {
     uniffiCallbackInitBackupProgressObserver()
     uniffiCallbackInitCreationObserver()
     uniffiCallbackInitJavaInstallObserver()
+    uniffiCallbackInitNgrokEventObserver()
     uniffiCallbackInitPluginBulkObserver()
     uniffiCallbackInitPluginInstallObserver()
     uniffiCallbackInitServerEventObserver()

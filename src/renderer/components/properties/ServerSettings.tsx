@@ -15,9 +15,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { HintIcon } from '../ui/FieldLabel';
 import { SectionTitle } from '../ui/IconTile';
+import { notify } from '../../shared/notify';
 import { useArcMessages } from '../../shared/arc-messages';
 import { type JavaVersion, getJavaVersions } from '../../../lib/java-commands';
 import {
+  getNgrokSnapshot,
   hasNgrokToken,
   onNgrokStatusChange,
   setNgrokToken,
@@ -191,9 +193,21 @@ const ServerSettings: React.FC<ServerSettingsProps> = ({
   useEffect(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
+    let eventReceived = false;
     void onNgrokStatusChange((data) => {
+      if (cancelled) return;
+      eventReceived = true;
+      if (data.serverId !== server.id) {
+        setIsTunneling(false);
+        setTunnelUrl(null);
+        return;
+      }
       if (data.serverId === server.id) {
-        if (data.status === 'connecting' || data.status === 'connected') {
+        if (
+          data.status === 'downloading' ||
+          data.status === 'connecting' ||
+          data.status === 'connected'
+        ) {
           setIsTunneling(true);
         }
         if (data.status === 'stopped' || data.status === 'error') {
@@ -204,13 +218,31 @@ const ServerSettings: React.FC<ServerSettingsProps> = ({
           setTunnelUrl(data.url);
         }
       }
-    }).then((u) => {
-      if (cancelled) {
-        u();
-        return;
-      }
-      unlisten = u;
-    });
+    })
+      .then((u) => {
+        if (cancelled) {
+          u();
+          return;
+        }
+        unlisten = u;
+        void getNgrokSnapshot()
+          .then((snapshot) => {
+            if (cancelled || eventReceived) return;
+            const applies = snapshot.serverId === server.id;
+            setIsTunneling(
+              applies &&
+                ['downloading', 'connecting', 'connected', 'stopping'].includes(snapshot.status),
+            );
+            setTunnelUrl(applies ? snapshot.url : null);
+            setTunnelLog(applies ? snapshot.recentLog : []);
+          })
+          .catch((error) => {
+            if (!cancelled) notify.error(String(error));
+          });
+      })
+      .catch((error) => {
+        if (!cancelled) notify.error(String(error));
+      });
 
     return () => {
       cancelled = true;
@@ -284,19 +316,23 @@ const ServerSettings: React.FC<ServerSettingsProps> = ({
   };
 
   const handleToggleTunnel = async () => {
-    const nextState = !isTunneling;
+    try {
+      const nextState = !isTunneling;
 
-    if (nextState) {
-      const hasToken = await hasNgrokToken();
-      if (!hasToken && !inputToken) {
-        setShowTokenModal(true);
-        return;
+      if (nextState) {
+        const hasToken = await hasNgrokToken();
+        if (!hasToken && !inputToken) {
+          setShowTokenModal(true);
+          return;
+        }
+        setTunnelLog((prev) => [...prev, t('serverSettings.ngrok.initializing')]);
+        await startNgrok('tcp', server.port, server.id);
+        setInputToken('');
+      } else {
+        await stopNgrok();
       }
-      setTunnelLog((prev) => [...prev, t('serverSettings.ngrok.initializing')]);
-      await startNgrok('tcp', server.port, server.id);
-      setInputToken('');
-    } else {
-      await stopNgrok();
+    } catch (error) {
+      notify.error(String(error));
     }
   };
 
@@ -311,11 +347,15 @@ const ServerSettings: React.FC<ServerSettingsProps> = ({
     if (!inputToken) {
       return;
     }
-    await setNgrokToken(inputToken);
-    setShowTokenModal(false);
-    setTunnelLog([t('serverSettings.ngrok.initializingWithNewToken')]);
-    await startNgrok('tcp', server.port, server.id);
-    setInputToken('');
+    try {
+      await setNgrokToken(inputToken);
+      setShowTokenModal(false);
+      setTunnelLog([t('serverSettings.ngrok.initializingWithNewToken')]);
+      await startNgrok('tcp', server.port, server.id);
+      setInputToken('');
+    } catch (error) {
+      notify.error(String(error));
+    }
   };
 
   const address = tunnelUrl ? tunnelUrl.replace('tcp://', '') : null;

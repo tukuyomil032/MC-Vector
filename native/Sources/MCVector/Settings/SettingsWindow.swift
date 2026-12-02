@@ -15,6 +15,7 @@ struct SettingsWindow: View {
 
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
+    @Environment(NgrokModel.self) private var ngrok
     /// Toasts and errors stay in this window instead of the main one.
     @State private var feedback = FeedbackCenter()
 
@@ -152,7 +153,9 @@ struct SettingsWindow: View {
             case .about: AboutPane()
             }
         case .server(let serverPage):
-            if server == nil {
+            if let server, serverPage == .publicAccess {
+                NgrokSettingsPage(server: server, model: ngrok)
+            } else if server == nil {
                 noServer
             } else if let general {
                 GeneralSettingsPage(page: serverPage, model: general)
