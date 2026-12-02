@@ -16,8 +16,16 @@ struct FilesIconGridView: View {
     @FocusState private var isFocused: Bool
 
     private static let space = "FilesIconGrid"
-    private var tileWidth: CGFloat { model.iconSize + 44 }
-    private var columnCount: Int { max(1, Int((viewport.width - 32 + 12) / (tileWidth + 12))) }
+    private var tileWidth: CGFloat { Self.tileWidth(iconSize: model.iconSize) }
+    private var columnCount: Int { Self.columnCount(width: viewport.width, iconSize: model.iconSize) }
+
+    /// A tile is the icon plus room for its name.
+    nonisolated static func tileWidth(iconSize: Double) -> CGFloat { iconSize + 44 }
+
+    /// Tiles per row with 12 pt between them inside 16 pt margins; at least one.
+    nonisolated static func columnCount(width: CGFloat, iconSize: Double) -> Int {
+        max(1, Int((width - 32 + 12) / (tileWidth(iconSize: iconSize) + 12)))
+    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -130,7 +138,7 @@ struct FilesIconGridView: View {
             model.click(row.name)
         }
         .contextMenu {
-            FilesContextMenu(model: model, names: model.selection.contains(row.name) ? model.selection : [row.name])
+            FilesContextMenu(model: model, names: FilesContextMenu.names(for: row.name, selection: model.selection))
         }
         .draggable(FileDrag.payload(row.name))
         .dropDestination(for: String.self) { dragged, _ in

@@ -43,15 +43,43 @@ struct MetricChart: View {
     /// The live right edge. It stops a few seconds past the last snapshot, so a
     /// stopped feed does not keep scrolling into emptiness.
     private func now(at date: Date) -> Double {
+        Self.liveEdge(snapshotSeconds: snapshotSeconds, receivedAt: receivedAt, now: date)
+    }
+
+    /// The snapshot's time plus up to 4 s since it arrived.
+    static func liveEdge(snapshotSeconds: Double, receivedAt: Date?, now: Date) -> Double {
         guard let receivedAt else { return snapshotSeconds }
-        return snapshotSeconds + min(max(0, date.timeIntervalSince(receivedAt)), 4)
+        return snapshotSeconds + min(max(0, now.timeIntervalSince(receivedAt)), 4)
     }
 
     private var fittedDomain: ClosedRange<Double> {
-        if let yDomain { return yDomain }
+        Self.fittedDomain(points: points, fixed: yDomain, minimumTop: minimumTop)
+    }
+
+    /// The fixed domain, or 0 to a nice ceiling 20 % above the highest value.
+    static func fittedDomain(points: [(Double, Double)], fixed: ClosedRange<Double>?, minimumTop: Double)
+        -> ClosedRange<Double>
+    {
+        if let fixed { return fixed }
         let top = (points.map(\.1).max() ?? 1) * 1.2
         // A floor keeps tiny values (a stand-in process) from crowding the labels.
-        return 0...Self.niceCeiling(max(top, minimumTop))
+        return 0...niceCeiling(max(top, minimumTop))
+    }
+
+    /// The point closest to `x` in time.
+    static func nearest(_ points: [(Double, Double)], to time: Double) -> (Double, Double)? {
+        points.min { abs($0.0 - time) < abs($1.0 - time) }
+    }
+
+    /// The points plus the last value carried to the live edge.
+    static func series(_ points: [(Double, Double)], now: Double) -> [(Double, Double)] {
+        points + (points.last.map { [(now, $0.1)] } ?? [])
+    }
+
+    /// The last 60 s, at least one second wide.
+    static func window(now: Double) -> ClosedRange<Double> {
+        let start = max(0, now - 60)
+        return start...max(now, start + 1)
     }
 
     /// Rounds up to 1, 2 or 5 times a power of ten (1,500 → 2,000; 340 → 500).
@@ -65,7 +93,7 @@ struct MetricChart: View {
 
     private var hoveredPoint: (Double, Double)? {
         guard let hoveredX else { return nil }
-        return points.min { abs($0.0 - hoveredX) < abs($1.0 - hoveredX) }
+        return Self.nearest(points, to: hoveredX)
     }
 
     private var hoverAccessory: AnyView? {
@@ -79,9 +107,8 @@ struct MetricChart: View {
     }
 
     private func chart(now: Double) -> some View {
-        let start = max(0, now - 60)
         // Carry the last value to the live edge so the line always reaches it.
-        let series = points + (points.last.map { [(now, $0.1)] } ?? [])
+        let series = Self.series(points, now: now)
         return Chart {
             ForEach(series.indices, id: \.self) { index in
                 AreaMark(x: .value("s", series[index].0), y: .value("v", series[index].1))
@@ -107,7 +134,7 @@ struct MetricChart: View {
                     .symbolSize(50)
             }
         }
-        .chartXScale(domain: start...max(now, start + 1))
+        .chartXScale(domain: Self.window(now: now))
         .chartYScale(domain: fittedDomain)
         .animation(Motion.standard, value: fittedDomain)
         .chartXAxis {

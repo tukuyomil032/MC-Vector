@@ -22,8 +22,11 @@ struct CreateBackupSheet: View {
     @State private var asksToStop = false
     @State private var failure: CoreError?
 
-    private var defaultName: String {
-        let stamp = Date.now.formatted(.iso8601.year().month().day().dateSeparator(.dash))
+    private var defaultName: String { Self.defaultName(serverName: serverName, date: .now) }
+
+    /// "Backup <server> 2026-11-30.zip".
+    nonisolated static func defaultName(serverName: String, date: Date) -> String {
+        let stamp = date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
         return "Backup \(serverName) \(stamp).zip"
     }
 
@@ -169,8 +172,13 @@ struct CreateBackupSheet: View {
     }
 
     private static func duration(_ milliseconds: UInt64) -> String {
+        duration(milliseconds, language: L10n.language)
+    }
+
+    /// Minutes and seconds, narrow ("1m 5s"), in the app's language.
+    nonisolated static func duration(_ milliseconds: UInt64, language: String) -> String {
         Duration.milliseconds(Int64(milliseconds)).formatted(
-            .units(allowed: [.minutes, .seconds], width: .narrow).locale(Locale(identifier: L10n.language)))
+            .units(allowed: [.minutes, .seconds], width: .narrow).locale(Locale(identifier: language)))
     }
 }
 
@@ -272,9 +280,15 @@ struct BackupTagsSheet: View {
     }
 
     private func addTag() {
-        let tag = newTag.trimmingCharacters(in: .whitespaces)
-        guard !tag.isEmpty, !tags.contains(tag) else { return }
-        withAnimation(Motion.snappy) { tags.append(tag) }
+        guard let added = Self.adding(newTag, to: tags) else { return }
+        withAnimation(Motion.snappy) { tags = added }
         newTag = ""
+    }
+
+    /// The tags with `text` added, trimmed; nil for an empty or repeated tag.
+    nonisolated static func adding(_ text: String, to tags: [String]) -> [String]? {
+        let tag = text.trimmingCharacters(in: .whitespaces)
+        guard !tag.isEmpty, !tags.contains(tag) else { return nil }
+        return tags + [tag]
     }
 }

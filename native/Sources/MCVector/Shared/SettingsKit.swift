@@ -36,7 +36,8 @@ struct SettingsTint: Equatable, Sendable {
     /// The plain color, for dots and accents next to an icon.
     var color: Color { Color(hue: Self.unit(hue), saturation: saturation, brightness: 0.9) }
 
-    private static func unit(_ degrees: Double) -> Double {
+    /// Degrees (any, even negative) as a 0..<1 hue.
+    static func unit(_ degrees: Double) -> Double {
         ((degrees.truncatingRemainder(dividingBy: 360)) + 360).truncatingRemainder(dividingBy: 360) / 360
     }
 }

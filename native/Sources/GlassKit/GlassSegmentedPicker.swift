@@ -11,14 +11,14 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
     @Binding private var selection: Value
     private let title: (Value) -> String
     private let symbol: ((Value) -> String)?
-    private let showsTitles: Bool
+    let showsTitles: Bool
     @State private var frames: [Value: CGRect] = [:]
     /// Where the pointer is while it is held down on the picker.
     @State private var pointer: CGPoint?
     /// The strip's size inside its padding (the thumb stays within it).
-    @State private var track = CGSize.zero
+    @State var track = CGSize.zero
     /// True just after the selection changed, while the thumb slides.
-    @State private var isSliding = false
+    @State var isSliding = false
     @Environment(\.glassScriptedPress) private var outerPress
 
     /// With `showsTitles` false (and a `symbol`), segments show only their
@@ -103,7 +103,7 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
 
     /// The thumb stays inside the strip: it may grow up to 1 pt into the
     /// strip's padding, and no further.
-    private func limits(for frame: CGRect) -> GlassStretchLimits {
+    func limits(for frame: CGRect) -> GlassStretchLimits {
         // While sliding, the thumb is somewhere between the old segment and
         // `frame` (the new one), so the room measured from `frame` does not
         // hold yet: allow 1 pt on every side.

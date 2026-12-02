@@ -448,7 +448,7 @@ private struct PlaceholderCard: View {
 }
 
 /// Previous / next, the page number and a jump field (page mode).
-private struct Pager: View {
+struct Pager: View {
     let page: Int
     let pageCount: Int?
     let hasNext: Bool
@@ -480,15 +480,25 @@ private struct Pager: View {
         .glassSurface(Capsule())
     }
 
-    private var pageLabel: String {
+    private var pageLabel: String { Self.pageLabel(page: page, pageCount: pageCount) }
+
+    private func jump() {
+        guard let target = Self.jumpTarget(field, pageCount: pageCount) else { return }
+        go(target)
+        field = ""
+    }
+
+    /// "3 / 12", or "Page 3" while the total is unknown.
+    nonisolated static func pageLabel(page: Int, pageCount: Int?) -> String {
         if let pageCount { return "\(page + 1) / \(pageCount)" }
         return L10n.t("plugins.browser.pageLabel", ["current": page + 1])
     }
 
-    private func jump() {
-        guard let number = Int(field.trimmingCharacters(in: .whitespaces)), number >= 1 else { return }
-        go(min(number, pageCount ?? number) - 1)
-        field = ""
+    /// The 0-based page a typed number goes to, capped at the last page;
+    /// nil for anything not a number from 1.
+    nonisolated static func jumpTarget(_ field: String, pageCount: Int?) -> Int? {
+        guard let number = Int(field.trimmingCharacters(in: .whitespaces)), number >= 1 else { return nil }
+        return min(number, pageCount ?? number) - 1
     }
 }
 

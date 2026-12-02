@@ -76,7 +76,10 @@ struct GameModeThumbnail: View {
 struct DifficultyThumbnail: View {
     let difficulty: String
 
-    private var creepers: Int {
+    private var creepers: Int { Self.creepers(difficulty) }
+
+    /// One creeper per step of difficulty; none in peaceful.
+    nonisolated static func creepers(_ difficulty: String) -> Int {
         switch difficulty {
         case "easy": 1
         case "normal": 2

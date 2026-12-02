@@ -36,17 +36,27 @@ struct GlassStretchShapeTests {
     }
 
     @Test func aWideGroupStretchesNoFurtherThanARoundButton() {
-        let drag = CGSize(width: 200, height: 0)
-        let wide = GlassStretchShape.stretch(drag, height: 30)
-        let round = GlassStretchShape.stretch(drag, height: 30)
-        #expect(wide == round)
-        #expect(wide.width < 30 * GlassTuning.stretchShare)
+        let stretch = GlassStretchShape.stretch(CGSize(width: 200, height: 0), height: 30)
+        let reverse = GlassStretchShape.stretch(CGSize(width: -200, height: 0), height: 30)
+        #expect(stretch.width > 0)
+        #expect(stretch.width < 30 * GlassTuning.stretchShare)
+        #expect(stretch.width == -reverse.width)
+        #expect(stretch.height == 0)
     }
 
     @Test func itReachesTowardTheDrag() {
         let held = GlassStretchShape.held(size: CGSize(width: 170, height: 30), drag: CGSize(width: 120, height: 0))
         #expect(held.trailing > held.leading)
         #expect(held.contentShift.width > 0)
+    }
+
+    @Test func appliedBoundsStayWithinTheSideReachForAnExtremeDrag() {
+        let rest = CGRect(x: 20, y: 10, width: 170, height: 30)
+        let held = GlassStretchShape.held(size: rest.size, drag: CGSize(width: 10_000, height: 0))
+        let applied = held.applied(to: rest)
+        #expect(applied.minX >= rest.minX - GlassTuning.sideReach)
+        #expect(applied.maxX <= rest.maxX + GlassTuning.sideReach)
+        #expect(applied.width >= rest.width)
     }
 
     @Test(arguments: sizes)

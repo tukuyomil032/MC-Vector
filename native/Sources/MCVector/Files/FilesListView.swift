@@ -132,10 +132,15 @@ struct FilesListView: View {
     }
 
     private func sizeText(_ row: FileRow) -> String {
-        guard row.isDirectory else { return Self.bytes(row.size) }
-        guard let size = model.folderSizes[model.relative(row.name)] else { return "…" }
-        let text = Self.bytes(size.bytes)
-        return size.complete ? text : "\(text)+"
+        Self.sizeText(row, folderSize: row.isDirectory ? model.folderSizes[model.relative(row.name)] : nil)
+    }
+
+    /// A file's size; a folder's once measured ("…" before, "+" when the walk stopped early).
+    static func sizeText(_ row: FileRow, folderSize: FolderSize?) -> String {
+        guard row.isDirectory else { return bytes(row.size) }
+        guard let folderSize else { return "…" }
+        let text = bytes(folderSize.bytes)
+        return folderSize.complete ? text : "\(text)+"
     }
 
     /// File sizes in the app language (no animation: this is a Table).

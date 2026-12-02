@@ -11518,7 +11518,8 @@ public func runningServerIds()async  -> [String]  {
 }
 /**
  * Applies typed updates while retaining comments, ordering and untouched lines
- * in server.properties. Returns the server port when it was updated.
+ * in server.properties, creating the file when the server has none yet.
+ * Returns the server port when it was updated.
  */
 public func saveServerProperties(serverId: String, updates: [PropertyUpdate])async throws  -> SavePropertiesResult  {
     return
@@ -12395,7 +12396,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_func_running_server_ids() != 55894) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mcvector_ffi_checksum_func_save_server_properties() != 2829) {
+    if (uniffi_mcvector_ffi_checksum_func_save_server_properties() != 63863) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_save_server_template_from_server() != 13376) {

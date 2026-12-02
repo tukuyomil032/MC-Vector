@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import GlassKit
+import MCVectorCore
 import SwiftUI
 
 /// Content card router (React `AppContentRouter`):
@@ -11,20 +12,55 @@ import SwiftUI
 struct ContentRouter: View {
     @Environment(AppState.self) private var app
 
+    /// What the content area shows.
+    enum Screen: Equatable {
+        /// An app-wide route not ported yet (Proxy and its guides).
+        case notPorted(AppRoute)
+        case failed(CoreError)
+        case loading
+        case server(String)
+        /// No server selected; `hasServers` is false when there is none at all.
+        case noServer(hasServers: Bool)
+    }
+
+    /// Static routes first, then the load state, then the selected server.
+    static func screen(route: AppRoute, load: AppState.ServersLoad, selected: String?, hasServers: Bool) -> Screen {
+        switch route {
+        case .proxy, .proxyHelp, .ngrokGuide: return .notPorted(route)
+        default: break
+        }
+        switch load {
+        case .failed(let error): return .failed(error)
+        case .loading: return .loading
+        case .loaded: return selected.map(Screen.server) ?? .noServer(hasServers: hasServers)
+        }
+    }
+
+    /// One identity per screen, so switching views or servers cross-fades.
+    static func contentKey(load: AppState.ServersLoad, selected: String?, route: AppRoute) -> String {
+        let state: String =
+            switch load {
+            case .loading: "loading"
+            case .loaded: "loaded"
+            case .failed: "failed"
+            }
+        return "\(state)-\(selected ?? "none")-\(route.rawValue)"
+    }
+
     var body: some View {
         ZStack {
             Group {
-                if let staticView = staticRoute {
-                    staticView
-                } else if case .failed(let error) = app.serversLoad {
-                    ContentStateView(title: error.uiText)
-                } else if app.serversLoad == .loading {
+                switch Self.screen(
+                    route: app.route, load: app.serversLoad, selected: app.selectedServer?.id,
+                    hasServers: !app.servers.isEmpty)
+                {
+                case .notPorted(let route): NotPortedView(route: route)
+                case .failed(let error): ContentStateView(title: error.uiText)
+                case .loading:
                     ProgressView(L10n.t("common.loadingView"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let server = app.selectedServer {
-                    serverView(serverID: server.id)
-                } else {
-                    noServerState
+                case .server(let serverID): serverView(serverID: serverID)
+                case .noServer: noServerState
                 }
             }
             // One identity per screen, so switching views or servers cross-fades
@@ -39,20 +75,7 @@ struct ContentRouter: View {
     }
 
     private var contentKey: String {
-        let load: String =
-            switch app.serversLoad {
-            case .loading: "loading"
-            case .loaded: "loaded"
-            case .failed: "failed"
-            }
-        return "\(load)-\(app.selectedServerID ?? "none")-\(app.route.rawValue)"
-    }
-
-    private var staticRoute: AnyView? {
-        switch app.route {
-        case .proxy, .proxyHelp, .ngrokGuide: AnyView(NotPortedView(route: app.route))
-        default: nil
-        }
+        Self.contentKey(load: app.serversLoad, selected: app.selectedServerID, route: app.route)
     }
 
     @ViewBuilder
@@ -135,5 +158,5 @@ struct NotPortedView: View {
 
 extension AppRoute {
     /// Routes whose screen is a SwiftUI Table (NSTableView underneath).
-    fileprivate var hostsTable: Bool { self == .files }
+    var hostsTable: Bool { self == .files }
 }

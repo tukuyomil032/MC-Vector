@@ -259,26 +259,32 @@ struct FileEditorView: View {
                 label: L10n.t("native.editor.goToLine.label"),
                 defaultValue: String(document.line),
                 confirmLabel: L10n.t("native.editor.goToLine.confirm"),
-                validate: { value in
-                    guard let line = Int(value.trimmingCharacters(in: .whitespaces)), line >= 1 else {
-                        return L10n.t("native.editor.goToLine.invalid")
-                    }
-                    return nil
-                }
-            ), let line = Int(text.trimmingCharacters(in: .whitespaces))
+                validate: { Self.lineNumber($0) == nil ? L10n.t("native.editor.goToLine.invalid") : nil }
+            ), let line = Self.lineNumber(text)
         else { return }
         document.goTo(line: line)
+    }
+
+    /// A line number from 1, spaces around it allowed.
+    nonisolated static func lineNumber(_ text: String) -> Int? {
+        Int(text.trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 1 ? $0 : nil }
     }
 
     // MARK: Leaving
 
     private func requestClose() {
-        guard !document.isSaving else { return }
-        if document.isDirty {
-            app.pendingLeave = .closeEditor
-        } else {
-            close()
+        switch Self.closeAction(isSaving: document.isSaving, isDirty: document.isDirty) {
+        case .wait: break
+        case .ask: app.pendingLeave = .closeEditor
+        case .close: close()
         }
+    }
+
+    enum CloseAction: Equatable { case wait, ask, close }
+
+    /// A save in flight finishes first; unsaved changes ask; otherwise close.
+    nonisolated static func closeAction(isSaving: Bool, isDirty: Bool) -> CloseAction {
+        isSaving ? .wait : isDirty ? .ask : .close
     }
 
     #if DEBUG

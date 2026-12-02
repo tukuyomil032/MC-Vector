@@ -50,13 +50,17 @@ struct SidebarView: View {
         .listStyle(.sidebar)
     }
 
+    private var serverGroups: [(title: String, servers: [ServerProfile])] {
+        Self.serverGroups(app.servers)
+    }
+
     /// Named groups in first-seen order, then servers without a group. With no
     /// named group at all, everything sits under "Servers" (React server panel).
-    private var serverGroups: [(title: String, servers: [ServerProfile])] {
+    static func serverGroups(_ servers: [ServerProfile]) -> [(title: String, servers: [ServerProfile])] {
         var order: [String] = []
         var byGroup: [String: [ServerProfile]] = [:]
         var ungrouped: [ServerProfile] = []
-        for server in app.servers {
+        for server in servers {
             guard let group = server.groupName?.trimmingCharacters(in: .whitespaces), !group.isEmpty else {
                 ungrouped.append(server)
                 continue

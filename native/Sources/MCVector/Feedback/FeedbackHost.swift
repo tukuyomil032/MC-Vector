@@ -89,7 +89,7 @@ extension View {
 /// A titled sheet with one text field, Cancel and the confirm button. The
 /// title says what is being made or changed, and the field runs the full
 /// width under it, both on the same leading edge.
-private struct PromptSheet: View {
+struct PromptSheet: View {
     let request: FeedbackCenter.PromptRequest
     let finish: (String?) -> Void
     @State private var value: String
@@ -150,21 +150,41 @@ private struct PromptSheet: View {
 
     /// "server.properties" opens with "server" selected, like Finder's rename.
     private func selectBaseName() {
+        selection = TextSelection(range: Self.baseName(of: value))
+    }
+
+    /// The name without its extension; a dotfile ("\.env") and a name
+    /// without one are selected whole.
+    nonisolated static func baseName(of value: String) -> Range<String.Index> {
         let ext = (value as NSString).pathExtension
         let end =
             ext.isEmpty || value.hasPrefix(".") && !value.dropFirst().contains(".")
             ? value.endIndex : value.index(value.endIndex, offsetBy: -(ext.count + 1))
-        selection = TextSelection(range: value.startIndex..<end)
+        return value.startIndex..<end
     }
 
     private var trimmed: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func submit() {
-        guard !trimmed.isEmpty else { return }
-        if let message = request.validate?(trimmed) {
-            error = message
-            return
+        switch Self.submission(value, validate: request.validate) {
+        case .ignored: return
+        case .invalid(let message): error = message
+        case .accepted(let text): finish(text)
         }
-        finish(trimmed)
+    }
+
+    enum Submission: Equatable {
+        /// Blank: nothing happens.
+        case ignored
+        case invalid(String)
+        case accepted(String)
+    }
+
+    /// The trimmed value, unless blank or refused by the request's validator.
+    nonisolated static func submission(_ value: String, validate: ((String) -> String?)?) -> Submission {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .ignored }
+        if let message = validate?(trimmed) { return .invalid(message) }
+        return .accepted(trimmed)
     }
 }

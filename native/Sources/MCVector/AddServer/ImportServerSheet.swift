@@ -36,10 +36,8 @@ struct ImportServerSheet: View {
         .interactiveDismissDisabled(model.isCreating)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                if model.isCreating {
-                    Button(L10n.t("native.addServer.cancel")) { model.cancel() }
-                } else {
-                    Button(L10n.t("common.cancel")) { app.activeSheet = nil }
+                Button(L10n.t(ImportServerRules.cancelKey(isCreating: model.isCreating))) {
+                    if model.isCreating { model.cancel() } else { app.activeSheet = nil }
                 }
             }
             if !model.isCreating {
@@ -106,7 +104,7 @@ private struct ImportServerForm: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Button(
-                            L10n.t(model.analysis == nil ? "importServer.selectButton" : "native.import.chooseAnother")
+                            L10n.t(ImportServerRules.folderButtonKey(hasFolder: model.analysis != nil))
                         ) {
                             pickFolder()
                         }
@@ -118,12 +116,12 @@ private struct ImportServerForm: View {
                     ProgressView { Text(L10n.t("importServer.analyzing")) }
                         .progressViewStyle(.linear)
                 } else {
-                    Text(L10n.t(model.analysis == nil ? "importServer.folderHint" : "native.import.copyHint"))
+                    Text(L10n.t(ImportServerRules.folderHintKey(hasFolder: model.analysis != nil)))
                 }
             }
 
             if let analysis = model.analysis {
-                if !analysis.eulaAccepted {
+                if ImportServerRules.showsEulaWarning(eulaAccepted: analysis.eulaAccepted) {
                     Section {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
@@ -150,8 +148,8 @@ private struct ImportServerForm: View {
                     )
                     TextField(L10n.t("importServer.versionLabel"), text: $model.version, prompt: Text("1.21.10"))
                 } footer: {
-                    if !model.softwareWasDetected {
-                        Text(L10n.t("native.import.softwareUnknown"))
+                    if let key = ImportServerRules.softwareNoteKey(detected: model.softwareWasDetected) {
+                        Text(L10n.t(key))
                     }
                 }
 
@@ -164,5 +162,33 @@ private struct ImportServerForm: View {
         .animation(Motion.spring, value: model.analysis?.token)
         .animation(Motion.standard, value: model.nameError)
         .animation(Motion.standard, value: model.phase)
+    }
+}
+
+/// The Import sheet's rules and texts, apart from its views.
+enum ImportServerRules {
+    /// Cancel stops a running import; otherwise it closes the sheet.
+    static func cancelKey(isCreating: Bool) -> String {
+        isCreating ? "native.addServer.cancel" : "common.cancel"
+    }
+
+    /// Before a folder is picked the button asks for one; afterwards it offers another.
+    static func folderButtonKey(hasFolder: Bool) -> String {
+        hasFolder ? "native.import.chooseAnother" : "importServer.selectButton"
+    }
+
+    /// The folder's hint: what picking it does, or that the copy keeps the folder's files.
+    static func folderHintKey(hasFolder: Bool) -> String {
+        hasFolder ? "native.import.copyHint" : "importServer.folderHint"
+    }
+
+    /// The EULA warning shows while the folder's eula.txt does not accept it.
+    static func showsEulaWarning(eulaAccepted: Bool) -> Bool {
+        !eulaAccepted
+    }
+
+    /// Says the software is unknown when the folder did not reveal it; nil when it did.
+    static func softwareNoteKey(detected: Bool) -> String? {
+        detected ? nil : "native.import.softwareUnknown"
     }
 }

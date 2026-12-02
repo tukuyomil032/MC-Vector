@@ -344,7 +344,17 @@ struct GlassBarDrop: ViewModifier {
         /// part around it.
         private func update(_ info: DropInfo) {
             guard let dragged = MainActor.assumeIsolated({ GlassBarDrag.shared.id }) else { return }
-            let pointerX = info.location.x
+            guard let next = Self.resolveHover(dragged: dragged, pointerX: info.location.x, frames: frames) else {
+                return
+            }
+            guard next != hover else { return }
+            GlassDebug.log("bar.drop", "hover dragged=\(dragged) target=\(next.target) at=\(next.placement)")
+            hover = next
+            MainActor.assumeIsolated { report(next) }
+        }
+
+        static func resolveHover(dragged: String, pointerX: CGFloat, frames: [String: GlassBarFrame]) -> GlassBarHover?
+        {
             func reach(_ frame: GlassBarFrame) -> CGRect {
                 frame.isSpacer ? frame.rect.insetBy(dx: -GlassTuning.groupPadding, dy: 0) : frame.rect
             }
@@ -352,18 +362,14 @@ struct GlassBarDrop: ViewModifier {
             guard
                 let (id, frame) = under.first(where: { $0.value.isSpacer }) ?? under.first,
                 id != dragged, frame.isDropTarget
-            else { return }
+            else { return nil }
             let rect = reach(frame)
             let share = (pointerX - rect.minX) / max(rect.width, 1)
             let placement: GlassDropPlacement =
                 frame.isSpacer
                 ? (share < 0.3 ? .before : share > 0.7 ? .after : .alone)
                 : share < 0.3 ? .before : share > 0.7 ? .after : .onto
-            let next = GlassBarHover(dragged: dragged, target: id, placement: placement)
-            guard next != hover else { return }
-            GlassDebug.log("bar.drop", "hover dragged=\(dragged) target=\(id) at=\(placement)")
-            hover = next
-            MainActor.assumeIsolated { report(next) }
+            return GlassBarHover(dragged: dragged, target: id, placement: placement)
         }
     }
 }

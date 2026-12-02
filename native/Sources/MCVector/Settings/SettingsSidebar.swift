@@ -245,7 +245,7 @@ struct SettingsSidebarRow: View {
 }
 
 /// A setting under its page in the search results, with its section.
-private struct SettingsSearchResultRow: View {
+struct SettingsSearchResultRow: View {
     let entry: SettingsSearchEntry
     let query: String
     let isSelected: Bool
@@ -284,8 +284,11 @@ private struct SettingsSearchResultRow: View {
     }
 
     /// The title with the matched characters in semibold.
-    private var highlighted: AttributedString {
-        var text = AttributedString(entry.title)
+    private var highlighted: AttributedString { Self.highlighted(entry.title, query: query) }
+
+    /// `title` with the first match of `query` (any case) in semibold.
+    nonisolated static func highlighted(_ title: String, query: String) -> AttributedString {
+        var text = AttributedString(title)
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if !needle.isEmpty, let range = text.range(of: needle, options: .caseInsensitive) {
             text[range].font = .system(size: 12, weight: .semibold)
@@ -297,7 +300,7 @@ private struct SettingsSearchResultRow: View {
 /// The server the Server and Properties pages edit, like the account row at
 /// the top of System Settings: icon, name, status dot, software and version.
 /// Clicking lists the servers to switch to.
-private struct SettingsServerCard: View {
+struct SettingsServerCard: View {
     let servers: [ServerProfile]
     let server: ServerProfile?
     let status: (String) -> String
@@ -358,7 +361,10 @@ private struct SettingsServerCard: View {
         .accessibilityValue(server?.name ?? "")
     }
 
-    private func dotColor(_ status: String) -> Color {
+    private func dotColor(_ status: String) -> Color { Self.dotColor(status) }
+
+    /// Green while running, gray when stopped or crashed, orange in between.
+    nonisolated static func dotColor(_ status: String) -> Color {
         switch status {
         case "online": .green
         case "offline", "crashed": .secondary

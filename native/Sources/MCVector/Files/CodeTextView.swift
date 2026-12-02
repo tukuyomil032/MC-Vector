@@ -42,7 +42,7 @@ struct CodeTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? EditorTextView else { return scrollView }
         textView.showsLineNumbers = true
         textView.highlightSelectedLine = true
-        apply(style, to: textView, scrollView: scrollView)
+        Self.apply(style, to: textView, scrollView: scrollView)
         context.coordinator.appliedStyle = style
         textView.isIncrementalSearchingEnabled = true
         textView.textFinder.incrementalSearchingShouldDimContentView = true
@@ -73,13 +73,13 @@ struct CodeTextView: NSViewRepresentable {
         guard context.coordinator.appliedStyle != style,
             let textView = scrollView.documentView as? STTextView
         else { return }
-        apply(style, to: textView, scrollView: scrollView)
+        Self.apply(style, to: textView, scrollView: scrollView)
         context.coordinator.appliedStyle = style
     }
 
     /// Theme colors, font, wrapping and invisibles. The palette goes to
     /// EditorStyle first, so the highlighters color with the new theme.
-    private func apply(_ style: Style, to textView: STTextView, scrollView: NSScrollView) {
+    static func apply(_ style: Style, to textView: STTextView, scrollView: NSScrollView) {
         let palette = style.palette
         EditorStyle.apply(palette, key: style.themeKey)
         let font = NSFont.monospacedSystemFont(ofSize: style.fontSize, weight: .regular)
@@ -109,7 +109,11 @@ struct CodeTextView: NSViewRepresentable {
     /// recomputes the detail column's minimum size on every pass and the
     /// window's constraint updates never settle.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 480, height: proposal.height ?? 320)
+        Self.sizeThatFits(width: proposal.width, height: proposal.height)
+    }
+
+    static func sizeThatFits(width: CGFloat?, height: CGFloat?) -> CGSize {
+        CGSize(width: width ?? 480, height: height ?? 320)
     }
 
     @MainActor

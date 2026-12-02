@@ -20,6 +20,21 @@ struct SettingsVisualOptionTile<Thumbnail: View>: View {
     private static var ringInset: CGFloat { 3.5 }
     private static var radius: CGFloat { 8 }
 
+    /// A hovered option brightens a little, unless it is the picked one.
+    nonisolated static func hoverBrightness(isHovering: Bool, isSelected: Bool) -> Double {
+        isHovering && !isSelected ? 0.04 : 0
+    }
+
+    /// The picked option's name is bold.
+    nonisolated static func nameWeight(isSelected: Bool) -> Font.Weight {
+        isSelected ? .semibold : .regular
+    }
+
+    /// VoiceOver reads the picked option as selected.
+    nonisolated static func accessibilityTraits(isSelected: Bool) -> AccessibilityTraits {
+        isSelected ? .isSelected : []
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
@@ -31,7 +46,7 @@ struct SettingsVisualOptionTile<Thumbnail: View>: View {
                             .strokeBorder(hairline, lineWidth: 0.5)
                     }
                     .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-                    .brightness(isHovering && !isSelected ? 0.04 : 0)
+                    .brightness(Self.hoverBrightness(isHovering: isHovering, isSelected: isSelected))
                     .padding(Self.ringInset)
                     .overlay {
                         RoundedRectangle(cornerRadius: Self.radius + Self.ringInset, style: .continuous)
@@ -39,7 +54,7 @@ struct SettingsVisualOptionTile<Thumbnail: View>: View {
                             .opacity(isSelected ? 1 : 0)
                     }
                 Text(title)
-                    .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 11, weight: Self.nameWeight(isSelected: isSelected)))
                     .foregroundStyle(isSelected ? .primary : .secondary)
                     .lineLimit(1)
                     // Names may be wider than the picture.
@@ -51,7 +66,7 @@ struct SettingsVisualOptionTile<Thumbnail: View>: View {
         .onHover { isHovering = $0 }
         .animation(Motion.snappy, value: isSelected)
         .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(Self.accessibilityTraits(isSelected: isSelected))
     }
 
     private var hairline: Color {

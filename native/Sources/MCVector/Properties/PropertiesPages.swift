@@ -71,7 +71,7 @@ private struct PropertyRows: View {
 }
 
 /// One server.properties key as a settings row.
-private struct PropertyRow: View {
+struct PropertyRow: View {
     let key: PropertiesLayout.Key
     let model: PropertiesModel
 
@@ -171,10 +171,10 @@ private struct PropertyRow: View {
     ]
 
     /// The file's value is kept selectable even when it is not one of the choices.
-    private var choices: [String] {
-        let listed = key.choices ?? []
-        let current = value.wrappedValue
-        return listed.contains(current) || current.isEmpty ? listed : listed + [current]
+    private var choices: [String] { Self.choices(key.choices ?? [], current: value.wrappedValue) }
+
+    nonisolated static func choices(_ listed: [String], current: String) -> [String] {
+        listed.contains(current) || current.isEmpty ? listed : listed + [current]
     }
 
     /// The default, shown greyed out while the field is empty.
@@ -183,8 +183,10 @@ private struct PropertyRow: View {
     }
 
     /// React's option labels; other values show as written.
-    private func choiceTitle(_ choice: String) -> String {
-        let group = key.key == "gamemode" ? "gameMode" : key.key
+    private func choiceTitle(_ choice: String) -> String { Self.choiceTitle(choice, key: key.key) }
+
+    nonisolated static func choiceTitle(_ choice: String, key: String) -> String {
+        let group = key == "gamemode" ? "gameMode" : key
         let localized = L10n.t("properties.\(group).options.\(choice)")
         return localized.hasPrefix("properties.") ? choice : localized
     }

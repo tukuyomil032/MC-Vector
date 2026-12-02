@@ -28,8 +28,8 @@ struct FilesToolbar: View {
     /// Bumped by Share; the picker opens under the button.
     @State var shareRequests = 0
 
-    private static let viewModes = FilesViewMode.allCases.map(\.rawValue)
-    private static let searchFieldWidth: CGFloat = 200
+    static let viewModes = FilesViewMode.allCases.map(\.rawValue)
+    static let searchFieldWidth: CGFloat = 200
 
     var body: some View {
         GlassLiquidBar(groups: groups, universe: universe, height: GlassTuning.toolbarHeight)
@@ -74,10 +74,18 @@ struct FilesToolbar: View {
     /// menu, then groups from the end moved into » (as Finder does). » is
     /// always there: the server's actions are in it.
     var fitting: (groups: [[String]], overflow: [String]) {
-        var groups = ToolbarLayout.groups(of: tokens)
-        let room = windowWidth - reservedWidth
+        Self.fit(right: tokens, left: layout.sides.left, windowWidth: windowWidth, searchExpanded: isSearchExpanded)
+    }
+
+    /// `right`'s groups as they fit beside `left` and search in a window this
+    /// wide, with » last; what did not fit goes into ».
+    static func fit(right: [String], left: [String], windowWidth: CGFloat, searchExpanded: Bool)
+        -> (groups: [[String]], overflow: [String])
+    {
+        var groups = ToolbarLayout.groups(of: right)
+        let room = windowWidth - reservedWidth(left: left, searchExpanded: searchExpanded)
         let folded = groups.map { group in
-            group.contains("icons") ? group.filter { !Self.viewModes.contains($0) } + ["viewMenu"] : group
+            group.contains("icons") ? group.filter { !viewModes.contains($0) } + ["viewMenu"] : group
         }
         if width(of: groups + [["overflow"]]) <= room { return (groups + [["overflow"]], []) }
         groups = folded
@@ -91,16 +99,18 @@ struct FilesToolbar: View {
     /// The toolbar's gaps and edges and its smallest flexible space, as
     /// macOS reserves them (measured in the Playground by narrowing the
     /// window in 20 pt steps).
-    private static let toolbarChrome: CGFloat = 112
+    static let toolbarChrome: CGFloat = 112
 
     /// Everything in the toolbar row but the right side's buttons.
-    private var reservedWidth: CGFloat {
-        let left = width(of: ToolbarLayout.groups(of: layout.sides.left))
-        let search = isSearchExpanded ? Self.searchFieldWidth : GlassTuning.toolbarHeight
-        return Self.toolbarChrome + left + GlassTuning.groupGap + search
+    static func reservedWidth(left: [String], searchExpanded: Bool) -> CGFloat {
+        let leftWidth = width(of: ToolbarLayout.groups(of: left))
+        let search = searchExpanded ? searchFieldWidth : GlassTuning.toolbarHeight
+        return toolbarChrome + leftWidth + GlassTuning.groupGap + search
     }
 
-    private func width(of groups: [[String]]) -> CGFloat {
+    /// Groups' width as the bar lays them out: their buttons, the padding of
+    /// groups of several, and a gap between groups.
+    static func width(of groups: [[String]]) -> CGFloat {
         let pieces = groups.map { group in
             group.reduce(0) { $0 + slotWidth($1, alone: group.count == 1) }
                 + (group.count > 1 ? GlassTuning.groupPadding * 2 : 0)
@@ -108,7 +118,7 @@ struct FilesToolbar: View {
         return pieces.reduce(0, +) + GlassTuning.groupGap * CGFloat(max(groups.count - 1, 0))
     }
 
-    private func slotWidth(_ id: String, alone: Bool) -> CGFloat {
+    static func slotWidth(_ id: String, alone: Bool) -> CGFloat {
         switch id {
         case "group", "new", "viewMenu": GlassTuning.toolbarMenuWidth
         case ToolbarLayout.flexToken: 64
@@ -117,7 +127,9 @@ struct FilesToolbar: View {
     }
 
     /// Whether the button at `index` is alone between spaces (a round piece).
-    private func isAlone(_ index: Int) -> Bool {
+    private func isAlone(_ index: Int) -> Bool { Self.isAlone(index, in: tokens) }
+
+    static func isAlone(_ index: Int, in tokens: [String]) -> Bool {
         let before = index == 0 || ToolbarLayout.isSpace(tokens[index - 1])
         let after = index == tokens.count - 1 || ToolbarLayout.isSpace(tokens[index + 1])
         return before && after
@@ -139,7 +151,7 @@ struct FilesToolbar: View {
                 isDropTarget: !id.hasPrefix(ToolbarLayout.newSpacePrefix))
         }
         let alone = isEditing || tokens.firstIndex(of: id).map { isAlone($0) } ?? true
-        let width = slotWidth(id, alone: alone)
+        let width = Self.slotWidth(id, alone: alone)
         switch id {
         case "search": return searchSlot
         case "group": return groupSlot(width: width)

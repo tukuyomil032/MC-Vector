@@ -15,8 +15,35 @@ struct BackupTimeline: View {
     @Environment(\.locale) private var locale
 
     private var runs: [Date] {
+        Self.upcoming(type: type, intervalMinutes: intervalMinutes, weekday: weekday, time: time, from: .now)
+    }
+
+    /// How many runs the line shows.
+    nonisolated static let runCount = 4
+
+    /// The next runs of a schedule after `now`, as the line shows them.
+    nonisolated static func upcoming(
+        type: AutoBackupScheduleType, intervalMinutes: UInt32, weekday: UInt8, time: String,
+        from now: Date, calendar: Calendar = .current
+    ) -> [Date] {
         AutoBackupSchedule.nextRuns(
-            type: type, intervalMinutes: intervalMinutes, weekday: weekday, time: time, from: .now, count: 4)
+            type: type, intervalMinutes: intervalMinutes, weekday: weekday, time: time, from: now,
+            count: runCount, calendar: calendar)
+    }
+
+    /// A label sits under its dot: the first leads, the last trails, the ones between center.
+    nonisolated static func labelAlignment(index: Int, count: Int) -> HorizontalAlignment {
+        index == 0 ? .leading : index == count - 1 ? .trailing : .center
+    }
+
+    /// The day under a run, such as "Jan 5 Mon", in the locale's words and order.
+    nonisolated static func dayText(_ date: Date, locale: Locale) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated).locale(locale))
+    }
+
+    /// The time of a run, such as "9:05 AM" or "9:05", in the locale's clock.
+    nonisolated static func timeText(_ date: Date, locale: Locale) -> String {
+        date.formatted(.dateTime.hour().minute().locale(locale))
     }
 
     var body: some View {
@@ -37,12 +64,11 @@ struct BackupTimeline: View {
             HStack(alignment: .top) {
                 ForEach(Array(runs.enumerated()), id: \.offset) { index, date in
                     if index > 0 { Spacer(minLength: 4) }
-                    VStack(alignment: index == 0 ? .leading : index == runs.count - 1 ? .trailing : .center, spacing: 1)
-                    {
-                        Text(date, format: .dateTime.month(.abbreviated).day().weekday(.abbreviated).locale(locale))
+                    VStack(alignment: Self.labelAlignment(index: index, count: runs.count), spacing: 1) {
+                        Text(verbatim: Self.dayText(date, locale: locale))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                        Text(date, format: .dateTime.hour().minute().locale(locale))
+                        Text(verbatim: Self.timeText(date, locale: locale))
                             .font(.caption.weight(index == 0 ? .semibold : .regular))
                             .monospacedDigit()
                     }

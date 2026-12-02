@@ -6,11 +6,11 @@ import SwiftUI
 /// a popover (the look of the settings ⓘ hint) listing the options with a
 /// check on the current one. Hints open on hover; choices open on click.
 public struct GlassChoiceButton<Value: Hashable>: View {
-    private let symbol: String?
-    @Binding private var selection: Value
-    private let options: [Value]
-    private let title: (Value) -> String
-    private let section: ((Value) -> String?)?
+    let symbol: String?
+    @Binding var selection: Value
+    let options: [Value]
+    let title: (Value) -> String
+    let section: ((Value) -> String?)?
     @State private var isOpen = false
 
     /// `section` names the group an option belongs to; a heading is shown

@@ -9,37 +9,48 @@ struct GlassMotion {
     let systemReducesMotion: Bool
 
     private var reduces: Bool { appearance.reducesMotion ?? systemReducesMotion }
+    static func scaled(_ duration: Double, slowdown: Double) -> Double { duration * slowdown }
 
     /// Pieces of glass appearing, leaving and changing shape.
     var morph: Animation? {
-        reduces ? nil : .spring(response: 0.42 * appearance.slowdown, dampingFraction: 0.78)
+        reduces
+            ? nil
+            : .spring(response: Self.scaled(0.42, slowdown: appearance.slowdown), dampingFraction: 0.78)
     }
 
     /// A selection sliding between segments.
     var slide: Animation? {
-        reduces ? nil : .spring(response: 0.34 * appearance.slowdown, dampingFraction: 0.82)
+        reduces
+            ? nil
+            : .spring(response: Self.scaled(0.34, slowdown: appearance.slowdown), dampingFraction: 0.82)
     }
 
     /// Glass swelling under a press and following the pointer: quick and firm.
     var press: Animation? {
-        reduces ? nil : .spring(response: 0.2 * appearance.slowdown, dampingFraction: 0.72)
+        reduces
+            ? nil
+            : .spring(response: Self.scaled(0.2, slowdown: appearance.slowdown), dampingFraction: 0.72)
     }
 
     /// Letting go: loose enough to dip below rest size once before settling,
     /// like iOS glass does.
     var release: Animation? {
-        reduces ? nil : .spring(response: 0.38 * appearance.slowdown, dampingFraction: 0.48)
+        reduces
+            ? nil
+            : .spring(response: Self.scaled(0.38, slowdown: appearance.slowdown), dampingFraction: 0.48)
     }
 
     /// Groups melting together, tearing apart and trading places; a little
     /// overshoot so they settle a few points past and come back.
     var liquid: Animation? {
-        reduces ? nil : .spring(response: 0.36 * appearance.slowdown, dampingFraction: 0.68)
+        reduces
+            ? nil
+            : .spring(response: Self.scaled(0.36, slowdown: appearance.slowdown), dampingFraction: 0.68)
     }
 
     /// Small state changes such as a focus ring or a chevron turning.
     var quick: Animation? {
-        reduces ? nil : .easeOut(duration: 0.15 * appearance.slowdown)
+        reduces ? nil : .easeOut(duration: Self.scaled(0.15, slowdown: appearance.slowdown))
     }
 }
 
@@ -73,13 +84,26 @@ private struct GlassBlurPulse<Trigger: Equatable>: ViewModifier {
         if motion.morph == nil {
             content
         } else {
+            let timing = GlassBlurPulseTiming(slowdown: appearance.slowdown)
             content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, blur in
                 content.blur(radius: blur)
             } keyframes: { _ in
-                CubicKeyframe(GlassTuning.morphBlur, duration: 0.09 * appearance.slowdown)
-                CubicKeyframe(0, duration: 0.16 * appearance.slowdown)
+                CubicKeyframe(timing.peakBlur, duration: timing.riseDuration)
+                CubicKeyframe(0, duration: timing.clearDuration)
             }
         }
+    }
+}
+
+struct GlassBlurPulseTiming: Equatable {
+    let peakBlur: CGFloat
+    let riseDuration: Double
+    let clearDuration: Double
+
+    init(slowdown: Double) {
+        peakBlur = GlassTuning.morphBlur
+        riseDuration = GlassMotion.scaled(0.09, slowdown: slowdown)
+        clearDuration = GlassMotion.scaled(0.16, slowdown: slowdown)
     }
 }
 

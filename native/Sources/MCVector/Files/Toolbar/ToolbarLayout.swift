@@ -16,19 +16,21 @@ final class ToolbarLayout {
     /// editor in the Files view: Finder's, ‹ › left of the flexible space.
     static let files = ToolbarLayout(key: filesKey, defaults: finderDefaults, allItems: finderItems)
 
-    /// Dragging this onto the bar restores the default set.
-    static let defaultSetToken = "toolbar.defaultSet"
-    /// A new space, from the palette.
-    static let spaceToken = "space"
+    // The token lists are constants, readable from any thread.
 
-    static let defaults: [String] = [
+    /// Dragging this onto the bar restores the default set.
+    nonisolated static let defaultSetToken = "toolbar.defaultSet"
+    /// A new space, from the palette.
+    nonisolated static let spaceToken = "space"
+
+    nonisolated static let defaults: [String] = [
         "back", "forward", "space-1", "icons", "list", "columns", "gallery", "space-2", "group",
         "space-3", "new", "space-4", "rename", "duplicate", "move", "compress", "trash", "space-5", "finder",
         "space-6", "search",
     ]
     /// Every button the bar can hold. Compress turns into Extract while
     /// only zip files are selected, so Extract has no button of its own.
-    static let allItems = [
+    nonisolated static let allItems = [
         "back", "forward", "icons", "list", "columns", "gallery", "group", "new", "rename", "duplicate",
         "move", "compress", "trash", "finder", "search", "selectAll", "favorites", "quicklook", "info",
         "copyPath", "hidden", "reload", "copy", "paste", "newFolderWithSelection", "share", "undo", "validate",
@@ -37,15 +39,15 @@ final class ToolbarLayout {
     /// The flexible space: what is before it sits on the left of the toolbar,
     /// what is after it on the right (Finder's ‹ › on the left, the rest on
     /// the right). There is at most one.
-    static let flexToken = "flex"
+    nonisolated static let flexToken = "flex"
 
     /// Finder's layout (measured off macOS 26 Finder): ‹ › on the left, the
     /// rest on the right. Search is not in it: it stays at the right end.
-    static let finderDefaults: [String] = [
+    nonisolated static let finderDefaults: [String] = [
         "back", "forward", "flex", "icons", "list", "columns", "gallery", "space-1", "group", "space-2", "new",
         "space-3", "rename", "duplicate", "move", "compress", "trash", "space-4", "finder",
     ]
-    static let finderItems = [
+    nonisolated static let finderItems = [
         "back", "forward", "flex", "icons", "list", "columns", "gallery", "group", "new", "rename",
         "duplicate", "move", "compress", "trash", "finder", "selectAll", "favorites", "quicklook", "info",
         "copyPath", "hidden", "reload", "copy", "paste", "newFolderWithSelection", "share", "undo", "validate",

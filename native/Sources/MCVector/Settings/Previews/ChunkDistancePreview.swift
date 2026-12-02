@@ -19,7 +19,20 @@ struct ChunkDistancePreview: View {
     private static let simulationColor = Color(red: 0.35, green: 0.85, blue: 0.45)
 
     /// The map shows a little beyond the larger distance, at most 32 chunks out.
-    private var radius: Int { min(max(viewDistance, simulationDistance, 2) + 1, 33) }
+    private var radius: Int { Self.radius(view: viewDistance, simulation: simulationDistance) }
+
+    nonisolated static func radius(view: Int, simulation: Int) -> Int {
+        min(max(view, simulation, 2) + 1, 33)
+    }
+
+    /// What a chunk `row`, `column` cells from the corner is, around the player
+    /// in the middle.
+    enum Zone: Equatable { case simulated, visible, outside }
+
+    nonisolated static func zone(row: Int, column: Int, radius: Int, view: Int, simulation: Int) -> Zone {
+        let distance = max(abs(row - radius), abs(column - radius))
+        return distance <= simulation ? .simulated : distance <= view ? .visible : .outside
+    }
 
     var body: some View {
         SettingsPreviewCanvas(size: Self.canvas) {
@@ -45,11 +58,15 @@ struct ChunkDistancePreview: View {
             let gap = cell > 6 ? 1.0 : 0
             for row in 0..<count {
                 for column in 0..<count {
-                    let distance = max(abs(row - radius), abs(column - radius))
                     let color: Color =
-                        distance <= simulationDistance
-                        ? Self.simulationColor.opacity(0.85)
-                        : distance <= viewDistance ? Self.viewColor.opacity(0.55) : PreviewPalette.faint(scheme)
+                        switch Self.zone(
+                            row: row, column: column, radius: radius, view: viewDistance,
+                            simulation: simulationDistance)
+                        {
+                        case .simulated: Self.simulationColor.opacity(0.85)
+                        case .visible: Self.viewColor.opacity(0.55)
+                        case .outside: PreviewPalette.faint(scheme)
+                        }
                     context.fill(
                         Path(
                             roundedRect: CGRect(

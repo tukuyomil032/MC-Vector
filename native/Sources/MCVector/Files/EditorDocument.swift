@@ -90,6 +90,12 @@ final class EditorDocument {
         phase = .loading
         do throws(CoreError) {
             let document = try await CoreClient.readTextDocument(serverID: serverID, relative: relativePath)
+            // The listing's size can be stale (the file grew since); the core
+            // only refuses past its own 16 MiB, so check what was read.
+            guard UInt64(document.text.utf8.count) <= Self.maxEditableBytes else {
+                phase = .unsupported(L10n.t("files.editor.largeDescription", ["megabytes": 5]))
+                return
+            }
             hasBOM = document.hasBom
             lineEnding = document.lineEnding
             mixedLineEndings = document.mixedLineEndings

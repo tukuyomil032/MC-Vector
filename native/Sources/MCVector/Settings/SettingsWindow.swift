@@ -250,17 +250,28 @@ struct SettingsWindow: View {
 
     private func open(_ entry: SettingsSearchEntry) {
         page = entry.page
-        // A page result opens the page; a row result also scrolls to the row.
-        reveal = entry.section == nil ? nil : Reveal(title: entry.title)
+        reveal = Self.revealTitle(for: entry).map { Reveal(title: $0) }
+    }
+
+    /// A page result opens the page; a row result also scrolls to the row.
+    nonisolated static func revealTitle(for entry: SettingsSearchEntry) -> String? {
+        entry.section == nil ? nil : entry.title
     }
 
     private func requestServer(_ id: String) {
-        guard id != serverID else { return }
-        if isDirty {
-            pendingLeave = .server(id)
-        } else {
-            serverID = id
+        switch Self.switchServer(to: id, from: serverID, isDirty: isDirty) {
+        case .stay: break
+        case .ask: pendingLeave = .server(id)
+        case .switchNow: serverID = id
         }
+    }
+
+    enum ServerSwitch: Equatable { case stay, ask, switchNow }
+
+    /// Another server's settings: asked first while this one has unsaved changes.
+    nonisolated static func switchServer(to id: String, from current: String?, isDirty: Bool) -> ServerSwitch {
+        guard id != current else { return .stay }
+        return isDirty ? .ask : .switchNow
     }
 
     private func finish(_ leave: PendingLeave) {
@@ -371,7 +382,7 @@ private struct WindowAccessor: NSViewRepresentable {
 /// Asks before the window closes with unsaved changes. SwiftUI owns the
 /// window's delegate, so this one forwards everything else to it.
 @MainActor
-private final class CloseGuard: NSObject, NSWindowDelegate {
+final class CloseGuard: NSObject, NSWindowDelegate {
     private weak var original: (any NSWindowDelegate)?
     private let shouldClose: () -> Bool
     private static var guards: [ObjectIdentifier: CloseGuard] = [:]

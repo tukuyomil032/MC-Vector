@@ -1427,7 +1427,8 @@ pub async fn get_server_properties(
 }
 
 /// Applies typed updates while retaining comments, ordering and untouched lines
-/// in server.properties. Returns the server port when it was updated.
+/// in server.properties, creating the file when the server has none yet.
+/// Returns the server port when it was updated.
 #[uniffi::export(async_runtime = "tokio")]
 pub async fn save_server_properties(
     server_id: String,
@@ -1439,7 +1440,7 @@ pub async fn save_server_properties(
         .into_iter()
         .map(|update| (update.key, update.value))
         .collect();
-    mcvector_core::properties::save_server_properties(
+    mcvector_core::properties::save_server_properties_creating(
         &operations,
         data_dir,
         registry,

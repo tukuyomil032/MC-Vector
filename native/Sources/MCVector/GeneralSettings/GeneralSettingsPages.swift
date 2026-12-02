@@ -61,6 +61,33 @@ enum GeneralSettingsCategory: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The General Settings pages' texts, apart from their views.
+enum GeneralSettingsRules {
+    /// "Java 21 · 21.0.4 · Managed".
+    static func runtimeLabel(_ runtime: JavaRuntimeRecord) -> String {
+        var parts = [L10n.t("javaManager.versionTitle", ["version": runtime.major])]
+        if let version = runtime.version { parts.append(version) }
+        parts.append(L10n.t(runtime.origin == .managed ? "native.java.managed" : "native.java.custom"))
+        return parts.joined(separator: " · ")
+    }
+
+    /// Under Automatic: which Java the next start will use, or what is
+    /// missing; nil for an explicit choice.
+    static func javaCaption(_ choice: JavaSelection) -> String? {
+        switch choice {
+        case .installed(_, let major, _, _, _):
+            L10n.t("native.serverSettings.javaAutoInstalled", ["major": major])
+        case .system(let major):
+            major.map { L10n.t("native.serverSettings.javaAutoSystemMajor", ["major": $0]) }
+                ?? L10n.t("native.serverSettings.javaAutoSystem")
+        case .missing(let required, _):
+            L10n.t("native.serverSettings.javaAutoMissing", ["major": required])
+        case .explicit, .systemDefault:
+            nil
+        }
+    }
+}
+
 /// A page of the Server tile: its General Settings categories, each as titled sections.
 struct GeneralSettingsPage: View {
     let page: ServerPage
@@ -516,10 +543,7 @@ extension GeneralRows {
     }
 
     private static func runtimeLabel(_ runtime: JavaRuntimeRecord) -> String {
-        var parts = [L10n.t("javaManager.versionTitle", ["version": runtime.major])]
-        if let version = runtime.version { parts.append(version) }
-        parts.append(L10n.t(runtime.origin == .managed ? "native.java.managed" : "native.java.custom"))
-        return parts.joined(separator: " · ")
+        GeneralSettingsRules.runtimeLabel(runtime)
     }
 
     private func loadJava() async {
@@ -537,17 +561,7 @@ extension GeneralRows {
     /// Under Automatic: which Java the next start will use, or what is missing.
     private var javaCaption: String? {
         guard javaSelection.wrappedValue == nil, let resolution = javaResolution else { return nil }
-        switch resolution.choice {
-        case .installed(_, let major, _, _, _):
-            return L10n.t("native.serverSettings.javaAutoInstalled", ["major": major])
-        case .system(let major):
-            return major.map { L10n.t("native.serverSettings.javaAutoSystemMajor", ["major": $0]) }
-                ?? L10n.t("native.serverSettings.javaAutoSystem")
-        case .missing(let required, _):
-            return L10n.t("native.serverSettings.javaAutoMissing", ["major": required])
-        case .explicit, .systemDefault:
-            return nil
-        }
+        return GeneralSettingsRules.javaCaption(resolution.choice)
     }
 
     private func chooseJava() {

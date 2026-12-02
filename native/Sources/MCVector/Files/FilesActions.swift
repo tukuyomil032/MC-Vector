@@ -320,13 +320,18 @@ extension FilesModel {
 
     /// Opens a folder in Finder, or shows a file selected in its folder.
     func showInFinder(_ name: String? = nil) {
-        guard let url = try? CoreClient.fileEntryURL(serverID: serverID, relative: name.map(relative) ?? currentPath)
+        guard let url = try? CoreClient.fileEntryURL(serverID: serverID, relative: finderRelativePath(name))
         else { return }
         if name == nil {
             NSWorkspace.shared.open(url)
         } else {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
+    }
+
+    /// Resolves the path used by Finder without opening the external app.
+    func finderRelativePath(_ name: String?) -> String {
+        name.map(relative) ?? currentPath
     }
 
     /// Copies the paths relative to the server folder, one per line.

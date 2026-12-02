@@ -17,6 +17,16 @@ struct EditorTextPreview: View {
         ("resource-pack-prompt", "Download our pack for custom textures, sounds and menus"),
     ]
 
+    /// The token a value is colored with: `true` is a boolean, a whole number a number, anything else a string.
+    nonisolated static func valueToken(_ value: String) -> String {
+        value == "true" ? "boolean" : (Int(value) != nil ? "number" : "string")
+    }
+
+    /// The pieces between a value's spaces. Each space is drawn as a middle dot, so there is one more piece than spaces.
+    nonisolated static func segments(of value: String) -> [String] {
+        value.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+    }
+
     var body: some View {
         let palette = (EditorThemes.theme(id: settings.themeID) ?? EditorThemes.all.first)?
             .palette(dark: scheme == .dark)
@@ -52,13 +62,13 @@ struct EditorTextPreview: View {
                 ?? palette?.foreground.color ?? .primary
             guard invisibles else { return Text(value).foregroundStyle(color) }
             // Spaces show as faint middle dots.
-            return value.split(separator: " ", omittingEmptySubsequences: false).enumerated()
+            return Self.segments(of: value).enumerated()
                 .reduce(Text("")) { result, part in
                     (part.offset == 0 ? result : result + Text("·").foregroundStyle(faint))
-                        + Text(String(part.element)).foregroundStyle(color)
+                        + Text(part.element).foregroundStyle(color)
                 }
         }
-        let token = line.1 == "true" ? "boolean" : (Int(line.1) != nil ? "number" : "string")
+        let token = Self.valueToken(line.1)
         let result = colored(line.0, "property") + colored("=", "punctuation") + colored(line.1, token)
         return invisibles ? result + Text("¬").foregroundStyle(faint) : result
     }

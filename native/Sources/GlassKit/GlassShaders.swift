@@ -46,6 +46,13 @@ struct GlassContentShader: ViewModifier {
         GlassTuning.sideReach + GlassTuning.contentPull + GlassTuning.chroma + 2
     }
 
+    static func clampedPull(_ stretch: CGSize) -> CGSize {
+        let limit = GlassTuning.contentPull
+        return CGSize(
+            width: max(-limit, min(limit, stretch.width)),
+            height: max(-limit, min(limit, stretch.height)))
+    }
+
     func body(content: Content) -> some View {
         if isApplied {
             shaded(content)
@@ -56,9 +63,7 @@ struct GlassContentShader: ViewModifier {
 
     @ViewBuilder
     private func shaded(_ content: Content) -> some View {
-        let limit = GlassTuning.contentPull
-        let pull = CGSize(
-            width: max(-limit, min(limit, stretch.width)), height: max(-limit, min(limit, stretch.height)))
+        let pull = Self.clampedPull(stretch)
         let shader = GlassShaders.stretch(
             size: size, pad: Self.pad, pull: pull, chroma: isOn ? GlassTuning.chroma : 0)
         if let shader {

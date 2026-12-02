@@ -13956,6 +13956,23 @@
         }
       }
     },
+    "native.serverSettings.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server Settings…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー設定…"
+          }
+        }
+      }
+    },
     "native.serverSettings.noServer": {
       "extractionState": "manual",
       "localizations": {

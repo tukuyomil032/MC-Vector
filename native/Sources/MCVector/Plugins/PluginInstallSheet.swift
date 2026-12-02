@@ -15,12 +15,8 @@ struct PluginInstallSheet: View {
         let preview = pending.preview
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(
-                    L10n.t(
-                        pending.replacing == nil
-                            ? "plugins.browser.installPlanConfirmTitle" : "plugins.browser.dupUpdate")
-                )
-                .font(.headline)
+                Text(L10n.t(PluginInstallRules.titleKey(isUpdate: pending.replacing != nil)))
+                    .font(.headline)
                 Text(pending.title).font(.subheadline).foregroundStyle(.secondary)
             }
             VStack(spacing: 0) {
@@ -49,28 +45,12 @@ struct PluginInstallSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.t("plugins.browser.installPlanTarget", ["directory": preview.targetDirectory]))
-                let dependencies = preview.artifacts.filter(\.dependency).map(\.title)
-                if !dependencies.isEmpty {
-                    Text(
-                        L10n.t(
-                            "plugins.browser.installPlanDependencies",
-                            ["names": dependencies.joined(separator: ", ")]))
+                if let names = PluginInstallRules.dependencyNames(preview.artifacts) {
+                    Text(L10n.t("plugins.browser.installPlanDependencies", ["names": names]))
                 }
-                if case .confirm(let unknown, let unverified) = preview.policy {
-                    if unknown {
-                        Label(
-                            L10n.t("plugins.browser.installPlanUnknownCompatibility"),
-                            systemImage: "questionmark.circle"
-                        )
+                ForEach(PluginInstallRules.warnings(preview.policy), id: \.key) { warning in
+                    Label(L10n.t(warning.key), systemImage: warning.systemImage)
                         .foregroundStyle(.orange)
-                    }
-                    if unverified {
-                        Label(
-                            L10n.t("plugins.browser.installPlanUnverifiedWarning"),
-                            systemImage: "exclamationmark.shield"
-                        )
-                        .foregroundStyle(.orange)
-                    }
                 }
             }
             .font(.callout)
@@ -80,11 +60,7 @@ struct PluginInstallSheet: View {
                 Spacer()
                 Button(L10n.t("common.cancel")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(
-                    L10n.t(
-                        pending.replacing == nil
-                            ? "plugins.browser.installPlanConfirmButton" : "plugins.browser.update")
-                ) {
+                Button(L10n.t(PluginInstallRules.confirmKey(isUpdate: pending.replacing != nil))) {
                     dismiss()
                     Task { await model.execute(pending, feedback: feedback) }
                 }
@@ -94,5 +70,44 @@ struct PluginInstallSheet: View {
         }
         .padding(20)
         .frame(width: 460)
+    }
+}
+
+/// The install sheet's texts and warnings, apart from its view.
+enum PluginInstallRules {
+    /// A warning the install policy raised, with its icon.
+    struct Warning: Equatable {
+        let key: String
+        let systemImage: String
+    }
+
+    /// "Install this plugin?" for a new file; "Update" when an installed file is replaced.
+    static func titleKey(isUpdate: Bool) -> String {
+        isUpdate ? "plugins.browser.dupUpdate" : "plugins.browser.installPlanConfirmTitle"
+    }
+
+    static func confirmKey(isUpdate: Bool) -> String {
+        isUpdate ? "plugins.browser.update" : "plugins.browser.installPlanConfirmButton"
+    }
+
+    /// The required dependencies' titles, joined; nil when there are none.
+    static func dependencyNames(_ artifacts: [PluginArtifactPreview]) -> String? {
+        let names = artifacts.filter(\.dependency).map(\.title)
+        return names.isEmpty ? nil : names.joined(separator: ", ")
+    }
+
+    /// The warnings of a confirm policy, unknown compatibility first. The other policies raise none here.
+    static func warnings(_ policy: PluginInstallPolicy) -> [Warning] {
+        guard case .confirm(let unknown, let unverified) = policy else { return [] }
+        var warnings: [Warning] = []
+        if unknown {
+            warnings.append(
+                Warning(key: "plugins.browser.installPlanUnknownCompatibility", systemImage: "questionmark.circle"))
+        }
+        if unverified {
+            warnings.append(
+                Warning(key: "plugins.browser.installPlanUnverifiedWarning", systemImage: "exclamationmark.shield"))
+        }
+        return warnings
     }
 }

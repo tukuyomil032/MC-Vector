@@ -25,8 +25,8 @@ extension View {
 final class FilesQuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     static let shared = FilesQuickLook()
 
-    private weak var model: FilesModel?
-    private var urls: [URL] = []
+    weak var model: FilesModel?
+    var urls: [URL] = []
 
     /// How many entries the panel is showing (E2E checks).
     var itemCount: Int { urls.count }

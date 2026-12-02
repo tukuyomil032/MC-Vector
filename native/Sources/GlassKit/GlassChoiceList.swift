@@ -10,7 +10,7 @@ struct GlassChoiceList<Value: Hashable>: View {
     let title: (Value) -> String
     let section: ((Value) -> String?)?
     let pick: (Value) -> Void
-    @State private var highlighted: Value?
+    @State var highlighted: Value?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -77,7 +77,9 @@ struct GlassChoiceList<Value: Hashable>: View {
         .accessibilityAddTraits(option == selection ? .isSelected : [])
     }
 
-    private func move(_ step: Int) -> KeyPress.Result {
+    func move(_ step: Int) -> KeyPress.Result {
+        // No options: nothing to highlight (indexing would trap).
+        guard !options.isEmpty else { return .handled }
         let index = highlighted.flatMap { options.firstIndex(of: $0) } ?? -step
         highlighted = options[min(max(index + step, 0), options.count - 1)]
         return .handled

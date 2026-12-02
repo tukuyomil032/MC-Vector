@@ -185,7 +185,7 @@ final class SuggestionViewController: NSViewController, @preconcurrency STComple
     }
 
     /// Wide enough for the longest label and its detail, within the limits.
-    private static func width(for candidates: [CompletionCandidate]) -> CGFloat {
+    static func width(for candidates: [CompletionCandidate]) -> CGFloat {
         let labelFont = NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular)
         let detailFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let widest =
@@ -240,13 +240,15 @@ struct SuggestionCard: View {
         .animation(Motion.snappy, value: model.selected?.entry?.path)
     }
 
-    private var listHeight: CGFloat {
-        CGFloat(min(max(model.candidates.count, 1), SuggestionViewController.maxRows))
-            * SuggestionViewController.rowHeight + 8
+    private var listHeight: CGFloat { Self.listHeight(rows: model.candidates.count) }
+
+    /// One to eight rows tall, plus the list's padding.
+    static func listHeight(rows: Int) -> CGFloat {
+        CGFloat(min(max(rows, 1), SuggestionViewController.maxRows)) * SuggestionViewController.rowHeight + 8
     }
 }
 
-private struct SuggestionRow: View {
+struct SuggestionRow: View {
     let candidate: CompletionCandidate
     let isSelected: Bool
 
@@ -278,7 +280,10 @@ private struct SuggestionRow: View {
     }
 
     /// The label with the letters that matched the typed text in bold accent.
-    private var highlighted: AttributedString {
+    private var highlighted: AttributedString { Self.highlighted(candidate) }
+
+    /// Matched ranges outside the label are skipped.
+    static func highlighted(_ candidate: CompletionCandidate) -> AttributedString {
         var text = AttributedString(candidate.label)
         let characters = Array(candidate.label)
         for range in candidate.matchedRanges where range.lowerBound >= 0 && range.upperBound <= characters.count {
