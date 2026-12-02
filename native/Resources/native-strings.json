@@ -1,4 +1,8 @@
 {
+  "common.discard": {
+    "en": "Discard",
+    "ja": "破棄"
+  },
   "error.config.write_failed": {
     "en": "The setting could not be saved. Check that the data folder can be written.",
     "ja": "設定を保存できませんでした。データフォルダーに書き込めるか確認してください。"
@@ -75,6 +79,46 @@
     "en": "The application data folder could not be found.",
     "ja": "アプリのデータフォルダーが見つかりませんでした。"
   },
+  "error.player.invalid_file": {
+    "en": "The player list file is not in the expected place.",
+    "ja": "プレイヤー一覧のファイルが、想定した場所にありません。"
+  },
+  "error.player.invalid_ip": {
+    "en": "Enter a valid IPv4 or IPv6 address.",
+    "ja": "正しい IPv4 か IPv6 のアドレスを入力してください。"
+  },
+  "error.player.invalid_name": {
+    "en": "Enter a Minecraft player name: 1 to 16 letters, numbers or underscores.",
+    "ja": "Minecraft のプレイヤー名を入力してください。英数字とアンダースコアで 1〜16 文字です。"
+  },
+  "error.player.io": {
+    "en": "The player list could not be read or written. Check the folder's permissions and try again.",
+    "ja": "プレイヤー一覧を読み書きできませんでした。フォルダーの権限を確認して、もう一度試してください。"
+  },
+  "error.player.list_too_large": {
+    "en": "The player list file is too large to open. It was left unchanged.",
+    "ja": "プレイヤー一覧のファイルが大きすぎて開けません。ファイルは変更していません。"
+  },
+  "error.player.malformed_list": {
+    "en": "A player list file is not valid JSON. It was left unchanged.",
+    "ja": "プレイヤー一覧のファイルが正しい JSON ではありません。ファイルは変更していません。"
+  },
+  "error.properties.invalid": {
+    "en": "A property name or value is not valid.",
+    "ja": "プロパティの名前か値が正しくありません。"
+  },
+  "error.properties.io": {
+    "en": "server.properties could not be read or written. Check the folder's permissions and try again.",
+    "ja": "server.properties を読み書きできませんでした。フォルダーの権限を確認して、もう一度試してください。"
+  },
+  "error.properties.malformed": {
+    "en": "server.properties could not be read because part of it is not in key=value form.",
+    "ja": "server.properties の一部が key=value の形になっていないため、読み込めませんでした。"
+  },
+  "error.properties.missing": {
+    "en": "server.properties does not exist yet. Start the server once to create it.",
+    "ja": "server.properties がまだありません。サーバーを一度起動すると作られます。"
+  },
   "error.registry.open_failed": {
     "en": "The server list could not be opened. Your data has not been changed.",
     "ja": "サーバー一覧を開けませんでした。データは変更されていません。"
@@ -115,6 +159,10 @@
     "en": "Up to 8 servers can run at once. Stop another server first.",
     "ja": "同時に起動できるサーバーは 8 台までです。先にほかのサーバーを停止してください。"
   },
+  "error.server.not_found": {
+    "en": "The server could not be found. It may have been removed.",
+    "ja": "サーバーが見つかりませんでした。削除された可能性があります。"
+  },
   "error.server.not_running": {
     "en": "The server is not running.",
     "ja": "サーバーは起動していません。"
@@ -126,6 +174,42 @@
   "error.server.running": {
     "en": "Stop the server first.",
     "ja": "先にサーバーを停止してください。"
+  },
+  "error.server.unmanaged": {
+    "en": "This server's folder is outside MC-Vector's managed folders, so it cannot be changed here.",
+    "ja": "このサーバーのフォルダーは MC-Vector の管理フォルダーの外にあるため、ここでは変更できません。"
+  },
+  "error.server_settings.invalid_memory": {
+    "en": "The server memory must be between 1024 and 1048576 MB.",
+    "ja": "メモリは1024から1048576 MBの範囲で指定してください。"
+  },
+  "error.server_settings.invalid_name": {
+    "en": "Enter a valid, non-empty server name.",
+    "ja": "有効なサーバー名を入力してください。空の名前は保存できません。"
+  },
+  "error.server_settings.invalid_port": {
+    "en": "The server port must be between 1 and 65535.",
+    "ja": "ポート番号は1から65535の範囲で指定してください。"
+  },
+  "error.server_settings.invalid_request": {
+    "en": "Check the server settings, schedule, Java path, and JVM arguments.",
+    "ja": "サーバー設定、スケジュール、Javaのパス、JVM引数を確認してください。"
+  },
+  "error.server_settings.io": {
+    "en": "The server settings file could not be read or saved. Check folder permissions and try again.",
+    "ja": "サーバー設定ファイルを読み書きできませんでした。フォルダーのアクセス権を確認して、もう一度お試しください。"
+  },
+  "error.server_settings.not_found": {
+    "en": "The server could not be found. Reload the server list and try again.",
+    "ja": "サーバーが見つかりませんでした。一覧を再読み込みして、もう一度お試しください。"
+  },
+  "error.server_settings.registry": {
+    "en": "The server settings registry could not be read or saved. Try again.",
+    "ja": "サーバー設定の登録情報を読み書きできませんでした。もう一度お試しください。"
+  },
+  "error.server_settings.unmanaged": {
+    "en": "The server folder is outside its managed location.",
+    "ja": "サーバーフォルダーが管理対象の場所と一致しません。"
   },
   "error.unknown": {
     "en": "Something went wrong. Try again.",
@@ -371,6 +455,30 @@
     "en": "This screen is not available in the Native edition yet.",
     "ja": "この画面は Native 版ではまだ使えません。"
   },
+  "native.properties.hide": {
+    "en": "Hide",
+    "ja": "隠す"
+  },
+  "native.properties.max": {
+    "en": "Max {value}",
+    "ja": "最大 {value}"
+  },
+  "native.properties.min": {
+    "en": "Min {value}",
+    "ja": "最小 {value}"
+  },
+  "native.properties.saved": {
+    "en": "Saved",
+    "ja": "保存しました"
+  },
+  "native.properties.savedRestart": {
+    "en": "Properties saved. Restart the server to apply them.",
+    "ja": "プロパティを保存しました。反映するにはサーバーを再起動してください。"
+  },
+  "native.properties.show": {
+    "en": "Show",
+    "ja": "表示"
+  },
   "native.server.crashed": {
     "en": "{name} stopped unexpectedly",
     "ja": "{name} が予期せず停止しました"
@@ -386,6 +494,122 @@
   "native.server.stopFailed": {
     "en": "The server could not be stopped",
     "ja": "サーバーを停止できませんでした"
+  },
+  "native.serverSettings.back": {
+    "en": "Back",
+    "ja": "戻る"
+  },
+  "native.serverSettings.chooseJava": {
+    "en": "Choose…",
+    "ja": "選ぶ…"
+  },
+  "native.serverSettings.chooseJavaMessage": {
+    "en": "Choose the java executable to run this server with.",
+    "ja": "このサーバーを動かす java の実行ファイルを選んでください。"
+  },
+  "native.serverSettings.forward": {
+    "en": "Forward",
+    "ja": "進む"
+  },
+  "native.serverSettings.general.autoBackup": {
+    "en": "Automatic Backup",
+    "ja": "自動バックアップ"
+  },
+  "native.serverSettings.general.autoRestart": {
+    "en": "Automatic Restart",
+    "ja": "自動再起動"
+  },
+  "native.serverSettings.general.basic": {
+    "en": "Basic",
+    "ja": "基本"
+  },
+  "native.serverSettings.general.jvm": {
+    "en": "JVM Arguments",
+    "ja": "JVM 引数"
+  },
+  "native.serverSettings.general.notifications": {
+    "en": "Notifications",
+    "ja": "通知"
+  },
+  "native.serverSettings.general.runtime": {
+    "en": "Java and Memory",
+    "ja": "Java とメモリ"
+  },
+  "native.serverSettings.generalComing": {
+    "en": "General Settings are being moved here.",
+    "ja": "全般設定は、ここに移している途中です。"
+  },
+  "native.serverSettings.generalSubtitle": {
+    "en": "Name, software, Java and memory, automatic restarts and backups, and notifications for this server.",
+    "ja": "このサーバーの名前、ソフトウェア、Java とメモリ、自動再起動と自動バックアップ、通知を設定します。"
+  },
+  "native.serverSettings.jvmCustom": {
+    "en": "Custom",
+    "ja": "カスタム"
+  },
+  "native.serverSettings.later": {
+    "en": "Coming in a later version of the Native edition.",
+    "ja": "Native 版の後のバージョンで使えるようになります。"
+  },
+  "native.serverSettings.loadFailed": {
+    "en": "The settings could not be read",
+    "ja": "設定を読み込めませんでした"
+  },
+  "native.serverSettings.menu": {
+    "en": "Server Settings…",
+    "ja": "サーバー設定…"
+  },
+  "native.serverSettings.noServer": {
+    "en": "No server selected",
+    "ja": "サーバーが選ばれていません"
+  },
+  "native.serverSettings.open": {
+    "en": "Open the selected server's settings (⌘;)",
+    "ja": "選んでいるサーバーの設定を開きます（⌘;）"
+  },
+  "native.serverSettings.propertiesSubtitle": {
+    "en": "The values in server.properties. Saved changes apply the next time the server starts.",
+    "ja": "server.properties の値を設定します。保存した変更は、次にサーバーを起動したときに反映されます。"
+  },
+  "native.serverSettings.restartFooter": {
+    "en": "Java, memory and port take effect the next time the server starts.",
+    "ja": "Java、メモリ、ポートは、次にサーバーを起動したときに反映されます。"
+  },
+  "native.serverSettings.retainFooter": {
+    "en": "0 keeps every backup.",
+    "ja": "0 にすると、すべてのバックアップを残します。"
+  },
+  "native.serverSettings.saveFailed": {
+    "en": "The settings could not be saved",
+    "ja": "設定を保存できませんでした"
+  },
+  "native.serverSettings.saved": {
+    "en": "Settings saved",
+    "ja": "設定を保存しました"
+  },
+  "native.serverSettings.savedRestart": {
+    "en": "Settings saved. Restart the server to apply them.",
+    "ja": "設定を保存しました。反映するにはサーバーを再起動してください。"
+  },
+  "native.serverSettings.search": {
+    "en": "Search Settings",
+    "ja": "設定を検索"
+  },
+  "native.serverSettings.showInFinder": {
+    "en": "Show in Finder",
+    "ja": "Finder で表示"
+  },
+  "native.serverSettings.softwareFooter": {
+    "en": "Changing the software or version here only updates the record. Use Upgrade Version to download a new server jar.",
+    "ja": "ここでソフトウェアやバージョンを変えても、記録が変わるだけです。新しいサーバーの jar を取得するには、「バージョンを更新」を使ってください。"
+  },
+  "native.serverSettings.tile.general": {
+    "en": "General",
+    "ja": "全般"
+  },
+  "native.serverSettings.title": {
+    "en": "Server Settings",
+    "ja": "サーバー設定"
   },
   "native.settings.about": {
     "en": "About",
@@ -474,6 +698,18 @@
   "native.settings.thirdPartyNotices": {
     "en": "Third-Party Notices",
     "ja": "サードパーティの表記"
+  },
+  "native.unit.days": {
+    "en": "days",
+    "ja": "日"
+  },
+  "native.unit.minutes": {
+    "en": "min",
+    "ja": "分"
+  },
+  "native.unit.seconds": {
+    "en": "s",
+    "ja": "秒"
   },
   "startup.failed": {
     "en": "MC-Vector could not start",

@@ -24,6 +24,17 @@ use mcvector_core::metric_history::MetricHistorySnapshot;
 use mcvector_core::operations::OperationKind;
 use mcvector_core::operations::ServerOperationManager;
 use mcvector_core::paths;
+use mcvector_core::players::{
+    PlayerEntry as CorePlayerEntry, PlayerListAction as CorePlayerListAction, PlayerListError,
+    PlayerListErrorKind, PlayerListMutation,
+    PlayerListMutationResult as CorePlayerListMutationResult,
+    PlayerListSnapshot as CorePlayerListSnapshot, PlayerListType as CorePlayerListType,
+};
+use mcvector_core::properties::{
+    PropertiesError, PropertiesErrorKind, PropertyEntry as CorePropertyEntry,
+    PropertyLineEnding as CorePropertyLineEnding,
+    ServerPropertiesSnapshot as CoreServerPropertiesSnapshot,
+};
 use mcvector_core::registry::{
     template_from_server, MinecraftServer, ServerRegistry, ServerTemplate,
 };
@@ -33,6 +44,11 @@ use mcvector_core::server_jar;
 use mcvector_core::server_process::{
     self, CommandLimiter, LogStream, ServerContext, ServerEvents, ServerLogEvent, ServerManager,
     ServerStatsEvent, ServerStatus, ServerStatusEvent,
+};
+use mcvector_core::server_settings::{
+    self, AutoBackupScheduleType as CoreAutoBackupScheduleType,
+    ServerSettings as CoreServerSettings, ServerSettingsSaveResult as CoreServerSettingsSaveResult,
+    ServerSettingsUpdate as CoreServerSettingsUpdate,
 };
 
 uniffi::setup_scaffolding!();
@@ -271,13 +287,13 @@ fn start_in(data_dir: PathBuf, bundle_path: String) -> Result<StartOutcome, FfiE
         Ok(LockOutcome::HeldByOther(other)) => {
             return Ok(StartOutcome::HeldByOther {
                 owner: other.map(Into::into),
-            })
+            });
         }
         Err(error) => {
             return Err(core_error(
                 CoreErrorCode::LockUnavailable,
                 format!("The instance lock could not be taken: {}.", error.kind()),
-            ))
+            ));
         }
     };
 
@@ -381,6 +397,213 @@ pub fn get_servers() -> Result<Vec<ServerProfile>, FfiError> {
         )
     })?;
     Ok(servers.into_iter().map(Into::into).collect())
+}
+
+// ---------------------------------------------------------------------------
+// Server general settings (UI-014)
+
+/// The backup schedule selected in the server's general settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AutoBackupScheduleType {
+    Interval,
+    Daily,
+    Weekly,
+}
+
+impl From<CoreAutoBackupScheduleType> for AutoBackupScheduleType {
+    fn from(schedule: CoreAutoBackupScheduleType) -> Self {
+        match schedule {
+            CoreAutoBackupScheduleType::Interval => Self::Interval,
+            CoreAutoBackupScheduleType::Daily => Self::Daily,
+            CoreAutoBackupScheduleType::Weekly => Self::Weekly,
+        }
+    }
+}
+
+impl From<AutoBackupScheduleType> for CoreAutoBackupScheduleType {
+    fn from(schedule: AutoBackupScheduleType) -> Self {
+        match schedule {
+            AutoBackupScheduleType::Interval => Self::Interval,
+            AutoBackupScheduleType::Daily => Self::Daily,
+            AutoBackupScheduleType::Weekly => Self::Weekly,
+        }
+    }
+}
+
+/// Typed Native view of all per-server general settings.
+///
+/// Software and version are editable metadata here; jar upgrades still use
+/// their separate version-upgrade operation. `server_path` is read-only.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ServerSettings {
+    pub server_id: String,
+    pub server_path: String,
+    pub name: String,
+    pub profile_name: String,
+    pub group_name: String,
+    pub software: String,
+    pub version: String,
+    pub memory_mb: u64,
+    pub port: u16,
+    /// `None` selects the system Java runtime.
+    pub java_path: Option<String>,
+    pub jvm_args: String,
+    pub auto_restart_on_crash: bool,
+    pub max_auto_restarts: u32,
+    pub auto_restart_delay_sec: u32,
+    pub auto_backup_enabled: bool,
+    pub auto_backup_interval_min: u32,
+    pub auto_backup_schedule_type: AutoBackupScheduleType,
+    pub auto_backup_time: String,
+    pub auto_backup_weekday: u8,
+    pub auto_backup_retain_count: u32,
+    pub auto_backup_retain_days: u32,
+    pub backup_restart_after_safe_backup: bool,
+    pub notify_on_crash: bool,
+    pub notify_on_start: bool,
+    pub notify_on_high_cpu: bool,
+    pub notify_high_cpu_threshold: u8,
+}
+
+impl From<CoreServerSettings> for ServerSettings {
+    fn from(settings: CoreServerSettings) -> Self {
+        Self {
+            server_id: settings.server_id,
+            server_path: settings.server_path,
+            name: settings.name,
+            profile_name: settings.profile_name,
+            group_name: settings.group_name,
+            software: settings.software,
+            version: settings.version,
+            memory_mb: settings.memory_mb,
+            port: settings.port,
+            java_path: settings.java_path,
+            jvm_args: settings.jvm_args,
+            auto_restart_on_crash: settings.auto_restart_on_crash,
+            max_auto_restarts: settings.max_auto_restarts,
+            auto_restart_delay_sec: settings.auto_restart_delay_sec,
+            auto_backup_enabled: settings.auto_backup_enabled,
+            auto_backup_interval_min: settings.auto_backup_interval_min,
+            auto_backup_schedule_type: settings.auto_backup_schedule_type.into(),
+            auto_backup_time: settings.auto_backup_time,
+            auto_backup_weekday: settings.auto_backup_weekday,
+            auto_backup_retain_count: settings.auto_backup_retain_count,
+            auto_backup_retain_days: settings.auto_backup_retain_days,
+            backup_restart_after_safe_backup: settings.backup_restart_after_safe_backup,
+            notify_on_crash: settings.notify_on_crash,
+            notify_on_start: settings.notify_on_start,
+            notify_on_high_cpu: settings.notify_on_high_cpu,
+            notify_high_cpu_threshold: settings.notify_high_cpu_threshold,
+        }
+    }
+}
+
+/// Full update to the editable general-settings fields.
+///
+/// `backup_restart_after_safe_backup` is optional because the current React
+/// form does not expose it; `None` preserves the stored value.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ServerSettingsUpdate {
+    pub name: String,
+    pub profile_name: String,
+    pub group_name: String,
+    pub software: String,
+    pub version: String,
+    pub memory_mb: u64,
+    pub port: u16,
+    pub java_path: Option<String>,
+    pub jvm_args: String,
+    pub auto_restart_on_crash: bool,
+    pub max_auto_restarts: u32,
+    pub auto_restart_delay_sec: u32,
+    pub auto_backup_enabled: bool,
+    pub auto_backup_interval_min: u32,
+    pub auto_backup_schedule_type: AutoBackupScheduleType,
+    pub auto_backup_time: String,
+    pub auto_backup_weekday: u8,
+    pub auto_backup_retain_count: u32,
+    pub auto_backup_retain_days: u32,
+    pub backup_restart_after_safe_backup: Option<bool>,
+    pub notify_on_crash: bool,
+    pub notify_on_start: bool,
+    pub notify_on_high_cpu: bool,
+    pub notify_high_cpu_threshold: u8,
+}
+
+impl ServerSettingsUpdate {
+    fn into_core(self) -> CoreServerSettingsUpdate {
+        CoreServerSettingsUpdate {
+            name: self.name,
+            profile_name: self.profile_name,
+            group_name: self.group_name,
+            software: self.software,
+            version: self.version,
+            memory_mb: self.memory_mb,
+            port: self.port,
+            java_path: self.java_path,
+            jvm_args: self.jvm_args,
+            auto_restart_on_crash: self.auto_restart_on_crash,
+            max_auto_restarts: self.max_auto_restarts,
+            auto_restart_delay_sec: self.auto_restart_delay_sec,
+            auto_backup_enabled: self.auto_backup_enabled,
+            auto_backup_interval_min: self.auto_backup_interval_min,
+            auto_backup_schedule_type: self.auto_backup_schedule_type.into(),
+            auto_backup_time: self.auto_backup_time,
+            auto_backup_weekday: self.auto_backup_weekday,
+            auto_backup_retain_count: self.auto_backup_retain_count,
+            auto_backup_retain_days: self.auto_backup_retain_days,
+            backup_restart_after_safe_backup: self.backup_restart_after_safe_backup,
+            notify_on_crash: self.notify_on_crash,
+            notify_on_start: self.notify_on_start,
+            notify_on_high_cpu: self.notify_on_high_cpu,
+            notify_high_cpu_threshold: self.notify_high_cpu_threshold,
+        }
+    }
+}
+
+/// Result of saving settings, including whether the new values need a restart.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ServerSettingsSaveResult {
+    pub settings: ServerSettings,
+    pub restart_required: bool,
+}
+
+impl From<CoreServerSettingsSaveResult> for ServerSettingsSaveResult {
+    fn from(result: CoreServerSettingsSaveResult) -> Self {
+        Self {
+            settings: result.settings.into(),
+            restart_required: result.restart_required,
+        }
+    }
+}
+
+/// Reads the typed general settings for one registered server.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn get_server_settings(server_id: String) -> Result<ServerSettings, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    Ok(
+        server_settings::get_server_settings(&operations, data_dir, registry, server_id)
+            .await?
+            .into(),
+    )
+}
+
+/// Saves the typed general settings for one registered server.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn update_server_settings(
+    server_id: String,
+    settings: ServerSettingsUpdate,
+) -> Result<ServerSettingsSaveResult, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    Ok(server_settings::update_server_settings(
+        &operations,
+        data_dir,
+        registry,
+        server_id,
+        settings.into_core(),
+    )
+    .await?
+    .into())
 }
 
 // ---------------------------------------------------------------------------
@@ -1080,6 +1303,277 @@ pub fn accept_server_eula(server_id: String) -> Result<(), FfiError> {
 }
 
 // ---------------------------------------------------------------------------
+// Server properties and player lists (OP-SRV-021, OP-SRV-022, OP-SRV-024, OP-SRV-025)
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PropertyEntry {
+    pub key: String,
+    pub value: String,
+}
+
+impl From<CorePropertyEntry> for PropertyEntry {
+    fn from(entry: CorePropertyEntry) -> Self {
+        Self {
+            key: entry.key,
+            value: entry.value,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PropertyLineEnding {
+    Lf,
+    CrLf,
+    Mixed,
+    None,
+}
+
+impl From<CorePropertyLineEnding> for PropertyLineEnding {
+    fn from(value: CorePropertyLineEnding) -> Self {
+        match value {
+            CorePropertyLineEnding::Lf => Self::Lf,
+            CorePropertyLineEnding::CrLf => Self::CrLf,
+            CorePropertyLineEnding::Mixed => Self::Mixed,
+            CorePropertyLineEnding::None => Self::None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ServerPropertiesSnapshot {
+    pub entries: Vec<PropertyEntry>,
+    pub line_ending: PropertyLineEnding,
+    pub has_bom: bool,
+}
+
+impl From<CoreServerPropertiesSnapshot> for ServerPropertiesSnapshot {
+    fn from(snapshot: CoreServerPropertiesSnapshot) -> Self {
+        Self {
+            entries: snapshot.entries.into_iter().map(Into::into).collect(),
+            line_ending: snapshot.line_ending.into(),
+            has_bom: snapshot.has_bom,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PropertyUpdate {
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct SavePropertiesResult {
+    pub port_changed_to: Option<u16>,
+}
+
+fn properties_error(error: PropertiesError, data_dir: &std::path::Path) -> FfiError {
+    let code = match &error.kind {
+        PropertiesErrorKind::Missing => CoreErrorCode::PropertiesMissing,
+        PropertiesErrorKind::Malformed => CoreErrorCode::PropertiesMalformed,
+        PropertiesErrorKind::Invalid => CoreErrorCode::PropertiesInvalid,
+        PropertiesErrorKind::NotRegistered => CoreErrorCode::ServerNotFound,
+        PropertiesErrorKind::Io => CoreErrorCode::PropertiesIo,
+    };
+    core_error(code, redact(&error.message, data_dir))
+}
+
+/// Reads the registered server's server.properties file without normalizing
+/// line endings or a UTF-8 BOM (OP-SRV-021).
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn get_server_properties(
+    server_id: String,
+) -> Result<ServerPropertiesSnapshot, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    let error_data_dir = data_dir.clone();
+    mcvector_core::properties::get_server_properties(&operations, data_dir, registry, server_id)
+        .await
+        .map(Into::into)
+        .map_err(|error| properties_error(error, &error_data_dir))
+}
+
+/// Applies typed updates while retaining comments, ordering and untouched lines
+/// in server.properties. Returns the server port when it was updated.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn save_server_properties(
+    server_id: String,
+    updates: Vec<PropertyUpdate>,
+) -> Result<SavePropertiesResult, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    let error_data_dir = data_dir.clone();
+    let updates = updates
+        .into_iter()
+        .map(|update| (update.key, update.value))
+        .collect();
+    mcvector_core::properties::save_server_properties(
+        &operations,
+        data_dir,
+        registry,
+        server_id,
+        updates,
+    )
+    .await
+    .map(|port_changed_to| SavePropertiesResult { port_changed_to })
+    .map_err(|error| properties_error(error, &error_data_dir))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlayerEntry {
+    pub uuid: Option<String>,
+    pub name: String,
+    pub level: Option<u8>,
+    pub created: Option<String>,
+    pub source: Option<String>,
+    pub expires: Option<String>,
+    pub reason: Option<String>,
+    pub ip: Option<String>,
+    pub bypasses_player_limit: Option<bool>,
+}
+
+impl From<CorePlayerEntry> for PlayerEntry {
+    fn from(entry: CorePlayerEntry) -> Self {
+        Self {
+            uuid: entry.uuid,
+            name: entry.name,
+            level: entry.level,
+            created: entry.created,
+            source: entry.source,
+            expires: entry.expires,
+            reason: entry.reason,
+            ip: entry.ip,
+            bypasses_player_limit: entry.bypasses_player_limit,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
+pub struct PlayerListSnapshot {
+    pub whitelist: Vec<PlayerEntry>,
+    pub ops: Vec<PlayerEntry>,
+    pub banned_players: Vec<PlayerEntry>,
+    pub banned_ips: Vec<PlayerEntry>,
+}
+
+impl From<CorePlayerListSnapshot> for PlayerListSnapshot {
+    fn from(snapshot: CorePlayerListSnapshot) -> Self {
+        Self {
+            whitelist: snapshot.whitelist.into_iter().map(Into::into).collect(),
+            ops: snapshot.ops.into_iter().map(Into::into).collect(),
+            banned_players: snapshot
+                .banned_players
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+            banned_ips: snapshot.banned_ips.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PlayerListKind {
+    Whitelist,
+    Ops,
+    BannedPlayers,
+    BannedIps,
+}
+
+impl From<PlayerListKind> for CorePlayerListType {
+    fn from(value: PlayerListKind) -> Self {
+        match value {
+            PlayerListKind::Whitelist => Self::Whitelist,
+            PlayerListKind::Ops => Self::Ops,
+            PlayerListKind::BannedPlayers => Self::BannedPlayers,
+            PlayerListKind::BannedIps => Self::BannedIps,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PlayerListAction {
+    Add,
+    Remove,
+}
+
+impl From<PlayerListAction> for CorePlayerListAction {
+    fn from(value: PlayerListAction) -> Self {
+        match value {
+            PlayerListAction::Add => Self::Add,
+            PlayerListAction::Remove => Self::Remove,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlayerListMutationResult {
+    pub lists: PlayerListSnapshot,
+    pub changed: bool,
+    pub canonical_target: String,
+}
+
+impl From<CorePlayerListMutationResult> for PlayerListMutationResult {
+    fn from(result: CorePlayerListMutationResult) -> Self {
+        Self {
+            lists: result.lists.into(),
+            changed: result.changed,
+            canonical_target: result.canonical_target,
+        }
+    }
+}
+
+fn player_list_error(error: PlayerListError, data_dir: &std::path::Path) -> FfiError {
+    let code = match &error.kind {
+        PlayerListErrorKind::InvalidServerId => CoreErrorCode::ServerInvalidRequest,
+        PlayerListErrorKind::ServerNotRegistered => CoreErrorCode::ServerNotFound,
+        PlayerListErrorKind::UnmanagedServer => CoreErrorCode::ServerUnmanaged,
+        PlayerListErrorKind::InvalidPlayerName => CoreErrorCode::PlayerInvalidName,
+        PlayerListErrorKind::InvalidIpAddress => CoreErrorCode::PlayerInvalidIp,
+        PlayerListErrorKind::InvalidListFile => CoreErrorCode::PlayerInvalidFile,
+        PlayerListErrorKind::ListTooLarge => CoreErrorCode::PlayerListTooLarge,
+        PlayerListErrorKind::MalformedList => CoreErrorCode::PlayerMalformedList,
+        PlayerListErrorKind::Io => CoreErrorCode::PlayerIo,
+        PlayerListErrorKind::Operation => CoreErrorCode::ServerOperationFailed,
+    };
+    core_error(code, redact(&error.message, data_dir))
+}
+
+/// Reads all four JSON player lists for the registered, managed server.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn get_player_lists(server_id: String) -> Result<PlayerListSnapshot, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    mcvector_core::players::get_player_lists(&data_dir, &registry, &operations, &server_id)
+        .await
+        .map(Into::into)
+        .map_err(|error| player_list_error(error, &data_dir))
+}
+
+/// Adds or removes a player/IP and returns the persisted lists and canonical
+/// console target. Command dispatch remains a separate Swift call.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn mutate_player_list(
+    server_id: String,
+    list: PlayerListKind,
+    action: PlayerListAction,
+    value: String,
+) -> Result<PlayerListMutationResult, FfiError> {
+    let (data_dir, registry, operations) = session_handles()?;
+    let mutation = PlayerListMutation {
+        list_type: list.into(),
+        action: action.into(),
+        value,
+    };
+    mcvector_core::players::mutate_player_list(
+        &data_dir,
+        &registry,
+        &operations,
+        &server_id,
+        &mutation,
+    )
+    .await
+    .map(Into::into)
+    .map_err(|error| player_list_error(error, &data_dir))
+}
+
+// ---------------------------------------------------------------------------
 // Files (OP-FILE-001..009)
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -1449,12 +1943,25 @@ mod tests {
         // One registered server with its managed folder, imported from the legacy JSON.
         let server_dir = data_dir.join("servers").join("server-1");
         std::fs::create_dir_all(&server_dir).unwrap();
-        std::fs::write(server_dir.join("server.properties"), "motd=E2E\n").unwrap();
+        std::fs::write(
+            server_dir.join("server.properties"),
+            "# managed properties\r\nmotd=E2E\r\nserver-port=25565\r\n",
+        )
+        .unwrap();
+        std::fs::write(
+            server_dir.join("whitelist.json"),
+            r#"[{"uuid":"8667ba71b85a4004af54457a9734eed7","name":"Alex"}]"#,
+        )
+        .unwrap();
+        for name in ["ops.json", "banned-players.json", "banned-ips.json"] {
+            std::fs::write(server_dir.join(name), "[]").unwrap();
+        }
         std::fs::write(
             data_dir.join("servers.json"),
             format!(
                 r#"[{{"id":"server-1","name":"E2E Server","version":"1.21.10","software":"Paper","port":25565,"memory":2048,"path":"{}","status":"offline"}}]"#,
-                server_dir.display()
+                // Windows paths contain backslashes, which JSON must escape.
+                server_dir.display().to_string().replace('\\', "\\\\")
             ),
         )
         .unwrap();
@@ -1467,6 +1974,47 @@ mod tests {
         let servers = get_servers().unwrap();
         assert_eq!(servers.len(), 1);
         assert_eq!(servers[0].path, server_dir.display().to_string());
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+
+        let properties = runtime
+            .block_on(get_server_properties("server-1".into()))
+            .unwrap();
+        assert_eq!(properties.line_ending, PropertyLineEnding::CrLf);
+        assert_eq!(properties.entries[0].key, "motd");
+        let saved = runtime
+            .block_on(save_server_properties(
+                "server-1".into(),
+                vec![PropertyUpdate {
+                    key: "motd".into(),
+                    value: "Native E2E".into(),
+                }],
+            ))
+            .unwrap();
+        assert_eq!(saved.port_changed_to, None);
+        let saved_text = std::fs::read_to_string(server_dir.join("server.properties")).unwrap();
+        assert!(saved_text.starts_with("# managed properties\r\n"));
+        assert!(saved_text.contains("motd=Native E2E\r\n"));
+
+        let player_lists = runtime
+            .block_on(get_player_lists("server-1".into()))
+            .unwrap();
+        assert_eq!(player_lists.whitelist.len(), 1);
+        assert_eq!(player_lists.whitelist[0].name, "Alex");
+        let removed = runtime
+            .block_on(mutate_player_list(
+                "server-1".into(),
+                PlayerListKind::Whitelist,
+                PlayerListAction::Remove,
+                "Alex".into(),
+            ))
+            .unwrap();
+        assert!(removed.changed);
+        assert_eq!(removed.canonical_target, "Alex");
+        assert!(removed.lists.whitelist.is_empty());
+
         // Idempotent.
         assert!(matches!(
             start_in(data_dir.clone(), "/app".into()).unwrap(),
@@ -1474,10 +2022,6 @@ mod tests {
         ));
 
         // Server management through the same async exports the Swift app calls.
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
         let copy = runtime
             .block_on(clone_server("server-1".into(), "E2E Server Copy".into()))
             .unwrap();
@@ -1517,5 +2061,184 @@ mod tests {
             redact("failed at /Users/me/Library/Application Support/x/db", dir),
             "failed at <data>/db"
         );
+    }
+
+    #[test]
+    fn server_settings_records_preserve_core_values_and_request_semantics() {
+        let core_settings = CoreServerSettings {
+            server_id: "server-1".into(),
+            server_path: "/managed/servers/server-1".into(),
+            name: "Survival".into(),
+            profile_name: "Main".into(),
+            group_name: "Production".into(),
+            software: "Paper".into(),
+            version: "1.21.10".into(),
+            memory_mb: 8192,
+            port: 25566,
+            java_path: Some("/usr/bin/java".into()),
+            jvm_args: "-Xms4G -Xmx8G".into(),
+            auto_restart_on_crash: true,
+            max_auto_restarts: 7,
+            auto_restart_delay_sec: 12,
+            auto_backup_enabled: true,
+            auto_backup_interval_min: 90,
+            auto_backup_schedule_type: CoreAutoBackupScheduleType::Weekly,
+            auto_backup_time: "04:30".into(),
+            auto_backup_weekday: 2,
+            auto_backup_retain_count: 5,
+            auto_backup_retain_days: 14,
+            backup_restart_after_safe_backup: true,
+            notify_on_crash: true,
+            notify_on_start: true,
+            notify_on_high_cpu: true,
+            notify_high_cpu_threshold: 87,
+        };
+
+        let settings = ServerSettings::from(core_settings.clone());
+        assert_eq!(settings.server_id, "server-1");
+        assert_eq!(settings.server_path, "/managed/servers/server-1");
+        assert_eq!(settings.name, "Survival");
+        assert_eq!(settings.profile_name, "Main");
+        assert_eq!(settings.group_name, "Production");
+        assert_eq!(settings.software, "Paper");
+        assert_eq!(settings.version, "1.21.10");
+        assert_eq!(settings.memory_mb, 8192);
+        assert_eq!(settings.port, 25566);
+        assert_eq!(settings.java_path.as_deref(), Some("/usr/bin/java"));
+        assert_eq!(settings.jvm_args, "-Xms4G -Xmx8G");
+        assert!(settings.auto_restart_on_crash);
+        assert_eq!(settings.max_auto_restarts, 7);
+        assert_eq!(settings.auto_restart_delay_sec, 12);
+        assert!(settings.auto_backup_enabled);
+        assert_eq!(settings.auto_backup_interval_min, 90);
+        assert_eq!(
+            settings.auto_backup_schedule_type,
+            AutoBackupScheduleType::Weekly
+        );
+        assert_eq!(settings.auto_backup_time, "04:30");
+        assert_eq!(settings.auto_backup_weekday, 2);
+        assert_eq!(settings.auto_backup_retain_count, 5);
+        assert_eq!(settings.auto_backup_retain_days, 14);
+        assert!(settings.backup_restart_after_safe_backup);
+        assert!(settings.notify_on_crash);
+        assert!(settings.notify_on_start);
+        assert!(settings.notify_on_high_cpu);
+        assert_eq!(settings.notify_high_cpu_threshold, 87);
+
+        let saved = ServerSettingsSaveResult::from(CoreServerSettingsSaveResult {
+            settings: core_settings,
+            restart_required: true,
+        });
+        assert!(saved.restart_required);
+        assert_eq!(saved.settings.server_id, "server-1");
+
+        let update = ServerSettingsUpdate {
+            name: "Creative".into(),
+            profile_name: "Build".into(),
+            group_name: "Testing".into(),
+            software: "Paper".into(),
+            version: "1.21.11".into(),
+            memory_mb: 4096,
+            port: 25567,
+            java_path: None,
+            jvm_args: "-Xms2G -Xmx4G".into(),
+            auto_restart_on_crash: false,
+            max_auto_restarts: 3,
+            auto_restart_delay_sec: 5,
+            auto_backup_enabled: false,
+            auto_backup_interval_min: 60,
+            auto_backup_schedule_type: AutoBackupScheduleType::Daily,
+            auto_backup_time: "03:00".into(),
+            auto_backup_weekday: 0,
+            auto_backup_retain_count: 2,
+            auto_backup_retain_days: 7,
+            backup_restart_after_safe_backup: None,
+            notify_on_crash: true,
+            notify_on_start: false,
+            notify_on_high_cpu: false,
+            notify_high_cpu_threshold: 90,
+        }
+        .into_core();
+        assert_eq!(update.name, "Creative");
+        assert_eq!(update.profile_name, "Build");
+        assert_eq!(update.group_name, "Testing");
+        assert_eq!(update.software, "Paper");
+        assert_eq!(update.version, "1.21.11");
+        assert_eq!(update.memory_mb, 4096);
+        assert_eq!(update.port, 25567);
+        assert_eq!(update.java_path, None);
+        assert_eq!(update.jvm_args, "-Xms2G -Xmx4G");
+        assert!(!update.auto_restart_on_crash);
+        assert_eq!(update.max_auto_restarts, 3);
+        assert_eq!(update.auto_restart_delay_sec, 5);
+        assert!(!update.auto_backup_enabled);
+        assert_eq!(update.auto_backup_interval_min, 60);
+        assert_eq!(
+            update.auto_backup_schedule_type,
+            CoreAutoBackupScheduleType::Daily
+        );
+        assert_eq!(update.auto_backup_time, "03:00");
+        assert_eq!(update.auto_backup_weekday, 0);
+        assert_eq!(update.auto_backup_retain_count, 2);
+        assert_eq!(update.auto_backup_retain_days, 7);
+        assert_eq!(update.backup_restart_after_safe_backup, None);
+        assert!(update.notify_on_crash);
+        assert!(!update.notify_on_start);
+        assert!(!update.notify_on_high_cpu);
+        assert_eq!(update.notify_high_cpu_threshold, 90);
+    }
+
+    #[test]
+    fn properties_missing_and_malformed_errors_remain_distinct() {
+        let data_dir = std::path::Path::new("/private/data");
+        let missing = properties_error(
+            PropertiesError {
+                kind: PropertiesErrorKind::Missing,
+                message: "server.properties is missing".into(),
+            },
+            data_dir,
+        );
+        let malformed = properties_error(
+            PropertiesError {
+                kind: PropertiesErrorKind::Malformed,
+                message: "server.properties is malformed".into(),
+            },
+            data_dir,
+        );
+        assert!(matches!(
+            missing,
+            FfiError::Core { ref code, .. } if code == "properties.missing"
+        ));
+        assert!(matches!(
+            malformed,
+            FfiError::Core { ref code, .. } if code == "properties.malformed"
+        ));
+    }
+
+    #[test]
+    fn player_input_errors_have_distinct_stable_codes() {
+        let data_dir = std::path::Path::new("/private/data");
+        let invalid_name = player_list_error(
+            PlayerListError {
+                kind: PlayerListErrorKind::InvalidPlayerName,
+                message: "invalid name".into(),
+            },
+            data_dir,
+        );
+        let invalid_ip = player_list_error(
+            PlayerListError {
+                kind: PlayerListErrorKind::InvalidIpAddress,
+                message: "invalid IP".into(),
+            },
+            data_dir,
+        );
+        assert!(matches!(
+            invalid_name,
+            FfiError::Core { ref code, .. } if code == "player.invalid_name"
+        ));
+        assert!(matches!(
+            invalid_ip,
+            FfiError::Core { ref code, .. } if code == "player.invalid_ip"
+        ));
     }
 }
