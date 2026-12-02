@@ -98,6 +98,8 @@ pub fn compress_items(sources: Vec<PathBuf>, destination: PathBuf) -> Result<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::CoreErrorCode;
+    use std::sync::atomic::AtomicBool;
 
     #[test]
     fn optional_name_gets_a_valid_default_and_progress_is_relative() {
@@ -215,5 +217,123 @@ mod tests {
             std::fs::read(restored.join("server.jar")).unwrap(),
             b"stand-in jar"
         );
+    }
+
+    #[test]
+    fn rejects_invalid_names_and_discards_pre_cancelled_requests() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("server");
+        let backup_dir = root.path().join("backups");
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(source.join("server.properties"), b"online-mode=true").unwrap();
+
+        let invalid = create_backup(
+            &source,
+            &backup_dir,
+            CreateBackupRequest {
+                server_id: "server-1".to_string(),
+                backup_name: Some("invalid?.zip".to_string()),
+                sources: None,
+                compression_level: None,
+                origin: BackupOrigin::Manual,
+            },
+            None,
+            &mut |_| {},
+        )
+        .unwrap_err();
+        assert_eq!(invalid.code, CoreErrorCode::BackupInvalidName);
+        assert!(std::fs::read_dir(&backup_dir).unwrap().next().is_none());
+
+        let cancellation = AtomicBool::new(true);
+        let cancelled = create_backup(
+            &source,
+            &backup_dir,
+            CreateBackupRequest {
+                server_id: "server-1".to_string(),
+                backup_name: Some("cancelled.zip".to_string()),
+                sources: None,
+                compression_level: None,
+                origin: BackupOrigin::Manual,
+            },
+            Some(&cancellation),
+            &mut |_| {},
+        )
+        .unwrap_err();
+        assert_eq!(cancelled.code, CoreErrorCode::OperationCancelled);
+        assert!(!backup_dir.join("cancelled.zip").exists());
+        assert!(std::fs::read_dir(&backup_dir).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn traversal_backup_name_uses_the_invalid_name_error_code() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("server");
+        let backup_dir = root.path().join("backups");
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(source.join("server.properties"), b"online-mode=true").unwrap();
+
+        let error = create_backup(
+            &source,
+            &backup_dir,
+            CreateBackupRequest {
+                server_id: "server-1".to_string(),
+                backup_name: Some("../outside.zip".to_string()),
+                sources: None,
+                compression_level: None,
+                origin: BackupOrigin::Manual,
+            },
+            None,
+            &mut |_| {},
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, CoreErrorCode::BackupInvalidName);
+        assert!(!root.path().join("outside.zip").exists());
+        assert!(std::fs::read_dir(&backup_dir).unwrap().next().is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_a_symlinked_source_entry_without_archiving_external_data() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("server");
+        let outside = root.path().join("outside-secret.txt");
+        let backup_dir = root.path().join("backups");
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(&outside, b"outside data").unwrap();
+        symlink(&outside, source.join("linked.txt")).unwrap();
+
+        let error = create_backup(
+            &source,
+            &backup_dir,
+            CreateBackupRequest {
+                server_id: "server-1".to_string(),
+                backup_name: Some("unsafe.zip".to_string()),
+                sources: None,
+                compression_level: None,
+                origin: BackupOrigin::Manual,
+            },
+            None,
+            &mut |_| {},
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, CoreErrorCode::BackupInvalidSource);
+        assert!(!backup_dir.join("unsafe.zip").exists());
+        assert_eq!(std::fs::read(outside).unwrap(), b"outside data");
+    }
+
+    #[test]
+    fn compress_items_maps_a_missing_source_to_backup_io() {
+        let root = tempfile::tempdir().unwrap();
+        let error = compress_items(
+            vec![root.path().join("missing")],
+            root.path().join("archive.zip"),
+        )
+        .unwrap_err();
+        assert_eq!(error.code, CoreErrorCode::BackupIo);
+        assert!(!root.path().join("archive.zip").exists());
     }
 }
