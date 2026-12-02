@@ -23,3 +23,41 @@ pub fn route_stdout_line(history: Option<&mut MetricHistory>, line: String) -> S
         console_line: tps.is_none().then_some(line),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognized_tps_updates_history_and_is_hidden() {
+        let mut history = MetricHistory::new("s".into(), 4, std::time::Instant::now());
+        let route = route_stdout_line(Some(&mut history), "TPS: 19.5".into());
+        let snapshot = route.metric_snapshot.unwrap();
+        assert_eq!(snapshot.generation, 4);
+        assert_eq!(snapshot.sequence, 1);
+        assert_eq!(snapshot.tps[0].tps, 19.5);
+        assert!(route.console_line.is_none());
+    }
+
+    #[test]
+    fn stale_tps_is_filtered_without_snapshot() {
+        let route = route_stdout_line(None, "TPS: 20".into());
+        assert!(route.metric_snapshot.is_none());
+        assert!(route.console_line.is_none());
+    }
+
+    #[test]
+    fn ordinary_and_invalid_lines_are_preserved_exactly() {
+        for line in ["", "日本語 log ", "TPS: NaN", "TPS: -1", "https: 20"] {
+            let mut history = MetricHistory::new("s".into(), 1, std::time::Instant::now());
+            for route in [
+                route_stdout_line(None, line.into()),
+                route_stdout_line(Some(&mut history), line.into()),
+            ] {
+                assert_eq!(route.console_line.as_deref(), Some(line));
+                assert!(route.metric_snapshot.is_none());
+            }
+            assert_eq!(history.snapshot().sequence, 0);
+        }
+    }
+}
