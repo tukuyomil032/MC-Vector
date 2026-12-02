@@ -8,7 +8,6 @@ struct RootView: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
     @Environment(ServerRuntime.self) private var runtime
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
     @FocusState private var isSearchFieldFocused: Bool
     /// Starts with the sidebar shown; the system sidebar button toggles it.
@@ -28,9 +27,9 @@ struct RootView: View {
         .searchable(text: $app.searchText, placement: .toolbar, prompt: Text(L10n.t("commandPalette.placeholder")))
         .searchFocused($isSearchFieldFocused)
         .searchSuggestions { SearchSuggestions() }
-        // The Server Settings window takes the request itself once it is open.
-        .onChange(of: app.serverSettingsRequest) { _, request in
-            if request != nil { openWindow(id: ServerSettingsWindow.windowID) }
+        // The Settings window takes the request itself once it is open.
+        .onChange(of: app.settingsRequest) { _, request in
+            if request != nil { openWindow(id: SettingsWindow.windowID) }
         }
         .onChange(of: app.isSearchFocused) { _, focus in
             if focus {
@@ -64,13 +63,29 @@ struct RootView: View {
         .onChange(of: runtime.pendingEula) { _, pending in
             if let pending { app.activeSheet = .serverEula(serverID: pending.serverID) }
         }
+        .alert(
+            L10n.t("native.java.missingTitle"),
+            isPresented: Binding(get: { runtime.pendingJava != nil }, set: { if !$0 { runtime.pendingJava = nil } }),
+            presenting: runtime.pendingJava
+        ) { pending in
+            Button(L10n.t("native.java.downloadAndStart", ["major": pending.required])) {
+                Task { await runtime.downloadJavaAndStart() }
+            }
+            .keyboardShortcut(.defaultAction)
+            Button(L10n.t("native.java.startWithSystem")) {
+                Task { await runtime.startWithSystemJava() }
+            }
+            Button(L10n.t("common.cancel"), role: .cancel) { runtime.pendingJava = nil }
+        } message: { pending in
+            Text(javaMissingMessage(pending))
+        }
         .task {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
             #if DEBUG
                 if let id = CaptureState.requestedID {
                     await CaptureState.apply(
-                        id, app: app, feedback: feedback, runtime: runtime, openSettings: openSettings
+                        id, app: app, feedback: feedback, runtime: runtime
                     )
                 }
             #endif
@@ -94,5 +109,21 @@ private struct ShellSheetPlaceholder: View {
         }
         .padding(20)
         .frame(width: 440, height: 260)
+    }
+}
+
+extension RootView {
+    /// "E2E Server (1.21.10) needs Java 21. The system Java is 17."
+    fileprivate func javaMissingMessage(_ pending: ServerRuntime.PendingJava) -> String {
+        let server = app.servers.first { $0.id == pending.serverID }
+        var text = L10n.t(
+            "native.java.missingMessage",
+            ["name": server?.name ?? "", "version": server?.version ?? "", "major": pending.required])
+        if let system = pending.systemMajor {
+            text += "\n" + L10n.t("native.java.missingSystem", ["major": system])
+        } else {
+            text += "\n" + L10n.t("native.java.missingNoSystem")
+        }
+        return text
     }
 }

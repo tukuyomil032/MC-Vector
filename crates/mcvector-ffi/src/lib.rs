@@ -474,7 +474,7 @@ pub struct ServerSettings {
     pub version: String,
     pub memory_mb: u64,
     pub port: u16,
-    /// `None` selects the system Java runtime.
+    /// `None` selects Java automatically. Use the system Java sentinel to force PATH.
     pub java_path: Option<String>,
     pub jvm_args: String,
     pub auto_restart_on_crash: bool,
@@ -1206,6 +1206,7 @@ impl ServerEvents for FfiServerEvents {
 
 fn server_context(data_dir: PathBuf) -> ServerContext {
     ServerContext {
+        java_registry: java_runtimes::java_store(&data_dir),
         data_dir,
         events: Arc::new(FfiServerEvents),
     }
@@ -2893,6 +2894,28 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
+
+        let version_status = runtime
+            .block_on(server_jar_version_status("server-1".into()))
+            .unwrap();
+        assert_eq!(version_status.registered_version, "1.21.10");
+        assert_eq!(version_status.detected_version, None);
+        assert!(!version_status.mismatch);
+        assert_eq!(
+            runtime
+                .block_on(sync_version_from_jar("server-1".into()))
+                .unwrap(),
+            version_status
+        );
+        assert!(matches!(
+            runtime
+                .block_on(server_jar_version_availability(
+                    "Custom".into(),
+                    "1.21.10".into()
+                ))
+                .unwrap(),
+            ServerJarVersionAvailability::None { reason } if !reason.is_empty()
+        ));
 
         let plugin_dir = server_dir.join("plugins");
         std::fs::create_dir(&plugin_dir).unwrap();

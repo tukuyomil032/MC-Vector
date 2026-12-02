@@ -17,68 +17,53 @@ enum GeneralSettingsCategory: String, CaseIterable, Identifiable, Sendable {
 
     var titleKey: String { "native.serverSettings.general.\(rawValue)" }
 
-    var symbol: String {
-        switch self {
-        case .basic: "server.rack"
-        case .runtime: "memorychip"
-        case .jvm: "cpu"
-        case .autoRestart: "arrow.clockwise"
-        case .autoBackup: "clock.arrow.circlepath"
-        case .notifications: "bell.badge"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .basic: .blue
-        case .runtime: .orange
-        case .jvm: .indigo
-        case .autoRestart: .green
-        case .autoBackup: .teal
-        case .notifications: .red
-        }
-    }
-
-    /// Row titles, for the overview subtitle and for search.
-    var rowKeys: [String] {
+    /// Sections (title key suffix, row title keys) of the rows always shown,
+    /// in page order; the settings search lists rows under these titles.
+    var sections: [(id: String, rows: [String])] {
         switch self {
         case .basic:
             [
-                "serverSettings.serverName", "serverSettings.profileName", "serverSettings.groupName",
-                "serverSettings.serverSoftware", "serverSettings.version", "serverSettings.savePath",
+                ("name", ["serverSettings.serverName", "serverSettings.profileName", "serverSettings.groupName"]),
+                ("version", ["serverSettings.serverSoftware", "serverSettings.version"]),
+                ("location", ["serverSettings.savePath"]),
             ]
-        case .runtime: ["serverSettings.javaRuntime", "serverSettings.memory", "serverSettings.port"]
-        case .jvm: ["serverSettings.jvmArgs.presetsLabel", "serverSettings.jvmArgs.customLabel"]
+        case .runtime:
+            [
+                ("java", ["serverSettings.javaRuntime"]),
+                ("memoryPort", ["serverSettings.memory", "serverSettings.port"]),
+            ]
+        case .jvm: [("jvm", ["serverSettings.jvmArgs.presetsLabel", "serverSettings.jvmArgs.customLabel"])]
         case .autoRestart:
             [
-                "serverSettings.autoRestart.title", "serverSettings.autoRestart.maxRetries",
-                "serverSettings.autoRestart.delaySeconds",
+                (
+                    "autoRestart",
+                    [
+                        "serverSettings.autoRestart.title", "serverSettings.autoRestart.maxRetries",
+                        "serverSettings.autoRestart.delaySeconds",
+                    ]
+                )
             ]
         case .autoBackup:
             [
-                "serverSettings.autoBackup.title", "serverSettings.autoBackup.scheduleType",
-                "serverSettings.autoBackup.retainCount", "serverSettings.autoBackup.retainDays",
+                ("autoBackup", ["serverSettings.autoBackup.title", "serverSettings.autoBackup.scheduleType"]),
+                ("retention", ["serverSettings.autoBackup.retainCount", "serverSettings.autoBackup.retainDays"]),
             ]
         case .notifications:
             [
-                "serverSettings.notifications.onCrash", "serverSettings.notifications.onStart",
-                "serverSettings.notifications.onHighCpu", "serverSettings.notifications.cpuThreshold",
+                ("notifyEvents", ["serverSettings.notifications.onCrash", "serverSettings.notifications.onStart"]),
+                (
+                    "notifyCpu",
+                    ["serverSettings.notifications.onHighCpu", "serverSettings.notifications.cpuThreshold"]
+                ),
             ]
         }
     }
-
-    func matches(_ query: String) -> Bool {
-        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return ([titleKey] + rowKeys).contains { L10n.t($0).lowercased().contains(needle) }
-    }
 }
 
-/// The General half of the Server Settings window.
+/// A page of the Server tile: its General Settings categories, each as titled sections.
 struct GeneralSettingsPage: View {
-    let page: ServerSettingsPage
-    let search: String
+    let page: ServerPage
     let model: GeneralSettingsModel
-    let open: (ServerSettingsPage) -> Void
 
     var body: some View {
         switch model.load {
@@ -93,48 +78,13 @@ struct GeneralSettingsPage: View {
                 Button(L10n.t("properties.retry")) { Task { await model.reload() } }
             }
         case .loaded:
-            if !search.isEmpty {
-                let found = GeneralSettingsCategory.allCases.filter { $0.matches(search) }
-                if found.isEmpty {
-                    ContentUnavailableView.search(text: search)
-                } else {
-                    Form {
-                        ForEach(found) { category in
-                            Section(L10n.t(category.titleKey)) { GeneralRows(category: category, model: model) }
-                        }
-                    }
-                    .formStyle(.grouped)
-                }
-            } else if case .category(_, let id) = page, let category = GeneralSettingsCategory(rawValue: id) {
-                Form {
+            Form {
+                ForEach(page.categories) { category in
                     GeneralRows(category: category, model: model)
                 }
-                .formStyle(.grouped)
-            } else {
-                overview
             }
+            .formStyle(.grouped)
         }
-    }
-
-    private var overview: some View {
-        Form {
-            Section {
-                SettingsHero(
-                    symbol: ServerSettingsSection.general.symbol, color: ServerSettingsSection.general.color,
-                    title: L10n.t("nav.generalSettings"), subtitle: L10n.t("native.serverSettings.generalSubtitle"))
-            }
-            .listRowBackground(Color.clear)
-            Section {
-                ForEach(GeneralSettingsCategory.allCases) { category in
-                    SettingsLinkRow(
-                        title: L10n.t(category.titleKey),
-                        subtitle: category.rowKeys.prefix(3).map { L10n.t($0) }.joined(separator: "、"),
-                        symbol: category.symbol, color: category.tint
-                    ) { open(.category(.general, category.id)) }
-                }
-            }
-        }
-        .formStyle(.grouped)
     }
 }
 
@@ -142,8 +92,11 @@ struct GeneralSettingsPage: View {
 private struct GeneralRows: View {
     let category: GeneralSettingsCategory
     let model: GeneralSettingsModel
-    @Environment(\.openSettings) private var openSettings
+    @Environment(AppState.self) private var app
     @State private var showsUpgrade = false
+    @State private var versionStatus: ServerJarVersionStatus?
+    @State private var javaRuntimes: [JavaRuntimeRecord] = []
+    @State private var javaResolution: JavaResolution?
 
     var body: some View {
         if model.draft != nil {
@@ -187,114 +140,152 @@ private struct GeneralRows: View {
 
     // MARK: Sections
 
+    private func header(_ id: String) -> some View {
+        Text(L10n.t("native.settings.serverSection.\(id)"))
+    }
+
     @ViewBuilder
     private var basic: some View {
         Section {
-            SettingsRow(title: L10n.t("serverSettings.serverName")) {
+            SettingsRow(key: "serverSettings.serverName") {
                 TextField(L10n.t("serverSettings.serverName"), text: field(\.name, ""))
                     .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 260)
             }
-            SettingsRow(title: L10n.t("serverSettings.profileName")) {
+            SettingsRow(key: "serverSettings.profileName") {
                 TextField(
                     L10n.t("serverSettings.profileName"), text: field(\.profileName, ""),
                     prompt: Text(L10n.t("serverSettings.profileNamePlaceholder"))
                 )
                 .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 260)
             }
-            SettingsRow(title: L10n.t("serverSettings.groupName")) {
+            SettingsRow(key: "serverSettings.groupName") {
                 TextField(
                     L10n.t("serverSettings.groupName"), text: field(\.groupName, ""),
                     prompt: Text(L10n.t("serverSettings.groupNamePlaceholder"))
                 )
                 .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 260)
             }
+        } header: {
+            header("name")
         }
         Section {
-            SoftwarePicker(
-                options: CoreClient.softwareOptions(), extra: draft.software, selection: field(\.software, ""))
-            VersionMenu(
-                title: L10n.t("serverSettings.version"),
-                versions: Self.versions(including: draft.version), selection: field(\.version, ""))
-            SettingsRow(title: L10n.t("serverSettings.versionUpgrade.buttonLabel")) {
-                Button(L10n.t("serverSettings.versionUpgrade.buttonLabel")) { showsUpgrade = true }
-                    .sheet(isPresented: $showsUpgrade) {
-                        UpgradeWizard(serverID: model.serverID) { Task { await model.reload() } }
+            // Software and version change only through the wizard, which
+            // replaces the server JAR; here they are read-only.
+            SettingsRow(key: "serverSettings.serverSoftware") {
+                Text(draft.software).foregroundStyle(.secondary)
+            }
+            SettingsRow(
+                key: "serverSettings.version",
+                note: versionMismatch.map { L10n.t("native.upgrade.mismatch", ["version": $0]) }
+            ) {
+                HStack(spacing: 10) {
+                    Text(draft.version).monospacedDigit().foregroundStyle(.secondary)
+                    if versionMismatch != nil {
+                        Button(L10n.t("native.upgrade.syncFromJar")) { Task { await syncVersion() } }
+                            .transition(.opacity)
                     }
-                    #if DEBUG
-                        .task {
-                            if CaptureState.requestedID == "SERVERSETTINGS-upgrade" {
-                                try? await Task.sleep(for: .milliseconds(300))
-                                showsUpgrade = true
+                    Button(L10n.t("native.upgrade.changeButton")) { showsUpgrade = true }
+                        .sheet(isPresented: $showsUpgrade) {
+                            UpgradeWizard(serverID: model.serverID) {
+                                Task {
+                                    await model.reload()
+                                    await loadVersionStatus()
+                                }
                             }
                         }
-                    #endif
+                        #if DEBUG
+                            .task {
+                                if CaptureState.requestedID == "SERVERSETTINGS-upgrade" {
+                                    try? await Task.sleep(for: .milliseconds(300))
+                                    showsUpgrade = true
+                                }
+                            }
+                        #endif
+                }
             }
-        } footer: {
-            Text(L10n.t("native.serverSettings.softwareFooter"))
+        } header: {
+            header("version")
         }
         Section {
-            SettingsRow(title: L10n.t("serverSettings.savePath")) {
-                HStack(spacing: 8) {
-                    Text(model.saved?.serverPath ?? "")
-                        .font(.callout.monospaced())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textSelection(.enabled)
-                    Button(L10n.t("native.serverSettings.showInFinder")) {
-                        if let path = model.saved?.serverPath {
-                            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                        }
+            SettingsRow(key: "serverSettings.savePath", subtitle: model.saved?.serverPath) {
+                Button(L10n.t("native.serverSettings.showInFinder")) {
+                    if let path = model.saved?.serverPath {
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
                     }
                 }
             }
+        } header: {
+            header("location")
         }
+        .task(id: model.serverID) { await loadVersionStatus() }
     }
 
+    /// The version the JAR reports, when it differs from the registered one.
+    private var versionMismatch: String? {
+        guard let status = versionStatus, status.mismatch else { return nil }
+        return status.detectedVersion
+    }
+}
+
+// The remaining sections and the Java runtime choice, apart so the struct
+// body stays within the lint limit.
+extension GeneralRows {
     @ViewBuilder
     private var runtime: some View {
         Section {
-            SettingsRow(title: L10n.t("serverSettings.javaRuntime")) {
+            SettingsRow(
+                key: "serverSettings.javaRuntime", note: javaCaption,
+                noteColor: javaMissing ? .orange : .secondary
+            ) {
                 HStack(spacing: 8) {
-                    Picker(L10n.t("serverSettings.javaRuntime"), selection: field(\.javaPath, nil)) {
-                        Text(L10n.t("serverSettings.javaSystemDefault")).tag(String?.none)
-                        if let path = draft.javaPath {
+                    Picker(L10n.t("serverSettings.javaRuntime"), selection: javaSelection) {
+                        Text(L10n.t("native.serverSettings.javaAutomatic")).tag(String?.none)
+                        if !javaRuntimes.isEmpty { Divider() }
+                        ForEach(javaRuntimes, id: \.path) { runtime in
+                            Text(Self.runtimeLabel(runtime)).tag(String?.some(runtime.path))
+                        }
+                        Divider()
+                        Text(L10n.t("serverSettings.javaSystemDefault"))
+                            .tag(String?.some(CoreClient.systemJavaSentinel))
+                        if let path = draft.javaPath, path != CoreClient.systemJavaSentinel,
+                            !javaRuntimes.contains(where: { $0.path == path })
+                        {
                             Text(path).tag(String?.some(path))
                         }
                     }
                     .labelsHidden()
                     .fixedSize()
                     Button(L10n.t("native.serverSettings.chooseJava")) { chooseJava() }
+                    Button(L10n.t("native.serverSettings.manageJavaShort")) { app.openSettings(.app(.java)) }
+                        .help(L10n.t("serverSettings.manageJava"))
                 }
+                .task(id: "\(draft.javaPath ?? "auto")-\(draft.version)-\(draft.software)") { await loadJava() }
             }
-            SettingsRow(title: L10n.t("serverSettings.manageJava")) {
-                Button(L10n.t("serverSettings.manageJava")) {
-                    SettingsNavigation.shared.open(.java)
-                    openSettings()
-                }
-            }
+        } header: {
+            header("java")
         }
         Section {
-            SettingsRow(title: L10n.t("serverSettings.memory")) {
+            SettingsRow(key: "serverSettings.memory") {
                 RollingNumberField(
                     title: L10n.t("serverSettings.memory"), text: number(\.memoryMb), range: 1024...1_048_576,
                     unit: "MB", step: 512
                 )
                 .fixedSize()
             }
-            SettingsRow(title: L10n.t("serverSettings.port")) {
+            MemoryBar(memoryMB: draft.memoryMb)
+            SettingsRow(key: "serverSettings.port") {
                 RollingNumberField(title: L10n.t("serverSettings.port"), text: number(\.port), range: 1...65535)
                     .fixedSize()
             }
-        } footer: {
-            Text(L10n.t("native.serverSettings.restartFooter"))
+        } header: {
+            header("memoryPort")
         }
     }
 
     @ViewBuilder
     private var jvm: some View {
         Section {
-            SettingsRow(title: L10n.t("serverSettings.jvmArgs.presetsLabel")) {
+            SettingsRow(key: "serverSettings.jvmArgs.presetsLabel") {
                 Picker(L10n.t("serverSettings.jvmArgs.presetsLabel"), selection: preset) {
                     Text(L10n.t("native.serverSettings.jvmCustom")).tag(JvmPreset?.none)
                     ForEach(JvmPreset.allCases) { preset in
@@ -307,6 +298,7 @@ private struct GeneralRows: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.t("serverSettings.jvmArgs.customLabel"))
+                    .infoHint(L10n.help("serverSettings.jvmArgs.customLabel") ?? "")
                 TextEditor(text: field(\.jvmArgs, ""))
                     .font(.callout.monospaced())
                     .frame(minHeight: 90)
@@ -315,29 +307,27 @@ private struct GeneralRows: View {
                     .background(.background.secondary, in: RoundedRectangle(cornerRadius: 6))
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
             }
-        } footer: {
-            Text(L10n.t("serverSettings.jvmArgs.help"))
+            .id(L10n.t("serverSettings.jvmArgs.customLabel"))
+        } header: {
+            header("jvm")
         }
     }
 
     @ViewBuilder
     private var autoRestart: some View {
         Section {
-            SettingsRow(
-                title: L10n.t("serverSettings.autoRestart.title"),
-                help: L10n.t("serverSettings.autoRestart.enableDescription")
-            ) {
+            SettingsRow(key: "serverSettings.autoRestart.title") {
                 Toggle("", isOn: toggle(\.autoRestartOnCrash)).toggleStyle(.switch).labelsHidden()
             }
             if draft.autoRestartOnCrash {
-                SettingsRow(title: L10n.t("serverSettings.autoRestart.maxRetries")) {
+                SettingsRow(key: "serverSettings.autoRestart.maxRetries") {
                     RollingNumberField(
                         title: L10n.t("serverSettings.autoRestart.maxRetries"), text: number(\.maxAutoRestarts),
                         range: 0...20
                     )
                     .fixedSize()
                 }
-                SettingsRow(title: L10n.t("serverSettings.autoRestart.delaySeconds")) {
+                SettingsRow(key: "serverSettings.autoRestart.delaySeconds") {
                     RollingNumberField(
                         title: L10n.t("serverSettings.autoRestart.delaySeconds"),
                         text: number(\.autoRestartDelaySec), range: 1...300, unit: L10n.t("native.unit.seconds")
@@ -345,20 +335,19 @@ private struct GeneralRows: View {
                     .fixedSize()
                 }
             }
+        } header: {
+            header("autoRestart")
         }
     }
 
     @ViewBuilder
     private var autoBackup: some View {
         Section {
-            SettingsRow(
-                title: L10n.t("serverSettings.autoBackup.title"),
-                help: L10n.t("serverSettings.autoBackup.enableDescription")
-            ) {
+            SettingsRow(key: "serverSettings.autoBackup.title") {
                 Toggle("", isOn: toggle(\.autoBackupEnabled)).toggleStyle(.switch).labelsHidden()
             }
             if draft.autoBackupEnabled {
-                SettingsRow(title: L10n.t("serverSettings.autoBackup.scheduleType")) {
+                SettingsRow(key: "serverSettings.autoBackup.scheduleType") {
                     Picker(
                         L10n.t("serverSettings.autoBackup.scheduleType"),
                         selection: Binding(
@@ -380,7 +369,7 @@ private struct GeneralRows: View {
                 }
                 switch draft.autoBackupScheduleType {
                 case .interval:
-                    SettingsRow(title: L10n.t("serverSettings.autoBackup.intervalMinutes")) {
+                    SettingsRow(key: "serverSettings.autoBackup.intervalMinutes") {
                         RollingNumberField(
                             title: L10n.t("serverSettings.autoBackup.intervalMinutes"),
                             text: number(\.autoBackupIntervalMin), range: 1...1440, unit: L10n.t("native.unit.minutes")
@@ -389,7 +378,7 @@ private struct GeneralRows: View {
                     }
                 case .daily, .weekly:
                     if draft.autoBackupScheduleType == .weekly {
-                        SettingsRow(title: L10n.t("serverSettings.autoBackup.weekday")) {
+                        SettingsRow(key: "serverSettings.autoBackup.weekday") {
                             Picker(
                                 L10n.t("serverSettings.autoBackup.weekday"), selection: field(\.autoBackupWeekday, 0)
                             ) {
@@ -401,7 +390,7 @@ private struct GeneralRows: View {
                             .fixedSize()
                         }
                     }
-                    SettingsRow(title: L10n.t("serverSettings.autoBackup.executionTime")) {
+                    SettingsRow(key: "serverSettings.autoBackup.executionTime") {
                         DatePicker(
                             L10n.t("serverSettings.autoBackup.executionTime"), selection: backupTime,
                             displayedComponents: .hourAndMinute
@@ -409,26 +398,31 @@ private struct GeneralRows: View {
                         .labelsHidden()
                     }
                 }
+                BackupTimeline(
+                    type: draft.autoBackupScheduleType, intervalMinutes: draft.autoBackupIntervalMin,
+                    weekday: draft.autoBackupWeekday, time: draft.autoBackupTime)
             }
+        } header: {
+            header("autoBackup")
         }
         if draft.autoBackupEnabled {
             Section {
-                SettingsRow(title: L10n.t("serverSettings.autoBackup.retainCount")) {
+                SettingsRow(key: "serverSettings.autoBackup.retainCount") {
                     RollingNumberField(
                         title: L10n.t("serverSettings.autoBackup.retainCount"),
                         text: number(\.autoBackupRetainCount), range: 0...999
                     )
                     .fixedSize()
                 }
-                SettingsRow(title: L10n.t("serverSettings.autoBackup.retainDays")) {
+                SettingsRow(key: "serverSettings.autoBackup.retainDays") {
                     RollingNumberField(
                         title: L10n.t("serverSettings.autoBackup.retainDays"), text: number(\.autoBackupRetainDays),
                         range: 0...365, unit: L10n.t("native.unit.days")
                     )
                     .fixedSize()
                 }
-            } footer: {
-                Text(L10n.t("native.serverSettings.retainFooter"))
+            } header: {
+                header("retention")
             }
         }
     }
@@ -436,17 +430,21 @@ private struct GeneralRows: View {
     @ViewBuilder
     private var notifications: some View {
         Section {
-            SettingsRow(title: L10n.t("serverSettings.notifications.onCrash")) {
+            SettingsRow(key: "serverSettings.notifications.onCrash") {
                 Toggle("", isOn: toggle(\.notifyOnCrash)).toggleStyle(.switch).labelsHidden()
             }
-            SettingsRow(title: L10n.t("serverSettings.notifications.onStart")) {
+            SettingsRow(key: "serverSettings.notifications.onStart") {
                 Toggle("", isOn: toggle(\.notifyOnStart)).toggleStyle(.switch).labelsHidden()
             }
-            SettingsRow(title: L10n.t("serverSettings.notifications.onHighCpu")) {
+        } header: {
+            header("notifyEvents")
+        }
+        Section {
+            SettingsRow(key: "serverSettings.notifications.onHighCpu") {
                 Toggle("", isOn: toggle(\.notifyOnHighCpu)).toggleStyle(.switch).labelsHidden()
             }
             if draft.notifyOnHighCpu {
-                SettingsRow(title: L10n.t("serverSettings.notifications.cpuThreshold")) {
+                SettingsRow(key: "serverSettings.notifications.cpuThreshold") {
                     HStack(spacing: 10) {
                         Slider(value: cpuThreshold, in: 1...100, step: 1).frame(width: 180)
                         Text("\(draft.notifyHighCpuThreshold)%")
@@ -457,17 +455,14 @@ private struct GeneralRows: View {
                     }
                 }
             }
+        } header: {
+            header("notifyCpu")
         }
     }
 
     // MARK: Helpers
 
     private static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-
-    private static func versions(including current: String) -> [String] {
-        let bundled = CreateServerModel.loadBundledVersions()
-        return bundled.contains(current) || current.isEmpty ? bundled : [current] + bundled
-    }
 
     private var preset: Binding<JvmPreset?> {
         Binding(
@@ -494,6 +489,64 @@ private struct GeneralRows: View {
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
                 model.draft?.autoBackupTime = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
             })
+    }
+
+    private func loadVersionStatus() async {
+        let status = try? await CoreClient.serverJarVersionStatus(serverID: model.serverID)
+        withAnimation(Motion.standard) { versionStatus = status }
+    }
+
+    /// Writes the version found in the JAR to the registry.
+    private func syncVersion() async {
+        if let status = try? await CoreClient.syncVersionFromJar(serverID: model.serverID) {
+            withAnimation(Motion.standard) { versionStatus = status }
+            await model.reload()
+        }
+    }
+
+    /// The draft's java_path; nil (Automatic) and empty both mean Automatic.
+    private var javaSelection: Binding<String?> {
+        Binding(
+            get: {
+                guard let path = model.draft?.javaPath, !path.isEmpty else { return nil }
+                return path
+            },
+            set: { model.draft?.javaPath = $0 })
+    }
+
+    private static func runtimeLabel(_ runtime: JavaRuntimeRecord) -> String {
+        var parts = [L10n.t("javaManager.versionTitle", ["version": runtime.major])]
+        if let version = runtime.version { parts.append(version) }
+        parts.append(L10n.t(runtime.origin == .managed ? "native.java.managed" : "native.java.custom"))
+        return parts.joined(separator: " · ")
+    }
+
+    private func loadJava() async {
+        javaRuntimes = ((try? await CoreClient.javaRuntimes()) ?? []).filter(\.available).sorted { $0.major > $1.major }
+        // The resolution reflects the saved settings, so show it for Automatic only
+        // while the draft still says Automatic.
+        javaResolution = try? await CoreClient.resolveJava(serverID: model.serverID)
+    }
+
+    private var javaMissing: Bool {
+        if case .missing = javaResolution?.choice { return true }
+        return false
+    }
+
+    /// Under Automatic: which Java the next start will use, or what is missing.
+    private var javaCaption: String? {
+        guard javaSelection.wrappedValue == nil, let resolution = javaResolution else { return nil }
+        switch resolution.choice {
+        case .installed(_, let major, _, _, _):
+            return L10n.t("native.serverSettings.javaAutoInstalled", ["major": major])
+        case .system(let major):
+            return major.map { L10n.t("native.serverSettings.javaAutoSystemMajor", ["major": $0]) }
+                ?? L10n.t("native.serverSettings.javaAutoSystem")
+        case .missing(let required, _):
+            return L10n.t("native.serverSettings.javaAutoMissing", ["major": required])
+        case .explicit, .systemDefault:
+            return nil
+        }
     }
 
     private func chooseJava() {

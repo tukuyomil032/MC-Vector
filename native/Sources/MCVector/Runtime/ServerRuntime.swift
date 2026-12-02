@@ -40,6 +40,23 @@ final class ServerRuntime {
     private var lastHighCpuNotice: [String: Date] = [:]
     static let highCpuCooldown: TimeInterval = 5 * 60
     private(set) var pendingEula: PendingEula?
+
+    /// A start or restart under Automatic Java when no installed or system Java
+    /// is new enough: the user picks download, system Java or cancel.
+    struct PendingJava: Equatable, Identifiable {
+        let serverID: String
+        let action: PendingEula.Action
+        let required: UInt32
+        let systemMajor: UInt32?
+        var id: String { serverID }
+    }
+
+    var pendingJava: PendingJava?
+    /// Java being downloaded for a waiting start: the server, the major and
+    /// 0...1 (nil while the size is unknown). The toolbar shows it.
+    private(set) var javaDownload: (serverID: String, major: UInt32, fraction: Double?)?
+    /// Starts that already passed the Java check (the user chose system Java).
+    private var javaCheckPassed: Set<String> = []
     private var nextEntryID = 0
 
     private let feedback: FeedbackCenter
@@ -78,7 +95,13 @@ final class ServerRuntime {
     func start(_ serverID: String) async {
         guard ServerStatusStyle.canStart(status(of: serverID)) else { return }
         guard ensureEula(serverID, then: .start) else { return }
+        // Starting from here: the Java check awaits, and a second click must
+        // not slip past the status guard meanwhile.
         transitional[serverID] = "starting"
+        guard await ensureJava(serverID, then: .start) else {
+            transitional[serverID] = nil
+            return
+        }
         do throws(CoreError) {
             try await CoreClient.startServer(id: serverID)
         } catch {
@@ -107,6 +130,7 @@ final class ServerRuntime {
     func restart(_ serverID: String) async {
         guard status(of: serverID) == "online" else { return }
         guard ensureEula(serverID, then: .restart) else { return }
+        guard await ensureJava(serverID, then: .restart) else { return }
         transitional[serverID] = "restarting"
         defer { transitional[serverID] = nil }
         do throws(CoreError) {
@@ -133,6 +157,61 @@ final class ServerRuntime {
     /// Sends a console command. Throws so the Console keeps the input on failure.
     func send(_ command: String, to serverID: String) async throws(CoreError) {
         try await CoreClient.sendCommand(id: serverID, command: command)
+    }
+
+    // MARK: Java
+
+    /// True when the server can start with a suitable Java; otherwise asks.
+    /// Only Automatic servers can be missing one; explicit choices pass.
+    private func ensureJava(_ serverID: String, then action: PendingEula.Action) async -> Bool {
+        if javaCheckPassed.remove(serverID) != nil { return true }
+        guard let resolution = try? await CoreClient.resolveJava(serverID: serverID),
+            case .missing(let required, let systemMajor) = resolution.choice
+        else { return true }
+        pendingJava = PendingJava(serverID: serverID, action: action, required: required, systemMajor: systemMajor)
+        return false
+    }
+
+    private func resume(_ pending: PendingJava) async {
+        javaCheckPassed.insert(pending.serverID)
+        switch pending.action {
+        case .start: await start(pending.serverID)
+        case .restart: await restart(pending.serverID)
+        }
+        javaCheckPassed.remove(pending.serverID)
+    }
+
+    /// Starts with the system `java` although it is too old (the user chose to).
+    func startWithSystemJava() async {
+        guard let pending = pendingJava else { return }
+        pendingJava = nil
+        await resume(pending)
+    }
+
+    /// Downloads the required Java, which Automatic then picks, and starts.
+    func downloadJavaAndStart() async {
+        guard let pending = pendingJava else { return }
+        pendingJava = nil
+        let operation = CoreClient.installJava(major: pending.required)
+        javaDownload = (pending.serverID, pending.required, nil)
+        feedback.toast(.info, L10n.t("native.java.downloading", ["major": pending.required]))
+        let watcher = Task {
+            for await event in operation.progress where event.total > 0 {
+                javaDownload = (pending.serverID, pending.required, Double(event.downloaded) / Double(event.total))
+            }
+        }
+        defer {
+            watcher.cancel()
+            javaDownload = nil
+        }
+        do {
+            _ = try await operation.value()
+            feedback.toast(.success, L10n.t("javaManager.toast.downloadSuccess", ["version": pending.required]))
+        } catch {
+            feedback.showError(L10n.t("javaManager.toast.downloadFailed"), message: error.uiText)
+            return
+        }
+        await resume(pending)
     }
 
     // MARK: EULA
@@ -211,7 +290,8 @@ final class ServerRuntime {
         let serverID = snapshot.serverId
         guard liveStatus[serverID] == "online" else { return }
         if let shown = metrics[serverID],
-           shown.generation == snapshot.generation, shown.sequence >= snapshot.sequence {
+            shown.generation == snapshot.generation, shown.sequence >= snapshot.sequence
+        {
             return
         }
         metrics[serverID] = snapshot
@@ -245,20 +325,20 @@ final class ServerRuntime {
             body: "\(profile.name): \(Int(sample.cpu.rounded()))%"
         )
         #if DEBUG
-        CaptureState.note("[capture] high cpu notice: \(profile.name) \(Int(sample.cpu.rounded()))%")
+            CaptureState.note("[capture] high cpu notice: \(profile.name) \(Int(sample.cpu.rounded()))%")
         #endif
     }
 
     #if DEBUG
-    /// Capture tooling: fills a server's console and status without a process.
-    func setForCapture(serverID: String, status: String, lines: [(String, LogLevel)], memory: UInt64?) {
-        liveStatus[serverID] = status
-        memoryBytes[serverID] = memory
-        logs[serverID] = []
-        for (text, level) in lines {
-            receive(ConsoleLine(serverId: serverID, generation: 1, text: text, level: level, isStderr: false))
+        /// Capture tooling: fills a server's console and status without a process.
+        func setForCapture(serverID: String, status: String, lines: [(String, LogLevel)], memory: UInt64?) {
+            liveStatus[serverID] = status
+            memoryBytes[serverID] = memory
+            logs[serverID] = []
+            for (text, level) in lines {
+                receive(ConsoleLine(serverId: serverID, generation: 1, text: text, level: level, isStderr: false))
+            }
         }
-    }
     #endif
 }
 
