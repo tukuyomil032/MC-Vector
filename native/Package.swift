@@ -94,5 +94,12 @@ let package = Package(
             dependencies: ["MCVector", "MCVectorCore"],
             path: "Tests/MCVectorTests"
         ),
+        // Tests are laid out like Sources: Sources/<Target>/<path>/Foo.swift is
+        // tested in Tests/<Target>Tests/<path>/FooTests.swift.
+        .testTarget(
+            name: "MCVectorCoreTests",
+            dependencies: ["MCVectorCore"],
+            path: "Tests/MCVectorCoreTests"
+        ),
     ]
 )

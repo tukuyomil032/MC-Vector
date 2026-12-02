@@ -129,13 +129,26 @@ extension FilesModel {
             if let previous, indent > previous.indent, !previous.opensBlock { return index + 1 }
             let body = content.split(separator: "#", maxSplits: 1).first.map(String.init) ?? ""
             let trimmed = body.trimmingCharacters(in: .whitespaces)
-            // "key:", "- ", "|" and ">" open a block; "key: value" does not.
+            // "key:", "- ", and block scalars ("|", ">-", "|+2" …) open a block;
+            // "key: value" does not.
             let opensBlock =
                 trimmed.hasSuffix(":") || trimmed == "-" || trimmed.hasPrefix("- ")
-                || trimmed.hasSuffix("|") || trimmed.hasSuffix(">") || !trimmed.contains(": ")
+                || isBlockScalarHeader(trimmed) || !trimmed.contains(": ")
             previous = (indent, opensBlock)
         }
         return nil
+    }
+
+    /// The value is `|` or `>` with an optional chomping (`-`/`+`) and
+    /// indentation (1–9) indicator, in either order.
+    nonisolated static func isBlockScalarHeader(_ line: String) -> Bool {
+        let value = line.range(of: ": ").map { String(line[$0.upperBound...]) } ?? line
+        let header = value.trimmingCharacters(in: .whitespaces)
+        guard let first = header.first, first == "|" || first == ">", header.count <= 3 else { return false }
+        let rest = header.dropFirst()
+        let chomping = rest.filter { $0 == "-" || $0 == "+" }.count
+        let digits = rest.filter { ("1"..."9").contains($0) }.count
+        return chomping <= 1 && digits <= 1 && chomping + digits == rest.count
     }
 
     private static func language(for format: ConfigFormat) -> TreeSitterLanguage {

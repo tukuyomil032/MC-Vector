@@ -43,13 +43,9 @@ struct AddServerChoiceSheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(L10n.t("common.next")) {
-                    switch choice {
-                    case .create: app.activeSheet = .addServer
-                    case .importFolder: app.activeSheet = .importServer
-                    case nil: break
-                    }
+                    if let sheet = AddServerChoiceRules.nextSheet(for: choice) { app.activeSheet = sheet }
                 }
-                .disabled(choice == nil)
+                .disabled(!AddServerChoiceRules.canContinue(choice))
             }
         }
     }
@@ -67,5 +63,20 @@ private struct ChoiceRow: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// What Next does with the chosen option.
+enum AddServerChoiceRules {
+    /// Next needs a choice.
+    static func canContinue(_ choice: AddServerChoiceSheet.Choice?) -> Bool { choice != nil }
+
+    /// The sheet a choice opens; nil when nothing is chosen.
+    static func nextSheet(for choice: AddServerChoiceSheet.Choice?) -> ActiveSheet? {
+        switch choice {
+        case .create: ActiveSheet.addServer
+        case .importFolder: ActiveSheet.importServer
+        case nil: nil
+        }
     }
 }

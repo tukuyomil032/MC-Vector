@@ -17,6 +17,35 @@ extension View {
     }
 }
 
+/// When the editor popover closes, and where its arrow points.
+enum ToolbarEditorPopoverRules {
+    enum Click: Equatable {
+        /// In the popover itself.
+        case inside
+        /// In the parent window's toolbar row: a drag back to the palette starts there.
+        case toolbarBand
+        /// Anywhere else: the editor closes.
+        case outside
+    }
+
+    static func click(inPopover: Bool, inParent: Bool, y pointY: CGFloat, contentTop: CGFloat) -> Click {
+        if inPopover { return .inside }
+        if inParent, pointY > contentTop { return .toolbarBand }
+        return .outside
+    }
+
+    /// Esc (key code 53) in the parent window or the popover closes it.
+    static func closesOnKey(_ keyCode: UInt16, inOurWindows: Bool) -> Bool {
+        keyCode == 53 && inOurWindows
+    }
+
+    /// A 1×1 point under the toolbar, in the middle of the content, in
+    /// window coordinates.
+    static func anchorFrame(centerX: CGFloat, layoutTop: CGFloat) -> NSRect {
+        NSRect(x: centerX - 0.5, y: layoutTop - 1, width: 1, height: 1)
+    }
+}
+
 @MainActor
 private struct ToolbarEditorPopoverHost<Editor: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
@@ -177,13 +206,8 @@ private struct ToolbarEditorPopoverHost<Editor: View>: NSViewRepresentable {
                 NSPoint(x: contentView.bounds.midX, y: contentView.bounds.midY),
                 to: nil
             )
-            let layoutTop = window.contentLayoutRect.maxY
-            let positioningFrameInWindow = NSRect(
-                x: contentCenterInWindow.x - 0.5,
-                y: layoutTop - 1,
-                width: 1,
-                height: 1
-            )
+            let positioningFrameInWindow = ToolbarEditorPopoverRules.anchorFrame(
+                centerX: contentCenterInWindow.x, layoutTop: window.contentLayoutRect.maxY)
             let positioningFrame = contentView.convert(positioningFrameInWindow, from: nil)
             let positioningView = FlippedPopoverPositioningView(frame: positioningFrame)
             contentView.addSubview(positioningView)
@@ -243,8 +267,9 @@ private struct ToolbarEditorPopoverHost<Editor: View>: NSViewRepresentable {
 
         private func handleKeyDown(_ event: NSEvent) {
             guard popover.isShown,
-                event.keyCode == 53,
-                event.window === parentWindow || event.window === hostingController.view.window
+                ToolbarEditorPopoverRules.closesOnKey(
+                    event.keyCode,
+                    inOurWindows: event.window === parentWindow || event.window === hostingController.view.window)
             else {
                 return
             }
@@ -253,17 +278,17 @@ private struct ToolbarEditorPopoverHost<Editor: View>: NSViewRepresentable {
 
         private func handleMouseDown(_ event: NSEvent) {
             guard popover.isShown else { return }
-            if event.window === hostingController.view.window { return }
-
-            if let parentWindow,
-                event.window === parentWindow,
-                event.locationInWindow.y > parentWindow.contentLayoutRect.maxY
+            let inParent = parentWindow != nil && event.window === parentWindow
+            switch ToolbarEditorPopoverRules.click(
+                inPopover: event.window === hostingController.view.window, inParent: inParent,
+                y: event.locationInWindow.y, contentTop: parentWindow?.contentLayoutRect.maxY ?? 0)
             {
+            case .inside: return
+            case .toolbarBand:
                 log("outside-click ignored=toolbar-band y=\(event.locationInWindow.y)")
-                return
+            case .outside:
+                dismiss(reason: "outside-click type=\(event.type.rawValue)")
             }
-
-            dismiss(reason: "outside-click type=\(event.type.rawValue)")
         }
 
         private func dismiss(reason: String) {

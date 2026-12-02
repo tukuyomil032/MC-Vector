@@ -12,7 +12,7 @@ extension View {
     }
 }
 
-private struct ServerToolbar: ViewModifier {
+struct ServerToolbar: ViewModifier {
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
 
@@ -42,13 +42,20 @@ private struct ServerToolbar: ViewModifier {
     }
 
     /// The selected server's files while the file browser (not the editor) shows.
-    private var filesModel: FilesModel? {
+    private var filesModel: FilesModel? { Self.filesModel(app) }
+
+    private var showsServerActions: Bool { Self.showsServerActions(app) }
+
+    /// The selected server's files while the file browser (not the editor)
+    /// shows: it puts its own Finder-style bar in the toolbar row then.
+    static func filesModel(_ app: AppState) -> FilesModel? {
         guard app.route == .files, let server = app.selectedServer else { return nil }
         let model = app.files(for: server.id)
         return model.openedFile == nil ? model : nil
     }
 
-    private var showsServerActions: Bool {
+    /// ▶ ↻ ■ show on a server's views while a server is selected.
+    static func showsServerActions(_ app: AppState) -> Bool {
         app.route.isServerView && app.selectedServer != nil
     }
 

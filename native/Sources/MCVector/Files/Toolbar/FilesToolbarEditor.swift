@@ -112,11 +112,16 @@ struct FilesToolbarEditor: View {
             .glassSurface(Circle())
     }
 
-    private func isSpace(_ id: String) -> Bool {
+    private func isSpace(_ id: String) -> Bool { Self.isSpace(id) }
+
+    private func title(_ id: String) -> String { Self.title(id) }
+
+    /// The palette's Space and the flexible space are drawn as spaces.
+    nonisolated static func isSpace(_ id: String) -> Bool {
         id == ToolbarLayout.spaceToken || id == ToolbarLayout.flexToken
     }
 
-    private func title(_ id: String) -> String {
+    nonisolated static func title(_ id: String) -> String {
         switch id {
         case ToolbarLayout.spaceToken: L10n.t("native.files.toolbarSpace")
         case ToolbarLayout.flexToken: L10n.t("native.files.toolbarFlexibleSpace")

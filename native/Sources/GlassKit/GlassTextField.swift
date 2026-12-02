@@ -4,9 +4,9 @@ import SwiftUI
 
 /// A text field on glass, with an accent ring while focused.
 public struct GlassTextField: View {
-    private let title: String
+    let title: String
     @Binding private var text: String
-    private let onSubmit: () -> Void
+    let onSubmit: () -> Void
     @FocusState private var focused: Bool
 
     public init(_ title: String, text: Binding<String>, onSubmit: @escaping () -> Void = {}) {

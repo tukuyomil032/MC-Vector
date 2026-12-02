@@ -7,20 +7,19 @@ import TextFormationPlugin
 import TextStory
 
 enum FormattingRules {
+    /// The brackets and quotes each format closes as you type.
+    static func pairs(for format: ConfigFormat?) -> [(open: String, close: String)] {
+        switch format {
+        case .json: [("{", "}"), ("[", "]"), ("(", ")"), ("\"", "\"")]
+        case .yaml, .toml: [("[", "]"), ("{", "}"), ("\"", "\""), ("'", "'")]
+        case .properties: [("\"", "\"")]
+        case nil: []
+        }
+    }
+
     @MainActor
     static func plugin(for format: ConfigFormat?) -> TextFormationPlugin {
-        let pairs: [(String, String)]
-        switch format {
-        case .json:
-            pairs = [("{", "}"), ("[", "]"), ("(", ")"), ("\"", "\"")]
-        case .yaml, .toml:
-            pairs = [("[", "]"), ("{", "}"), ("\"", "\""), ("'", "'")]
-        case .properties:
-            pairs = [("\"", "\"")]
-        case nil:
-            pairs = []
-        }
-
+        let pairs = pairs(for: format)
         var filters: [any Filter] = []
         for (open, close) in pairs {
             var pairFilters: [any Filter] = [
@@ -62,6 +61,18 @@ enum FormattingRules {
         let previousStart = interface.findStartOfLine(containing: start - 1)
         let previousRange = NSRange(location: previousStart, length: start - previousStart)
         guard let previous = interface.substring(from: previousRange) else { return "" }
+        let currentEnd = interface.findEndOfLine(containing: location)
+        let currentRange = NSRange(location: start, length: currentEnd - start)
+        let current = interface.substring(from: currentRange) ?? ""
+        return indentation(after: previous, before: current, unit: unit, format: format)
+    }
+
+    /// A new line's indentation: the previous line's, one unit deeper after
+    /// an opening `{` or `[` (or a YAML `key:`), one shallower before a
+    /// closing `}` or `]`.
+    static func indentation(after previous: String, before current: String, unit: String, format: ConfigFormat?)
+        -> String
+    {
         var indentation = String(previous.prefix { $0 == " " || $0 == "\t" })
         let previousContent = previous.trimmingCharacters(in: .whitespacesAndNewlines)
         if previousContent.hasSuffix("{") || previousContent.hasSuffix("[")
@@ -69,12 +80,7 @@ enum FormattingRules {
         {
             indentation += unit
         }
-
-        let currentEnd = interface.findEndOfLine(containing: location)
-        let currentRange = NSRange(location: start, length: currentEnd - start)
-        let current =
-            interface.substring(from: currentRange)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let current = current.trimmingCharacters(in: .whitespacesAndNewlines)
         if (current.hasPrefix("}") || current.hasPrefix("]")) && indentation.hasSuffix(unit) {
             indentation.removeLast(unit.count)
         }

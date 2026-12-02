@@ -30,6 +30,11 @@ extension FilesModel {
                     .replacingOccurrences(of: ".app", with: ""),
                 icon: icon, isDefault: url == defaultApp)
         }
+        return Self.sortedOpenWithApps(apps)
+    }
+
+    /// Keeps the default first and sorts the remaining applications by display name.
+    static func sortedOpenWithApps(_ apps: [OpenWithApp]) -> [OpenWithApp] {
         let others = apps.filter { !$0.isDefault }.sorted {
             $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }

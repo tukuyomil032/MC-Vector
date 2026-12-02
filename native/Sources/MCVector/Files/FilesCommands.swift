@@ -18,7 +18,7 @@ struct FilesCommands: Commands {
                 Task { await model.newFolderWithSelection(model.selection) }
             }
             .keyboardShortcut("n", modifiers: [.command, .control])
-            .disabled(model?.selection.isEmpty != false || model?.isBusy == true)
+            .disabled(!Self.isEnabled(.newFolderWithSelection, model))
         }
 
         // ⌘C and ⌘V are the standard items: the file list answers them
@@ -29,7 +29,7 @@ struct FilesCommands: Commands {
                 Task { await model.paste(move: true) }
             }
             .keyboardShortcut("v", modifiers: [.command, .option])
-            .disabled(model == nil || model?.isBusy == true)
+            .disabled(!Self.isEnabled(.pasteMove, model))
         }
 
         CommandGroup(after: .toolbar) {
@@ -69,13 +69,13 @@ struct FilesCommands: Commands {
             Group {
                 Button(L10n.t("native.files.back")) { model?.goBack() }
                     .keyboardShortcut("[", modifiers: .command)
-                    .disabled(model?.backStack.isEmpty != false)
+                    .disabled(!Self.isEnabled(.back, model))
                 Button(L10n.t("native.files.forward")) { model?.goForward() }
                     .keyboardShortcut("]", modifiers: .command)
-                    .disabled(model?.forwardStack.isEmpty != false)
+                    .disabled(!Self.isEnabled(.forward, model))
                 Button(L10n.t("native.files.menu.up")) { model?.goUp() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
-                    .disabled(model?.path.isEmpty != false)
+                    .disabled(!Self.isEnabled(.up, model))
 
                 Divider()
 
@@ -110,10 +110,27 @@ struct FilesCommands: Commands {
         )
     }
 
-    private func favoriteTitle(_ path: String) -> String {
+    private func favoriteTitle(_ path: String) -> String { Self.favoriteTitle(path) }
+
+    /// A favorite's last folder; the server's root has none.
+    nonisolated static func favoriteTitle(_ path: String) -> String {
         guard let name = path.split(separator: "/").last else {
             return L10n.t("native.files.menu.serverFolder")
         }
         return String(name)
+    }
+
+    enum Item { case newFolderWithSelection, pasteMove, back, forward, up }
+
+    /// Every item needs a focused Files view; then its own condition.
+    static func isEnabled(_ item: Item, _ model: FilesModel?) -> Bool {
+        guard let model else { return false }
+        switch item {
+        case .newFolderWithSelection: return !model.selection.isEmpty && !model.isBusy
+        case .pasteMove: return !model.isBusy
+        case .back: return !model.backStack.isEmpty
+        case .forward: return !model.forwardStack.isEmpty
+        case .up: return !model.path.isEmpty
+        }
     }
 }

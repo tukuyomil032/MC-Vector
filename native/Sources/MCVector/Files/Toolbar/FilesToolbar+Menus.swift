@@ -62,7 +62,7 @@ extension FilesToolbar {
                 if !model.favorites.isEmpty {
                     Section(L10n.t("native.files.favorites")) {
                         ForEach(model.favorites, id: \.self) { favorite in
-                            Button(favorite.isEmpty ? serverName : favorite, systemImage: "folder") {
+                            Button(Self.favoriteTitle(favorite, serverName: serverName), systemImage: "folder") {
                                 model.openFavorite(favorite)
                             }
                         }
@@ -95,13 +95,23 @@ extension FilesToolbar {
 
     /// The buttons that did not fit, then the server's actions.
     @ViewBuilder var overflowMenu: some View {
-        let overflow = fitting.overflow.filter { !ToolbarLayout.isSpace($0) }
+        let overflow = Self.overflowButtons(fitting.overflow)
         ForEach(overflow, id: \.self) { id in
             Button(FilesToolbarCatalog.title(id), systemImage: FilesToolbarCatalog.symbol(id)) { act(id) }
                 .disabled(!isEnabled(id))
         }
         if !overflow.isEmpty { Divider() }
         FilesServerActions(serverID: model.serverID)
+    }
+
+    /// The favorites menu names the server's root after the server.
+    nonisolated static func favoriteTitle(_ favorite: String, serverName: String) -> String {
+        favorite.isEmpty ? serverName : favorite
+    }
+
+    /// » lists the buttons that did not fit; spaces that did not fit are dropped.
+    static func overflowButtons(_ overflow: [String]) -> [String] {
+        overflow.filter { !ToolbarLayout.isSpace($0) }
     }
 }
 
@@ -119,16 +129,25 @@ struct FilesServerActions: View {
             Button(L10n.t("server.actions.start"), systemImage: "play.fill") {
                 Task { await runtime.start(serverID) }
             }
-            .disabled(!ServerStatusStyle.canStart(status) || runtime.javaDownload?.serverID == serverID)
+            .disabled(
+                !Self.canStart(status: status, downloadingJavaFor: runtime.javaDownload?.serverID, serverID: serverID))
             Button(L10n.t("server.actions.restart"), systemImage: "arrow.clockwise") {
                 Task { await runtime.restart(serverID) }
             }
-            .disabled(status != "online")
+            .disabled(!Self.isOnline(status))
             Button(L10n.t("server.actions.stop"), systemImage: "stop.fill") {
                 Task { await runtime.stop(serverID) }
             }
-            .disabled(status != "online")
+            .disabled(!Self.isOnline(status))
             Button(L10n.t("nav.settings"), systemImage: "gearshape") { app.openServerSettings() }
         }
     }
+
+    /// ▶ waits while this server's Java is downloading.
+    static func canStart(status: String, downloadingJavaFor download: String?, serverID: String) -> Bool {
+        ServerStatusStyle.canStart(status) && download != serverID
+    }
+
+    /// ↻ and ■ need a running server.
+    nonisolated static func isOnline(_ status: String) -> Bool { status == "online" }
 }

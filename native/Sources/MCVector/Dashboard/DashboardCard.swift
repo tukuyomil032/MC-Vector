@@ -73,12 +73,12 @@ struct AnimatedValue: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(value.map(format) ?? "--")
+            Text(Self.text(value, format: format))
                 .font(.system(size: 34, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(tint)
                 .contentTransition(.numericText(value: value ?? 0))
-            if value != nil, !unit.isEmpty {
+            if Self.showsUnit(value: value, unit: unit) {
                 Text(unit)
                     .font(.system(size: 18, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
@@ -87,5 +87,15 @@ struct AnimatedValue: View {
         .animation(Motion.value, value: value)
         .animation(Motion.standard, value: tint)
         .lineLimit(1)
+    }
+
+    /// The formatted value, or `--` while there is none.
+    nonisolated static func text(_ value: Double?, format: (Double) -> String) -> String {
+        value.map(format) ?? "--"
+    }
+
+    /// The unit follows a value only; `--` stands alone.
+    nonisolated static func showsUnit(value: Double?, unit: String) -> Bool {
+        value != nil && !unit.isEmpty
     }
 }

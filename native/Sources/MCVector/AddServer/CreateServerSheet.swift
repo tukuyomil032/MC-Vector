@@ -21,10 +21,8 @@ struct CreateServerSheet: View {
             if case .creating(let stage) = model.phase {
                 CreationProgressView(
                     title: L10n.t("addServer.title"),
-                    downloadingLabel: L10n.t(
-                        "server.toast.downloadingServer",
-                        ["software": model.software, "version": model.version]
-                    ),
+                    downloadingLabel: CreateServerRules.downloadingLabel(
+                        software: model.software, version: model.version),
                     workingLabel: L10n.t("native.addServer.resolving"),
                     stage: stage
                 )
@@ -39,10 +37,8 @@ struct CreateServerSheet: View {
         .interactiveDismissDisabled(model.isCreating)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                if model.isCreating {
-                    Button(L10n.t("native.addServer.cancel")) { model.cancel() }
-                } else {
-                    Button(L10n.t("common.cancel")) { app.activeSheet = nil }
+                Button(L10n.t(CreateServerRules.cancelKey(isCreating: model.isCreating))) {
+                    if model.isCreating { model.cancel() } else { app.activeSheet = nil }
                 }
             }
             if !model.isCreating {
@@ -50,7 +46,7 @@ struct CreateServerSheet: View {
                     Button(L10n.t("common.create")) {
                         Task { await create() }
                     }
-                    .disabled(model.showsErrors && !model.isValid)
+                    .disabled(CreateServerRules.createDisabled(showsErrors: model.showsErrors, isValid: model.isValid))
                 }
             }
         }
@@ -74,11 +70,8 @@ struct CreateServerSheet: View {
         app.activeSheet = nil
         await app.reloadServers()
         app.selectServer(created.server.id)
-        if created.jarInstalled {
-            feedback.toast(.success, L10n.t("server.toast.created", ["name": created.server.name]))
-        } else {
-            feedback.toast(.info, L10n.t("native.addServer.createdManualJar", ["name": created.server.name]))
-        }
+        let toast = CreateServerRules.createdToast(jarInstalled: created.jarInstalled)
+        feedback.toast(toast.kind, L10n.t(toast.key, ["name": created.server.name]))
     }
 }
 
@@ -88,16 +81,13 @@ private struct CreateServerForm: View {
     var body: some View {
         Form {
             FormTitle(text: L10n.t("addServer.title"))
-            if !model.templates.isEmpty {
+            if CreateServerRules.showsTemplates(model.templates) {
                 Section {
                     FormChoiceRow(title: L10n.t("addServer.template.label")) {
                         GlassChoiceButton(
                             selection: $model.templateID,
                             options: [String?.none] + model.templates.map { String?.some($0.id) },
-                            title: { id in
-                                id.flatMap { id in model.templates.first { $0.id == id }?.name }
-                                    ?? L10n.t("addServer.template.none")
-                            }
+                            title: { id in CreateServerRules.templateTitle(model.templates, selected: id) }
                         )
                     }
                 }
@@ -120,7 +110,9 @@ private struct CreateServerForm: View {
                     prompt: Text(L10n.t("addServer.groupName.placeholder"))
                 )
             } footer: {
-                if model.showsErrors, let error = model.nameError {
+                if let error = CreateServerRules.nameFooterError(
+                    showsErrors: model.showsErrors, nameError: model.nameError)
+                {
                     FieldError(error)
                         .transition(.motionRise)
                 } else {
@@ -135,9 +127,7 @@ private struct CreateServerForm: View {
             } footer: {
                 Text(
                     L10n.t(
-                        model.selectedSoftware?.automaticJar == true
-                            ? "native.addServer.automaticJar" : "native.addServer.manualJar"
-                    ))
+                        CreateServerRules.jarNoteKey(automaticJar: model.selectedSoftware?.automaticJar == true)))
             }
 
             PortMemorySection(portText: $model.portText, memoryText: $model.memoryText)
@@ -146,5 +136,49 @@ private struct CreateServerForm: View {
         .fixedSize(horizontal: false, vertical: true)
         .animation(Motion.standard, value: model.showsErrors ? model.nameError : nil)
         .animation(Motion.standard, value: model.templates.count)
+    }
+}
+
+/// The Create sheet's rules and texts, apart from its views.
+enum CreateServerRules {
+    /// Cancel stops a running creation; otherwise it closes the sheet.
+    static func cancelKey(isCreating: Bool) -> String {
+        isCreating ? "native.addServer.cancel" : "common.cancel"
+    }
+
+    /// Create stays enabled until errors have shown and the form is still invalid.
+    static func createDisabled(showsErrors: Bool, isValid: Bool) -> Bool {
+        showsErrors && !isValid
+    }
+
+    /// The name's footer shows its error once errors show; before that it says where the server is saved.
+    static func nameFooterError(showsErrors: Bool, nameError: String?) -> String? {
+        showsErrors ? nameError : nil
+    }
+
+    /// Whether the jar is downloaded for the user or has to be placed by hand.
+    static func jarNoteKey(automaticJar: Bool) -> String {
+        automaticJar ? "native.addServer.automaticJar" : "native.addServer.manualJar"
+    }
+
+    /// The picked template's name; "No template" when none is picked or the template is gone.
+    static func templateTitle(_ templates: [ServerTemplateInfo], selected id: String?) -> String {
+        if let id, let template = templates.first(where: { $0.id == id }) { return template.name }
+        return L10n.t("addServer.template.none")
+    }
+
+    /// The template picker appears only when there are templates.
+    static func showsTemplates(_ templates: [ServerTemplateInfo]) -> Bool {
+        !templates.isEmpty
+    }
+
+    /// Success when the jar was installed; otherwise a note that the jar must be placed by hand.
+    static func createdToast(jarInstalled: Bool) -> (kind: FeedbackCenter.ToastKind, key: String) {
+        jarInstalled ? (.success, "server.toast.created") : (.info, "native.addServer.createdManualJar")
+    }
+
+    /// The progress line while the jar downloads.
+    static func downloadingLabel(software: String, version: String) -> String {
+        L10n.t("server.toast.downloadingServer", ["software": software, "version": version])
     }
 }

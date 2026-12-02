@@ -10,7 +10,7 @@ struct FilesPathBar: View {
     let serverName: String
 
     var body: some View {
-        let parts = [serverName] + model.path
+        let parts = Self.parts(serverName: serverName, path: model.path)
         HStack(spacing: 4) {
             ForEach(Array(parts.enumerated()), id: \.offset) { depth, name in
                 if depth > 0 {
@@ -34,7 +34,7 @@ struct FilesPathBar: View {
     @ViewBuilder
     private func part(_ name: String, depth: Int, isCurrent: Bool) -> some View {
         let button = Button {
-            model.navigate(to: Array(model.path.prefix(depth)))
+            model.navigate(to: Self.target(of: depth, in: model.path))
         } label: {
             Label(name, systemImage: depth == 0 ? "server.rack" : "folder.fill")
                 .lineLimit(1)
@@ -57,8 +57,24 @@ struct FilesPathBar: View {
         Binding(
             get: { model.activity?.anchor == .folder },
             set: { shown in
-                if !shown, model.activity?.anchor == .folder, model.activity?.state == .done { model.activity = nil }
+                if Self.clearsActivity(shown: shown, model.activity) { model.activity = nil }
             }
         )
+    }
+
+    /// The server, then each folder of the path.
+    nonisolated static func parts(serverName: String, path: [String]) -> [String] {
+        [serverName] + path
+    }
+
+    /// Clicking the part at `depth` opens the folder it names (0 = the server's root).
+    nonisolated static func target(of depth: Int, in path: [String]) -> [String] {
+        Array(path.prefix(depth))
+    }
+
+    /// Closing the folder bubble clears a finished folder activity; one still
+    /// running, or anchored elsewhere, stays.
+    static func clearsActivity(shown: Bool, _ activity: FileActivity?) -> Bool {
+        !shown && activity?.anchor == .folder && activity?.state == .done
     }
 }

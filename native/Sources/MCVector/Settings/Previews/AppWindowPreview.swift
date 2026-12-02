@@ -12,6 +12,9 @@ struct AppWindowPreview: View {
 
     private static let canvas = CGSize(width: 560, height: 250)
 
+    /// Only the Backups row is picked: the detail beside it is the Backups page.
+    nonisolated static func isHighlighted(_ route: AppRoute) -> Bool { route == .backups }
+
     var body: some View {
         SettingsPreviewCanvas(size: Self.canvas) {
             ZStack {
@@ -50,15 +53,16 @@ struct AppWindowPreview: View {
                         .font(.system(size: 8, weight: .semibold))
                         .frame(width: 10)
                     Text(L10n.t(route.labelKey))
-                        .font(.system(size: 8.5, weight: route == .backups ? .semibold : .regular))
+                        .font(.system(size: 8.5, weight: Self.isHighlighted(route) ? .semibold : .regular))
                         .lineLimit(1)
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(route == .backups ? Color.primary : Color.secondary)
+                .foregroundStyle(Self.isHighlighted(route) ? Color.primary : Color.secondary)
                 .padding(.horizontal, 5)
                 .frame(height: 16)
                 .background(
-                    route == .backups ? PreviewPalette.faint(scheme) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                    Self.isHighlighted(route) ? PreviewPalette.faint(scheme) : .clear,
+                    in: RoundedRectangle(cornerRadius: 4))
             }
             Spacer(minLength: 0)
         }

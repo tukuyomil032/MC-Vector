@@ -11,8 +11,16 @@ struct MemoryBar: View {
 
     private static let totalMB = Double(ProcessInfo.processInfo.physicalMemory) / 1_048_576
 
-    private var fraction: Double { min(Double(memoryMB) / max(Self.totalMB, 1), 1) }
-    private var isTight: Bool { fraction > 0.75 }
+    private var fraction: Double { Self.fraction(memoryMB, of: Self.totalMB) }
+    private var isTight: Bool { Self.isTight(fraction) }
+
+    /// The server's share of the Mac's memory, 0...1.
+    nonisolated static func fraction(_ memoryMB: UInt64, of totalMB: Double) -> Double {
+        min(Double(memoryMB) / max(totalMB, 1), 1)
+    }
+
+    /// Past three quarters, macOS and other apps run short.
+    nonisolated static func isTight(_ fraction: Double) -> Bool { fraction > 0.75 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -39,7 +47,11 @@ struct MemoryBar: View {
     }
 
     private func gigabytes(_ megabytes: Double) -> String {
-        (megabytes / 1024).formatted(
-            .number.precision(.fractionLength(0...1)).locale(Locale(identifier: L10n.language)))
+        Self.gigabytes(megabytes, language: L10n.language)
+    }
+
+    /// Megabytes as gigabytes with at most one decimal, in the app's language.
+    nonisolated static func gigabytes(_ megabytes: Double, language: String) -> String {
+        (megabytes / 1024).formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: language)))
     }
 }

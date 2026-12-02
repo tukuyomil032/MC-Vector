@@ -73,7 +73,7 @@ struct FilesView: View {
         .animation(Motion.standard, value: model.openedFile)
         .task(id: model.path) { await model.reload() }
         .onChange(of: model.showsHidden) {
-            model.selection = model.selection.filter { !$0.hasPrefix(".") || model.showsHidden }
+            model.selection = Self.visibleSelection(model.selection, showsHidden: model.showsHidden)
         }
         .onAppear { model.feedback = feedback }
         .sheet(item: $model.moveRequest) { request in
@@ -123,6 +123,12 @@ struct FilesView: View {
         .onCommand(Selector(("redo:"))) { if model.undoManager.canRedo { model.undoManager.redo() } }
         // The View and Go menus act on this model while the browser shows.
         .focusedSceneValue(\.filesModel, model)
+    }
+
+    /// Hiding dotfiles also deselects them, so actions never reach rows the
+    /// user cannot see.
+    nonisolated static func visibleSelection(_ selection: Set<String>, showsHidden: Bool) -> Set<String> {
+        showsHidden ? selection : selection.filter { !$0.hasPrefix(".") }
     }
 
     // MARK: Layouts

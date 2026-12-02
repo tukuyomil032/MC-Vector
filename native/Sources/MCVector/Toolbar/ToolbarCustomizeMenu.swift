@@ -40,12 +40,26 @@ enum ToolbarCustomizeMenu {
 
     /// Shows our menu for a right-click (or ⌃-click) in a registered window's
     /// toolbar row; returns whether the event was taken.
+    /// A right-click or ⌃-click above the content: the toolbar row is in the
+    /// titlebar, over `contentTop`.
+    nonisolated static func isToolbarContextClick(
+        type: NSEvent.EventType, modifiers: NSEvent.ModifierFlags, y pointY: CGFloat, contentTop: CGFloat
+    ) -> Bool {
+        (type == .rightMouseDown || modifiers.contains(.control)) && pointY > contentTop
+    }
+
+    /// The title shown for `window`'s toolbar row, while one is registered.
+    static func registeredTitle(_ window: NSWindow) -> String? {
+        handlers[ObjectIdentifier(window)]?.title
+    }
+
     private static func handle(_ event: NSEvent) -> Bool {
-        let isContextClick = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
-        guard isContextClick, let window = event.window, let handler = handlers[ObjectIdentifier(window)],
-            let content = window.contentView,
-            // The toolbar row is above the content layout rect, in the titlebar.
-            event.locationInWindow.y > window.contentLayoutRect.maxY
+        guard let window = event.window,
+            isToolbarContextClick(
+                type: event.type, modifiers: event.modifierFlags, y: event.locationInWindow.y,
+                contentTop: window.contentLayoutRect.maxY),
+            let handler = handlers[ObjectIdentifier(window)],
+            let content = window.contentView
         else { return false }
         let menu = NSMenu()
         let item = NSMenuItem(title: handler.title, action: #selector(Target.run), keyEquivalent: "")

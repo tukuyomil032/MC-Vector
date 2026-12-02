@@ -17,7 +17,7 @@ final class PropertiesModel {
     }
 
     let serverID: String
-    let layout = PropertiesLayout.bundled
+    let layout: PropertiesLayout
     private(set) var docs: [String: SchemaEntry] = [:]
     private(set) var load: Load = .loading
     /// What each field shows and edits.
@@ -37,10 +37,14 @@ final class PropertiesModel {
         var captureRevealKey: String?
     #endif
 
-    init(serverID: String, software: String? = nil, version: String? = nil) {
+    init(
+        serverID: String, software: String? = nil, version: String? = nil,
+        layout: PropertiesLayout = .bundled
+    ) {
         self.serverID = serverID
         self.software = software
         self.version = version
+        self.layout = layout
     }
 
     func reloadAgain() async {

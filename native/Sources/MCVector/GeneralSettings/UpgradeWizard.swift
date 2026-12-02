@@ -112,12 +112,9 @@ private struct ChooseStep: View {
     private var isRunning: Bool { !["offline", "crashed"].contains(runtime.status(of: model.serverID)) }
 
     private var canContinue: Bool {
-        guard model.selected != nil, !isRunning, !model.isWorking else { return false }
-        switch model.availability {
-        case .some(.stable): return true
-        case .some(.unstable): return useUnstable
-        case .some(.none), nil: return false
-        }
+        UpgradeWizardRules.canContinue(
+            hasSelection: model.selected != nil, isRunning: isRunning, isWorking: model.isWorking,
+            availability: model.availability, useUnstable: useUnstable)
     }
 
     var body: some View {
@@ -211,9 +208,7 @@ private struct ChooseStep: View {
             set: { value in Task { await model.load(software: value) } })
     }
 
-    private func label(_ candidate: ServerJarCandidate) -> String {
-        candidate.latest ? L10n.t("native.upgrade.latestTag", ["version": candidate.version]) : candidate.version
-    }
+    private func label(_ candidate: ServerJarCandidate) -> String { UpgradeWizardRules.label(candidate) }
 
     /// What the user must know about this choice, most important first.
     @ViewBuilder private func notices(_ list: ServerJarCandidates) -> some View {
@@ -377,12 +372,7 @@ private struct InstallStep: View {
         .animation(Motion.standard, value: model.progress == nil)
     }
 
-    private func summary(_ plan: ServerJarUpgradePlan) -> String {
-        if let change = plan.softwareChange {
-            return "\(change.from) \(plan.currentVersion) → \(change.to) \(plan.targetVersion)"
-        }
-        return "\(plan.currentVersion) → \(plan.targetVersion)"
-    }
+    private func summary(_ plan: ServerJarUpgradePlan) -> String { UpgradeWizardRules.summary(plan) }
 
     private var phaseLabel: String {
         switch model.phase {
@@ -420,7 +410,39 @@ private struct DoneStep: View {
         }
     }
 
-    private func summary(_ result: ServerJarUpgradeResult) -> String {
+    private func summary(_ result: ServerJarUpgradeResult) -> String { UpgradeWizardRules.summary(result) }
+}
+
+/// The wizard's rules and texts, apart from its steps' views.
+enum UpgradeWizardRules {
+    /// Continue needs a chosen version, a stopped server, nothing running,
+    /// and, for an unstable version, the user's consent.
+    static func canContinue(
+        hasSelection: Bool, isRunning: Bool, isWorking: Bool, availability: ServerJarVersionAvailability?,
+        useUnstable: Bool
+    ) -> Bool {
+        guard hasSelection, !isRunning, !isWorking else { return false }
+        switch availability {
+        case .some(.stable): return true
+        case .some(.unstable): return useUnstable
+        case .some(.none), nil: return false
+        }
+    }
+
+    /// The version, marked when it is the newest.
+    static func label(_ candidate: ServerJarCandidate) -> String {
+        candidate.latest ? L10n.t("native.upgrade.latestTag", ["version": candidate.version]) : candidate.version
+    }
+
+    /// "1.20.4 → 1.21.10", with the software when it changes too.
+    static func summary(_ plan: ServerJarUpgradePlan) -> String {
+        if let change = plan.softwareChange {
+            return "\(change.from) \(plan.currentVersion) → \(change.to) \(plan.targetVersion)"
+        }
+        return "\(plan.currentVersion) → \(plan.targetVersion)"
+    }
+
+    static func summary(_ result: ServerJarUpgradeResult) -> String {
         if result.previousSoftware != result.software {
             return "\(result.previousSoftware) \(result.previousVersion) → \(result.software) \(result.version)"
         }

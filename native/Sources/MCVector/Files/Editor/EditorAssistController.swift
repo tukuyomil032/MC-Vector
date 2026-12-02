@@ -128,7 +128,8 @@ final class EditorAssistController: EditorTextViewAssist {
         }
     }
 
-    private static func isTrigger(_ character: Character) -> Bool {
+    /// Typing one of these opens the suggestion list.
+    nonisolated static func isTrigger(_ character: Character) -> Bool {
         character.isLetter || character.isNumber || "-_.:=\"[ ".contains(character)
     }
 
@@ -342,7 +343,8 @@ final class EditorAssistController: EditorTextViewAssist {
         textView.needsDisplay = true
     }
 
-    private static func touches(_ range: NSRange, _ location: Int) -> Bool {
+    /// The cursor at `location` is in `range` or right at either end.
+    nonisolated static func touches(_ range: NSRange, _ location: Int) -> Bool {
         location >= range.location && location <= NSMaxRange(range)
     }
 
@@ -416,9 +418,7 @@ enum DiagnosticText {
         }
     }
 
-    private static func number(_ value: Double) -> String {
-        value.rounded() == value ? String(Int(value)) : String(value)
-    }
+    private static func number(_ value: Double) -> String { EditorDocCard.number(value) }
 }
 
 /// The dimmed rest of a suggestion, drawn after the cursor.

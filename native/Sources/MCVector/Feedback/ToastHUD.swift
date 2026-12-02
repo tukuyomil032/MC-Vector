@@ -71,8 +71,13 @@ private struct ToastCapsule: View {
         }
     }
 
-    private var tint: Color {
-        switch toast.kind {
+    private var tint: Color { ToastHUD.tint(toast.kind) }
+}
+
+extension ToastHUD {
+    /// Each kind's color, as the system uses them.
+    static func tint(_ kind: FeedbackCenter.ToastKind) -> Color {
+        switch kind {
         case .success: .green
         case .info: .accentColor
         case .warning: .orange

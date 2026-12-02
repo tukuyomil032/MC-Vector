@@ -28,9 +28,14 @@ struct DashboardView: View {
 
     /// The charts fill what the cards above leave of the visible height
     /// (never less than 220 pt; then the page scrolls).
-    private var chartHeight: CGFloat {
-        max(220, size.height - upperHeight - Self.spacing - Self.padding * 2)
+    private var chartHeight: CGFloat { Self.chartHeight(viewHeight: size.height, upperHeight: upperHeight) }
+
+    static func chartHeight(viewHeight: CGFloat, upperHeight: CGFloat) -> CGFloat {
+        max(220, viewHeight - upperHeight - spacing - padding * 2)
     }
+
+    /// Wide enough for the cards side by side.
+    static func isWide(_ width: CGFloat) -> Bool { width >= wideWidth }
 
     var body: some View {
         // A ScrollView keeps the content inside the toolbar's safe area.
@@ -148,11 +153,13 @@ struct DashboardView: View {
         }
     }
 
-    private var address: String { "localhost:\(server?.port ?? 25_565)" }
+    private var address: String { ConsoleFilter.address(port: server?.port) }
+
+    private var allocatedMemory: String { Self.allocatedMemory(server?.memoryMb) }
 
     /// "4 GB" when the allocation is a whole number of gigabytes, else megabytes.
-    private var allocatedMemory: String {
-        guard let megabytes = server?.memoryMb else { return "–" }
+    static func allocatedMemory(_ megabytes: UInt64?) -> String {
+        guard let megabytes else { return "–" }
         if megabytes >= 1_024, megabytes % 1_024 == 0 { return "\(megabytes / 1_024) GB" }
         return "\(megabytes) \(L10n.t("dashboard.units.megabytes"))"
     }
@@ -169,10 +176,15 @@ struct DashboardView: View {
 
     /// `hh:mm:ss` since the process started, or `--:--:--` without a snapshot.
     private func uptime(at date: Date) -> String {
-        guard status == "online", let snapshot, let received = runtime.metricsReceivedAt[serverID] else {
-            return "--:--:--"
-        }
-        let seconds = Int(snapshot.elapsedMs / 1_000) + max(0, Int(date.timeIntervalSince(received)))
+        Self.uptime(
+            elapsedMs: status == "online" ? snapshot?.elapsedMs : nil, receivedAt: runtime.metricsReceivedAt[serverID],
+            now: date)
+    }
+
+    /// The snapshot's age plus the time since it arrived, as `hh:mm:ss`.
+    static func uptime(elapsedMs: UInt64?, receivedAt: Date?, now: Date) -> String {
+        guard let elapsedMs, let receivedAt else { return "--:--:--" }
+        let seconds = Int(elapsedMs / 1_000) + max(0, Int(now.timeIntervalSince(receivedAt)))
         return String(format: "%02d:%02d:%02d", seconds / 3_600, seconds / 60 % 60, seconds % 60)
     }
 
