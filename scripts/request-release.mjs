@@ -1,7 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import process from 'node:process';
-import { normalizeVersion } from './release-version.mjs';
+import {
+  assertGreaterThanPublished,
+  latestPublishedVersions,
+  normalizeVersion,
+  releaseTag,
+} from './release-version.mjs';
 
 const WORKFLOW_FILE = 'prepare-release.yml';
 const REPOSITORY_URL = 'https://github.com/tukuyomil032/MC-Vector';
@@ -38,21 +43,63 @@ function assertMainBranch() {
   }
 }
 
-async function getRequestedVersion() {
-  if (process.argv.length > 3) {
-    fail('Usage: bun run release [X.Y.Z|X.Y.Z-beta.N|vX.Y.Z|vX.Y.Z-beta.N]');
+async function getRequestedEdition(readline) {
+  while (true) {
+    const answer = (await readline.question('Release edition (1: Tauri, 2: Swift): '))
+      .trim()
+      .toLowerCase();
+    if (answer === '1' || answer === 'tauri') return 'tauri';
+    if (answer === '2' || answer === 'swift') return 'swift';
+    console.error('Choose 1 (Tauri) or 2 (Swift).');
   }
+}
 
-  if (process.argv.length === 3) {
-    return process.argv[2];
+async function getRequestedVersion(readline, latest, initialVersion) {
+  let candidate = initialVersion;
+  while (true) {
+    if (candidate === undefined) {
+      candidate = await readline.question('Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ');
+    }
+    try {
+      const version = normalizeVersion(candidate);
+      assertGreaterThanPublished(version, latest);
+      return version;
+    } catch (error) {
+      console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+      candidate = undefined;
+    }
   }
+}
 
-  const readline = createInterface({ input: process.stdin, output: process.stdout });
+function getPublishedReleases() {
+  const result = spawnSync(
+    'gh',
+    ['api', '--paginate', '--slurp', 'repos/{owner}/{repo}/releases?per_page=100'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (result.error) fail(`Unable to query published GitHub releases: ${result.error.message}`);
+  if (result.status !== 0) {
+    const detail = result.stderr?.trim();
+    fail(`Unable to query published GitHub releases${detail ? `: ${detail}` : '.'}`);
+  }
+  let pages;
   try {
-    return await readline.question('Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ');
-  } finally {
-    readline.close();
+    pages = JSON.parse(result.stdout);
+  } catch {
+    fail('GitHub releases response is not valid JSON.');
   }
+  if (!Array.isArray(pages) || pages.some((page) => !Array.isArray(page))) {
+    fail('GitHub releases response must contain an array for each page.');
+  }
+  const releases = pages.flat();
+  if (releases.some((release) =>
+    !release || typeof release !== 'object' || typeof release.draft !== 'boolean'
+    || typeof release.tag_name !== 'string'
+    || (!release.draft && typeof release.published_at !== 'string')
+  )) {
+    fail('GitHub releases response contains invalid release metadata.');
+  }
+  return releases;
 }
 
 function assertGhAvailable() {
@@ -90,10 +137,13 @@ function getWorkflowUrl() {
   return `${repositoryUrl}/actions/workflows/${WORKFLOW_FILE}`;
 }
 
-function dispatchWorkflow(version) {
+function dispatchWorkflow(edition, version) {
   const result = spawnSync(
     'gh',
-    ['workflow', 'run', WORKFLOW_FILE, '--ref', 'main', '--field', `version=${version}`],
+    [
+      'workflow', 'run', WORKFLOW_FILE, '--ref', 'main',
+      '--field', `edition=${edition}`, '--field', `version=${version}`,
+    ],
     { stdio: 'inherit' },
   );
   if (result.error) {
@@ -108,14 +158,28 @@ function dispatchWorkflow(version) {
 }
 
 async function main() {
+  if (process.argv.length > 3) {
+    fail('Usage: bun run release [X.Y.Z|X.Y.Z-beta.N|vX.Y.Z|vX.Y.Z-beta.N]');
+  }
   assertMainBranch();
-  const version = normalizeVersion(await getRequestedVersion());
   assertGhAvailable();
   assertGhAuthenticated();
-  dispatchWorkflow(version);
+  const readline = createInterface({ input: process.stdin, output: process.stdout });
+  let edition;
+  let version;
+  try {
+    edition = await getRequestedEdition(readline);
+    const latest = latestPublishedVersions(edition, getPublishedReleases());
+    console.log(`Latest published stable: ${latest.stable ?? 'none'}`);
+    console.log(`Latest published beta: ${latest.beta ?? 'none'}`);
+    version = await getRequestedVersion(readline, latest, process.argv[2]);
+  } finally {
+    readline.close();
+  }
+  dispatchWorkflow(edition, version);
 
   const workflowUrl = getWorkflowUrl();
-  console.log(`Release preparation dispatched for v${version}.`);
+  console.log(`Release preparation dispatched for ${edition} ${releaseTag(edition, version)}.`);
   console.log(`Watch the workflow: ${workflowUrl}`);
   console.log('Review and merge the generated PR; the Release workflow publishes after the merge.');
 }

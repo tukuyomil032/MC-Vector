@@ -352,11 +352,20 @@ assemble_app() {
   esac
   version="${MCVECTOR_APP_VERSION:-}"
   if [ -z "$version" ]; then
-    version="$(awk -F'"' '/^\[/ { pkg = ($0 == "[package]") } pkg && /^version[ \t]*=/ { print $2; exit }' \
-      "$crate_toml" 2>/dev/null)" || version=""
+    version="$(awk -F= '
+      $1 == "MCVECTOR_APP_VERSION" { count += 1; value = $2 }
+      END {
+        if (count != 1 || value == "") exit 1
+        print value
+      }
+    ' "$NATIVE_DIR/version.env" 2>/dev/null)" || version=""
   fi
   if [ -z "$version" ]; then
-    log_fail "Could not read the app version from MCVECTOR_APP_VERSION or $crate_toml"
+    log_fail "Could not read the app version from MCVECTOR_APP_VERSION or $NATIVE_DIR/version.env"
+    return 1
+  fi
+  if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$ ]]; then
+    log_fail "Invalid app version in MCVECTOR_APP_VERSION or $NATIVE_DIR/version.env: $version"
     return 1
   fi
   sparkle_config="$(printf '%s\0%s\0%s' "$sparkle_public_key" "$sparkle_auto_checks" "$version" | shasum -a 256 | awk '{print $1}')"

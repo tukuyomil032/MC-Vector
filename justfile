@@ -214,3 +214,19 @@ sh-check:
 sh-fix:
     @echo "Fixing shell scripts with shfmt..."
     shfmt -d -w .agents/skills/
+
+na-build:
+    @echo "Running Native Build(Swift)"
+    native/build.sh
+
+na-test:
+    @echo "Running Native Test"
+    native/test.sh
+
+na-e2e:
+    @echo "Running E2E Tests Native Builds"
+    native/scripts/e2e.sh
+
+na-run:
+    @echo "Running Native Dev Builds"
+    native/run.sh

@@ -35,6 +35,12 @@ brew tap tukuyomil032/mc-vector https://github.com/tukuyomil032/MC-Vector
 brew install --cask tukuyomil032/mc-vector/mc-vector
 ```
 
+This installs the Tauri edition. To install the native SwiftUI edition instead, use its separate Cask:
+
+```bash
+brew install --cask tukuyomil032/mc-vector/mc-vector-native
+```
+
 If you want the app in your user Applications folder, use this install command instead. This can allow the in-app updater to write the app bundle:
 
 ```bash
@@ -47,7 +53,14 @@ To update the Cask-managed app through Homebrew:
 brew upgrade --cask --greedy-auto-updates tukuyomil032/mc-vector/mc-vector
 ```
 
-The app's Settings page can switch between the Stable and Beta update channels. The Homebrew Cask itself tracks Stable releases.
+For the Native edition:
+
+```bash
+brew upgrade --cask --greedy-auto-updates tukuyomil032/mc-vector/mc-vector-native
+```
+
+Both Casks track Stable releases. The Tauri edition can switch between its Stable and Beta update channels in Settings. The Tauri and Native editions share application data and cannot run at the same time. Uninstalling either edition keeps the shared data. Keep the tap installed while either Cask remains installed.
+The Native Cask is published after the Swift edition's first stable release.
 
 If MC-Vector is already installed from the previous `tukuyomil032/tap` Cask, migrate only that app to this tap:
 
@@ -68,6 +81,17 @@ scoop install mc-vector
 ### macOS
 ```bash
 brew uninstall --cask tukuyomil032/mc-vector/mc-vector
+```
+
+Or uninstall the Native edition:
+
+```bash
+brew uninstall --cask tukuyomil032/mc-vector/mc-vector-native
+```
+
+When neither edition is installed, remove the tap with:
+
+```bash
 brew untap tukuyomil032/mc-vector
 ```
 ### Windows

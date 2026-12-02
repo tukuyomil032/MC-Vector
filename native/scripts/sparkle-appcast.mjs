@@ -202,7 +202,7 @@ function makeItem(release) {
     '  <item>',
     `    <title>MC-Vector Native ${escapedVersion}</title>`,
     `    <link>${escapedUrl}</link>`,
-    `    <description>${escapeXml(release.releaseNotes, 'Release notes')}</description>`,
+    `    <description sparkle:format="markdown">${escapeXml(release.releaseNotes, 'Release notes')}</description>`,
     `    <pubDate>${escapeXml(release.pubDate, 'Publication date')}</pubDate>`,
     `    <enclosure url="${escapedUrl}" sparkle:version="${release.bundleVersion}" sparkle:shortVersionString="${escapedVersion}" length="${release.length}" type="application/octet-stream" sparkle:edSignature="${escapedSignature}" />`,
     channel.trimEnd(),

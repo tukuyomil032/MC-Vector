@@ -10,8 +10,10 @@ cask 'mc-vector' do
   homepage 'https://github.com/tukuyomil032/MC-Vector'
 
   livecheck do
-    url 'https://github.com/tukuyomil032/MC-Vector'
-    strategy :github_latest
+    url 'https://github.com/tukuyomil032/MC-Vector.git'
+    strategy :git do |tags|
+      tags.filter_map { |tag| tag[/^v(\d+\.\d+\.\d+)$/, 1] }
+    end
   end
 
   auto_updates true
@@ -19,7 +21,6 @@ cask 'mc-vector' do
   app 'MC-Vector.app'
 
   zap trash: [
-    '~/Library/Application Support/com.tukuyomi032.mcvector',
     '~/Library/Caches/com.tukuyomi032.mcvector',
     '~/Library/Logs/MC-Vector',
     '~/Library/Preferences/com.tukuyomi032.mcvector.plist',
