@@ -14,6 +14,8 @@ struct SidebarView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
+        // The standard source-list rows (32 pt apart, like BrewBrowser); only
+        // the icons are a size larger, as in BrewBrowser.
         List(
             selection: Binding(
                 get: { app.route },
@@ -22,32 +24,19 @@ struct SidebarView: View {
         ) {
             Section {
                 ForEach(AppRoute.serverViews, id: \.self) { route in
-                    Label(L10n.t(route.labelKey), systemImage: route.symbol)
-                        .tag(route)
+                    NavLabel(route: route).tag(route)
                 }
             }
             Section {
-                Label(L10n.t(AppRoute.proxy.labelKey), systemImage: AppRoute.proxy.symbol)
-                    .tag(AppRoute.proxy)
-            }
-            ForEach(serverGroups, id: \.title) { group in
-                Section(group.title) {
-                    ForEach(group.servers, id: \.id) { server in
-                        ServerRow(server: server, isActive: server.id == app.selectedServerID)
-                    }
-                }
-            }
-            Section {
-                Button {
-                    app.activeSheet = .addServerChoice
-                } label: {
-                    Label(L10n.t("nav.addServer"), systemImage: "plus")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                NavLabel(route: .proxy).tag(AppRoute.proxy)
             }
         }
         .listStyle(.sidebar)
+        // React keeps the servers in their own panel at the bottom, with Add
+        // Server pinned to the bottom-left corner.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ServerPanel(groups: serverGroups)
+        }
     }
 
     private var serverGroups: [(title: String, servers: [ServerProfile])] {
@@ -77,6 +66,71 @@ struct SidebarView: View {
     }
 }
 
+/// A view item: its name at the standard size and its icon one size larger.
+private struct NavLabel: View {
+    let route: AppRoute
+
+    var body: some View {
+        Label {
+            Text(L10n.t(route.labelKey))
+        } icon: {
+            Image(systemName: route.symbol).imageScale(.large)
+        }
+    }
+}
+
+/// The servers by group, then Add Server, under the views (React server panel).
+/// It hugs its rows and scrolls once they pass `maxListHeight`.
+private struct ServerPanel: View {
+    let groups: [(title: String, servers: [ServerProfile])]
+    @Environment(AppState.self) private var app
+    /// The rows' own height, so the panel hugs them until it scrolls.
+    @State private var rowsHeight: CGFloat = 0
+
+    static let maxListHeight: CGFloat = 300
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().padding(.horizontal, 6)
+            ScrollView {
+                rows.onGeometryChange(for: CGFloat.self, of: \.size.height) { rowsHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(rowsHeight, Self.maxListHeight))
+            Button {
+                app.activeSheet = .addServerChoice
+            } label: {
+                Label(L10n.t("nav.addServer"), systemImage: "plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .glassButtonStyle()
+            .controlSize(.large)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 10)
+        }
+        .animation(Motion.standard, value: groups.flatMap(\.servers).map(\.id))
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(groups, id: \.title) { group in
+                Text(group.title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                ForEach(group.servers, id: \.id) { server in
+                    ServerRow(server: server, isActive: server.id == app.selectedServerID)
+                        .padding(.horizontal, 10)
+                        .transition(.motionFade)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// One server: status dot, name, software and version. Clicking makes it the
 /// active server; the context menu holds the React server actions.
 private struct ServerRow: View {
@@ -84,6 +138,7 @@ private struct ServerRow: View {
     let isActive: Bool
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
+    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -116,9 +171,17 @@ private struct ServerRow: View {
                         .foregroundStyle(.tint)
                 }
             }
-            .contentShape(Rectangle())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(isActive ? 0.09 : (isHovered ? 0.05 : 0)))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hovering in withAnimation(Motion.snappy) { isHovered = hovering } }
+        .animation(Motion.snappy, value: isActive)
         .help(L10n.t("nav.selectServer", ["name": server.name]))
         .contextMenu { ServerContextMenu(server: server) }
     }
