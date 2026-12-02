@@ -3100,6 +3100,114 @@ pub async fn write_text_document(
 }
 
 #[cfg(test)]
+pub(crate) mod test_support {
+    use super::*;
+    use std::sync::MutexGuard;
+
+    static CORE_SESSION_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    pub(crate) struct CoreSession {
+        _guard: MutexGuard<'static, ()>,
+        _root: tempfile::TempDir,
+        pub(crate) data_dir: PathBuf,
+    }
+
+    impl CoreSession {
+        pub(crate) fn start() -> Self {
+            let guard = lock();
+            reset();
+
+            let root = tempfile::tempdir().expect("create temporary FFI data root");
+            let data_dir = root.path().join("data");
+            assert!(matches!(
+                start_in(data_dir.clone(), "/ffi-test-app".into()),
+                Ok(StartOutcome::Ready { .. })
+            ));
+
+            Self {
+                _guard: guard,
+                _root: root,
+                data_dir,
+            }
+        }
+
+        pub(crate) fn add_server(&self, id: &str, software: &str) -> PathBuf {
+            let server_path = self.data_dir.join("servers").join(id);
+            std::fs::create_dir_all(&server_path).expect("create managed server directory");
+            let server = MinecraftServer {
+                id: id.into(),
+                name: "FFI test server".into(),
+                profile_name: None,
+                group_name: None,
+                version: "1.21.4".into(),
+                software: software.into(),
+                port: 25565.into(),
+                memory: 2_048.into(),
+                path: server_path.display().to_string(),
+                status: "offline".into(),
+                java_path: None,
+                auto_restart_on_crash: None,
+                max_auto_restarts: None,
+                auto_restart_delay_sec: None,
+                auto_backup_enabled: None,
+                auto_backup_interval_min: None,
+                auto_backup_schedule_type: None,
+                auto_backup_time: None,
+                auto_backup_weekday: None,
+                auto_backup_retain_count: None,
+                auto_backup_retain_days: None,
+                backup_restart_after_safe_backup: None,
+                created_date: None,
+                jvm_args: None,
+                notify_on_crash: None,
+                notify_on_start: None,
+                notify_on_high_cpu: None,
+                notify_high_cpu_threshold: None,
+                unavailable_reason: None,
+                extra: Default::default(),
+            };
+            let (_, registry, _) = session_handles().expect("started FFI core");
+            registry.add_server(&server).expect("register test server");
+            server_path
+        }
+    }
+
+    impl Drop for CoreSession {
+        fn drop(&mut self) {
+            reset();
+        }
+    }
+
+    pub(crate) fn lock() -> MutexGuard<'static, ()> {
+        CORE_SESSION_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub(crate) fn reset() {
+        let previous = SESSION
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        drop(previous);
+    }
+
+    pub(crate) fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("create FFI test runtime")
+    }
+
+    pub(crate) fn assert_error_code<T>(result: Result<T, FfiError>, expected: CoreErrorCode) {
+        match result {
+            Err(FfiError::Core { code, .. }) => assert_eq!(code, expected.as_str()),
+            Ok(_) => panic!("expected core error {}", expected.as_str()),
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -3238,6 +3346,8 @@ mod tests {
     // one test to avoid ordering between tests.
     #[test]
     fn start_takes_the_lock_then_lists_servers() {
+        let _core_test_guard = test_support::lock();
+        test_support::reset();
         let dir = tempfile::tempdir().unwrap();
         let data_dir = dir.path().join("data");
 
@@ -3566,56 +3676,286 @@ mod tests {
     }
 
     #[test]
-    fn properties_missing_and_malformed_errors_remain_distinct() {
+    fn properties_error_mapping_covers_every_kind() {
         let data_dir = std::path::Path::new("/private/data");
-        let missing = properties_error(
-            PropertiesError {
-                kind: PropertiesErrorKind::Missing,
-                message: "server.properties is missing".into(),
-            },
-            data_dir,
-        );
-        let malformed = properties_error(
-            PropertiesError {
-                kind: PropertiesErrorKind::Malformed,
-                message: "server.properties is malformed".into(),
-            },
+        for (kind, expected) in [
+            (
+                PropertiesErrorKind::Missing,
+                CoreErrorCode::PropertiesMissing,
+            ),
+            (
+                PropertiesErrorKind::Malformed,
+                CoreErrorCode::PropertiesMalformed,
+            ),
+            (
+                PropertiesErrorKind::Invalid,
+                CoreErrorCode::PropertiesInvalid,
+            ),
+            (
+                PropertiesErrorKind::NotRegistered,
+                CoreErrorCode::ServerNotFound,
+            ),
+            (PropertiesErrorKind::Io, CoreErrorCode::PropertiesIo),
+        ] {
+            let mapped = properties_error(
+                PropertiesError {
+                    kind,
+                    message: format!("Could not access {}/server.properties", data_dir.display()),
+                },
+                data_dir,
+            );
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+    }
+
+    #[test]
+    fn player_list_error_mapping_covers_every_kind() {
+        let data_dir = std::path::Path::new("/private/data");
+        for (kind, expected) in [
+            (
+                PlayerListErrorKind::InvalidServerId,
+                CoreErrorCode::ServerInvalidRequest,
+            ),
+            (
+                PlayerListErrorKind::ServerNotRegistered,
+                CoreErrorCode::ServerNotFound,
+            ),
+            (
+                PlayerListErrorKind::UnmanagedServer,
+                CoreErrorCode::ServerUnmanaged,
+            ),
+            (
+                PlayerListErrorKind::InvalidPlayerName,
+                CoreErrorCode::PlayerInvalidName,
+            ),
+            (
+                PlayerListErrorKind::InvalidIpAddress,
+                CoreErrorCode::PlayerInvalidIp,
+            ),
+            (
+                PlayerListErrorKind::InvalidListFile,
+                CoreErrorCode::PlayerInvalidFile,
+            ),
+            (
+                PlayerListErrorKind::ListTooLarge,
+                CoreErrorCode::PlayerListTooLarge,
+            ),
+            (
+                PlayerListErrorKind::MalformedList,
+                CoreErrorCode::PlayerMalformedList,
+            ),
+            (PlayerListErrorKind::Io, CoreErrorCode::PlayerIo),
+            (
+                PlayerListErrorKind::Operation,
+                CoreErrorCode::ServerOperationFailed,
+            ),
+        ] {
+            let mapped = player_list_error(
+                PlayerListError {
+                    kind,
+                    message: format!("Could not access {}/player-list.json", data_dir.display()),
+                },
+                data_dir,
+            );
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+    }
+
+    #[test]
+    fn exported_server_name_validation_covers_ascii_and_byte_limits() {
+        assert!(is_valid_server_name("My_Server-1".into()));
+        assert!(is_valid_server_name(format!(" {} ", "a".repeat(128))));
+        assert!(!is_valid_server_name(String::new()));
+        assert!(!is_valid_server_name("a".repeat(129)));
+        assert!(!is_valid_server_name("two words".into()));
+        assert!(!is_valid_server_name("../outside".into()));
+        assert!(!is_valid_server_name("サーバー".into()));
+    }
+
+    #[test]
+    fn core_error_mappers_keep_codes_and_redact_the_data_root() {
+        let data_dir = std::path::Path::new("/private/test-data");
+        let mapped = config_error(
+            format!("Could not write {}/config.json", data_dir.display()),
             data_dir,
         );
         assert!(matches!(
-            missing,
-            FfiError::Core { ref code, .. } if code == "properties.missing"
+            mapped,
+            FfiError::Core { ref code, ref message, .. }
+                if code == CoreErrorCode::ConfigWriteFailed.as_str()
+                    && !message.contains(data_dir.to_str().unwrap())
+        ));
+
+        for (message, expected) in [
+            ("running server is busy", CoreErrorCode::ServerRunning),
+            ("failed to clone", CoreErrorCode::ServerOperationFailed),
+        ] {
+            let mapped = server_error(message.into(), data_dir);
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, .. } if code == expected.as_str()
+            ));
+        }
+
+        for (message, expected) in [
+            (EULA_REQUIRED_ERROR, CoreErrorCode::ServerEulaRequired),
+            (
+                "Too many running servers",
+                CoreErrorCode::ServerLimitReached,
+            ),
+            (
+                "server not found or not running",
+                CoreErrorCode::ServerNotRunning,
+            ),
+            ("already running", CoreErrorCode::ServerRunning),
+            ("Command rejected", CoreErrorCode::ServerCommandRejected),
+            (
+                "Java executable unavailable",
+                CoreErrorCode::ServerJavaInvalid,
+            ),
+            (
+                "unexpected process error",
+                CoreErrorCode::ServerOperationFailed,
+            ),
+        ] {
+            let mapped = run_error(message.into(), data_dir);
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, .. } if code == expected.as_str()
+            ));
+        }
+
+        let mapped = path_error(
+            format!("Could not resolve {}/servers", data_dir.display()),
+            data_dir,
+        );
+        assert!(matches!(
+            mapped,
+            FfiError::Core { ref code, ref message, .. }
+                if code == CoreErrorCode::ServerOperationFailed.as_str()
+                    && !message.contains(data_dir.to_str().unwrap())
+        ));
+
+        let mapped = backup_core_error(
+            CoreError::new(
+                CoreErrorCode::BackupIo,
+                format!("Could not read {}/backups", data_dir.display()),
+            ),
+            data_dir,
+        );
+        assert!(matches!(
+            mapped,
+            FfiError::Core { ref code, ref message, .. }
+                if code == CoreErrorCode::BackupIo.as_str()
+                    && !message.contains(data_dir.to_str().unwrap())
         ));
         assert!(matches!(
-            malformed,
-            FfiError::Core { ref code, .. } if code == "properties.malformed"
+            backup_paths_error(format!("Could not resolve {}/backups", data_dir.display()), data_dir),
+            FfiError::Core { ref code, ref message, .. }
+                if code == CoreErrorCode::ServerOperationFailed.as_str()
+                    && !message.contains(data_dir.to_str().unwrap())
         ));
     }
 
     #[test]
-    fn player_input_errors_have_distinct_stable_codes() {
-        let data_dir = std::path::Path::new("/private/data");
-        let invalid_name = player_list_error(
-            PlayerListError {
-                kind: PlayerListErrorKind::InvalidPlayerName,
-                message: "invalid name".into(),
-            },
-            data_dir,
+    fn files_and_nbt_error_mappers_cover_each_kind() {
+        let data_dir = std::path::Path::new("/private/test-data");
+        for (kind, expected) in [
+            (
+                managed_files::FilesErrorKind::AlreadyExists,
+                CoreErrorCode::FilesAlreadyExists,
+            ),
+            (
+                managed_files::FilesErrorKind::TooLarge,
+                CoreErrorCode::FilesTooLarge,
+            ),
+            (
+                managed_files::FilesErrorKind::NotText,
+                CoreErrorCode::FilesNotText,
+            ),
+            (
+                managed_files::FilesErrorKind::InvalidName,
+                CoreErrorCode::FilesInvalidName,
+            ),
+            (
+                managed_files::FilesErrorKind::Io,
+                CoreErrorCode::ServerOperationFailed,
+            ),
+        ] {
+            let mapped = files_error(
+                managed_files::FilesError {
+                    kind,
+                    message: format!("Could not access {}/entry", data_dir.display()),
+                },
+                data_dir,
+            );
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+
+        for (kind, expected) in [
+            (
+                nbt_view::NbtErrorKind::TooLarge,
+                CoreErrorCode::FilesTooLarge,
+            ),
+            (
+                nbt_view::NbtErrorKind::Invalid,
+                CoreErrorCode::ServerOperationFailed,
+            ),
+            (
+                nbt_view::NbtErrorKind::Io,
+                CoreErrorCode::ServerOperationFailed,
+            ),
+        ] {
+            let mapped = nbt_error(
+                nbt_view::NbtError {
+                    kind,
+                    message: format!("Could not read {}/level.dat", data_dir.display()),
+                },
+                data_dir,
+            );
+            assert!(matches!(
+                mapped,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+    }
+
+    #[test]
+    fn exported_file_path_rejects_traversal_and_returns_managed_paths() {
+        let fixture = test_support::CoreSession::start();
+        fixture.add_server("server-1", "Paper");
+
+        let path = file_entry_path("server-1".into(), "server.properties".into()).unwrap();
+        let server_root = fixture
+            .data_dir
+            .join("servers/server-1")
+            .canonicalize()
+            .unwrap();
+        assert!(std::path::Path::new(&path).starts_with(server_root));
+        test_support::assert_error_code(
+            file_entry_path("server-1".into(), "../outside".into()),
+            CoreErrorCode::ServerOperationFailed,
         );
-        let invalid_ip = player_list_error(
-            PlayerListError {
-                kind: PlayerListErrorKind::InvalidIpAddress,
-                message: "invalid IP".into(),
-            },
-            data_dir,
+        test_support::assert_error_code(
+            file_entry_path("../server-1".into(), "server.properties".into()),
+            CoreErrorCode::ServerOperationFailed,
         );
-        assert!(matches!(
-            invalid_name,
-            FfiError::Core { ref code, .. } if code == "player.invalid_name"
-        ));
-        assert!(matches!(
-            invalid_ip,
-            FfiError::Core { ref code, .. } if code == "player.invalid_ip"
-        ));
     }
 }

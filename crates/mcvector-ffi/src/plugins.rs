@@ -727,6 +727,18 @@ pub async fn bulk_update_plugins(
 mod tests {
     use super::*;
 
+    struct NoopInstallObserver;
+
+    impl PluginInstallObserver for NoopInstallObserver {
+        fn on_progress(&self, _event: PluginInstallProgress) {}
+    }
+
+    struct NoopBulkObserver;
+
+    impl PluginBulkObserver for NoopBulkObserver {
+        fn on_progress(&self, _event: PluginBulkProgress) {}
+    }
+
     #[test]
     fn operation_id_cannot_be_reused_until_registration_is_dropped() {
         let id = "ffi-plugin-cancellation-test";
@@ -743,5 +755,203 @@ mod tests {
         drop(registration);
         assert!(!runtime.block_on(cancel_plugin_operation(id.into())));
         assert!(CancellationRegistration::register(id).is_ok());
+    }
+
+    #[test]
+    fn plugin_install_error_mapping_covers_every_kind_and_redacts_paths() {
+        let data_dir = Path::new("/private/ffi-plugin-data");
+        for (kind, expected) in [
+            (
+                installer::InstallErrorKind::SessionExpired,
+                CoreErrorCode::PluginSessionExpired,
+            ),
+            (
+                installer::InstallErrorKind::Incompatible,
+                CoreErrorCode::PluginIncompatible,
+            ),
+            (
+                installer::InstallErrorKind::UnverifiedBlocked,
+                CoreErrorCode::PluginUnverifiedBlocked,
+            ),
+            (
+                installer::InstallErrorKind::ChecksumMismatch,
+                CoreErrorCode::DownloadChecksumMismatch,
+            ),
+            (
+                installer::InstallErrorKind::ChecksumInvalid,
+                CoreErrorCode::DownloadChecksumMismatch,
+            ),
+            (
+                installer::InstallErrorKind::SourceRejected,
+                CoreErrorCode::PluginSourceRejected,
+            ),
+            (
+                installer::InstallErrorKind::DestinationRejected,
+                CoreErrorCode::PluginDestinationRejected,
+            ),
+            (
+                installer::InstallErrorKind::SizeLimitExceeded,
+                CoreErrorCode::DownloadTooLarge,
+            ),
+            (
+                installer::InstallErrorKind::Network,
+                CoreErrorCode::DownloadNetworkFailed,
+            ),
+            (
+                installer::InstallErrorKind::Cancelled,
+                CoreErrorCode::OperationCancelled,
+            ),
+            (
+                installer::InstallErrorKind::Unknown,
+                CoreErrorCode::PluginInstallFailed,
+            ),
+        ] {
+            let error = install_error(
+                installer::InstallError {
+                    kind,
+                    message: format!("Failed below {}/plugins", data_dir.display()),
+                },
+                data_dir,
+            );
+            assert!(matches!(
+                error,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+
+        let error = plugin_error(
+            format!("Could not access {}/servers", data_dir.display()),
+            data_dir,
+        );
+        assert!(matches!(
+            error,
+            FfiError::Core { ref code, ref message, .. }
+                if code == CoreErrorCode::PluginInstallFailed.as_str()
+                    && !message.contains(data_dir.to_str().unwrap())
+        ));
+    }
+
+    #[test]
+    fn exported_plugin_validations_unknown_ids_and_cancel_are_offline() {
+        let runtime = crate::test_support::runtime();
+        {
+            let _guard = crate::test_support::lock();
+            crate::test_support::reset();
+            crate::test_support::assert_error_code(
+                runtime.block_on(plugin_readme(PluginProject::Modrinth {
+                    project_id: "offline-only".into(),
+                })),
+                CoreErrorCode::CoreNotStarted,
+            );
+        }
+
+        let fixture = crate::test_support::CoreSession::start();
+        fixture.add_server("known-server", "Paper");
+
+        let paper = plugin_server_support("Paper".into());
+        assert_eq!(paper.target_directory, "plugins");
+        assert_eq!(paper.loader, "paper");
+        assert_eq!(paper.sources.len(), 3);
+        let fabric = plugin_server_support("Fabric".into());
+        assert_eq!(fabric.target_directory, "mods");
+        assert_eq!(fabric.loader, "fabric");
+        assert_eq!(fabric.sources.len(), 1);
+
+        let runtime = crate::test_support::runtime();
+        crate::test_support::assert_error_code(
+            runtime.block_on(search_plugins(PluginSearchInput {
+                source: PluginSource::Hangar,
+                query: "offline".into(),
+                software: "Fabric".into(),
+                game_version: "1.21.4".into(),
+                offset: 0,
+                limit: 20,
+                sort: PluginSort::Relevance,
+                category: None,
+            })),
+            CoreErrorCode::PluginCatalogFailed,
+        );
+        assert!(runtime
+            .block_on(plugin_versions(
+                PluginProject::Spiget { resource_id: 42 },
+                "Paper".into(),
+            ))
+            .unwrap()
+            .is_empty());
+        assert!(!runtime
+            .block_on(plugin_categories(PluginSource::Hangar))
+            .unwrap()
+            .is_empty());
+        assert!(matches!(
+            plugin_readme_html(
+                PluginSource::Modrinth,
+                "safe text".into(),
+                "javascript:alert(1)".into(),
+            ),
+            Err(FfiError::Core { ref code, .. })
+                if code == CoreErrorCode::PluginInvalidRequest.as_str()
+        ));
+        let safe_html = plugin_readme_html(
+            PluginSource::Modrinth,
+            "<script>alert(1)</script>Safe".into(),
+            "https://modrinth.com/project/example".into(),
+        )
+        .unwrap();
+        assert!(!safe_html.contains("<script"));
+        assert!(safe_html.contains("Safe"));
+
+        crate::test_support::assert_error_code(
+            runtime.block_on(prepare_plugin_install(
+                "missing-server".into(),
+                PluginProject::Spiget { resource_id: 42 },
+                None,
+            )),
+            CoreErrorCode::PluginInstallFailed,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(installed_plugins("missing-server".into(), false)),
+            CoreErrorCode::PluginIo,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(toggle_installed_plugin(
+                "missing-server".into(),
+                "Example.jar".into(),
+            )),
+            CoreErrorCode::PluginInstallFailed,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(uninstall_plugin(
+                "missing-server".into(),
+                "Example.jar".into(),
+            )),
+            CoreErrorCode::PluginInstallFailed,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(execute_plugin_install(
+                "ffi-plugin-missing-token-test".into(),
+                "missing-token".into(),
+                vec![],
+                Arc::new(NoopInstallObserver),
+            )),
+            CoreErrorCode::PluginSessionExpired,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(bulk_update_plugins(
+                "ffi-plugin-missing-server-bulk-test".into(),
+                "missing-server".into(),
+                Arc::new(NoopBulkObserver),
+            )),
+            CoreErrorCode::PluginInstallFailed,
+        );
+
+        assert!(!runtime.block_on(cancel_plugin_operation(
+            "ffi-plugin-missing-operation-test".into()
+        )));
+        let operation_id = "ffi-plugin-active-cancel-export-test";
+        let (_registration, cancel) = CancellationRegistration::register(operation_id).unwrap();
+        assert!(runtime.block_on(cancel_plugin_operation(operation_id.into())));
+        assert!(cancel.is_cancelled());
     }
 }
