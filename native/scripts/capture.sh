@@ -104,7 +104,29 @@ prepare_fixture() {
       printf 'motd=%s\nserver-port=25565\n' "$server_id" > "$dir/servers/$server_id/server.properties"
       printf 'eula=true\n' > "$dir/servers/$server_id/eula.txt"
       printf 'stand-in jar\n' > "$dir/servers/$server_id/server.jar"
+      # A small server tree for the FILES-*/EDITOR-* states.
+      local tree="$dir/servers/$server_id"
+      mkdir -p "$tree/config" "$tree/plugins/Essentials" "$tree/logs" "$tree/world/region" "$tree/empty"
+      printf 'settings:\n  timings: true\n  view-distance: 10\n' > "$tree/config/paper.yml"
+      printf 'fake plugin\n' > "$tree/plugins/Essentials.jar"
+      printf 'newbies:\n  kit: tools\n' > "$tree/plugins/Essentials/config.yml"
+      printf '[12:00:00 INFO]: Starting minecraft server\n' > "$tree/logs/latest.log"
+      printf '\357\273\277motd=BOM and CRLF\r\nserver-port=25565\r\n' > "$tree/bom-crlf.properties"
+      printf 'region\n' > "$tree/world/region/r.0.0.mca"
     done
+    # Editor files (FILES-editor-*, VERIFY-editor) for the first server only.
+    local editor="$dir/servers/server-1/editor"
+    if [ -d "$dir/servers/server-1" ]; then
+      mkdir -p "$editor"
+      printf '{\n  "pack": {\n    "pack_format": 48,\n    "description": "MC-Vector sample",\n    "enabled": true\n  },\n  "max": 20\n}\n' \
+        > "$editor/sample.json"
+      printf 'a\r\nb\r\nc\n' > "$editor/mixed.txt"
+      printf '\377\376not text' > "$editor/not-utf8.txt"
+      # FILE-001: 5 MiB is the last size that opens.
+      head -c 5242879 /dev/zero | tr '\0' 'a' > "$editor/size-under.txt"
+      head -c 5242880 /dev/zero | tr '\0' 'a' > "$editor/size-limit.txt"
+      head -c 5242881 /dev/zero | tr '\0' 'a' > "$editor/size-over.txt"
+    fi
   fi
   printf '{"locale":"%s"}\n' "$LOCALE" > "$dir/config.json"
   prepare_import_sources "$(dirname "$dir")/import-source"
@@ -204,10 +226,19 @@ for id in "${IDS[@]}"; do
   wid=""
   if [ "$ready" -eq 1 ] && [ -n "$pid" ]; then
     sleep 1.2 # let sheets, alerts and transitions settle
-    case "$id" in
-      CONFIRM-quit) wid="$("$WINDOW_ID" "$pid" 120 || true)" ;;
-      *) wid="$("$WINDOW_ID" "$pid" || true)" ;;
-    esac
+    # The window list can lag behind the app for a moment; retry briefly.
+    for _ in $(seq 1 10); do
+      if ! kill -0 "$pid" 2>/dev/null; then
+        log_fail "App exited (crash?) while capturing $id (see $log_file)"
+        break
+      fi
+      case "$id" in
+        CONFIRM-quit) wid="$("$WINDOW_ID" "$pid" 120 || true)" ;;
+        *) wid="$("$WINDOW_ID" "$pid" || true)" ;;
+      esac
+      [ -n "$wid" ] && break
+      sleep 0.3
+    done
   fi
   if [ -n "$wid" ] && [ -n "${CAPTURE_RECORD:-}" ]; then
     # CAPTURE_RECORD=<seconds> also records the window, to show animations.
