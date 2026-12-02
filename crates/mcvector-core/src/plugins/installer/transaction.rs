@@ -518,3 +518,182 @@ pub(super) fn simulate_interrupted_cleanup(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plugins::installer::ArtifactPreview;
+    use sha2::{Digest, Sha256};
+
+    fn artifact(target: &str, original: Option<&str>) -> Artifact {
+        Artifact {
+            preview: ArtifactPreview {
+                id: format!("version-{target}"),
+                project: super::super::ProjectRef::Modrinth {
+                    project_id: format!("project-{target}"),
+                },
+                title: target.into(),
+                version: "1.0".into(),
+                file_name: target.into(),
+                installed_file_name: None,
+                dependency: false,
+                verified: true,
+                compatibility: "compatible".into(),
+                supported_versions: vec!["1.21.4".into()],
+            },
+            provider: "modrinth".into(),
+            url: "https://cdn.modrinth.com/test.jar".into(),
+            checksum: None,
+            original_name: original.map(str::to_owned),
+            original_sha256: original.map(|_| format!("{:x}", Sha256::digest(b"old"))),
+            identity_candidates: Vec::new(),
+        }
+    }
+
+    fn transaction_entries(root: &Path) -> Vec<PathBuf> {
+        fs::read_dir(root)
+            .expect("read transaction root")
+            .map(|entry| entry.expect("read root entry").path())
+            .filter(|path| {
+                path.file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with(PREFIX))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn constructor_rejects_traversal_and_case_insensitive_duplicate_targets_or_sources() {
+        let temp = tempfile::tempdir().expect("temporary transaction root");
+        fs::write(temp.path().join("old.jar"), b"old").expect("write original artifact");
+
+        assert!(Transaction::new(temp.path(), &[artifact("../outside.jar", None)]).is_err());
+        assert!(Transaction::new(temp.path(), &[artifact("new.jar", Some("../old.jar"))]).is_err());
+        assert!(Transaction::new(
+            temp.path(),
+            &[artifact("plugin.jar", None), artifact("PLUGIN.JAR", None)]
+        )
+        .err()
+        .unwrap()
+        .contains("Duplicate transaction target"));
+        assert!(Transaction::new(
+            temp.path(),
+            &[
+                artifact("first.jar", Some("old.jar")),
+                artifact("second.jar", Some("OLD.JAR"))
+            ]
+        )
+        .err()
+        .unwrap()
+        .contains("Duplicate transaction replacement"));
+        assert!(transaction_entries(temp.path()).is_empty());
+        assert_eq!(fs::read(temp.path().join("old.jar")).unwrap(), b"old");
+    }
+
+    #[test]
+    fn persisted_staging_journal_is_complete_and_discard_removes_it() {
+        let temp = tempfile::tempdir().expect("temporary transaction root");
+        let transaction = Transaction::new(temp.path(), &[artifact("new.jar", None)])
+            .expect("create transaction");
+        let work = transaction.work.clone();
+        let journal_path = work.join(JOURNAL);
+        let journal: Journal =
+            serde_json::from_slice(&fs::read(&journal_path).expect("read persisted journal"))
+                .expect("journal must be complete JSON");
+        assert_eq!(journal.version, 1);
+        assert!(journal.phase == Phase::Staging);
+        assert_eq!(journal.entries.len(), 1);
+        assert!(!work.join("journal.tmp").exists());
+
+        transaction.discard().expect("discard staged transaction");
+        assert!(!work.exists());
+        assert!(transaction_entries(temp.path()).is_empty());
+    }
+
+    fn write_recovery_journal(root: &Path, count: usize) -> PathBuf {
+        let work = root.join(format!("{PREFIX}{}", Uuid::new_v4()));
+        fs::create_dir(&work).expect("create recovery directory");
+        let entries: Vec<_> = (0..count)
+            .map(|index| {
+                serde_json::json!({
+                    "target": format!("item-{index}.jar"),
+                    "original": null,
+                    "origin": null
+                })
+            })
+            .collect();
+        let journal = serde_json::json!({
+            "version": 1,
+            "phase": "rolledback",
+            "entries": entries
+        });
+        fs::write(
+            work.join(JOURNAL),
+            serde_json::to_vec(&journal).expect("serialize recovery journal"),
+        )
+        .expect("write recovery journal");
+        work
+    }
+
+    #[test]
+    fn recovery_accepts_the_entry_limit_and_retains_over_limit_journals() {
+        let within_limit = tempfile::tempdir().expect("temporary transaction root");
+        let accepted = write_recovery_journal(within_limit.path(), 128);
+        recover_directory(within_limit.path()).expect("recover maximum supported entry count");
+        assert!(!accepted.exists());
+
+        let over_limit = tempfile::tempdir().expect("temporary transaction root");
+        let rejected = write_recovery_journal(over_limit.path(), 129);
+        assert!(recover_directory(over_limit.path())
+            .unwrap_err()
+            .contains("Unsupported plugin transaction journal"));
+        assert!(rejected.join(JOURNAL).exists());
+    }
+
+    #[test]
+    fn recovery_removes_only_an_empty_unpublished_transaction_directory() {
+        let temp = tempfile::tempdir().expect("temporary transaction root");
+        let work = temp.path().join(format!("{PREFIX}{}", Uuid::new_v4()));
+        fs::create_dir(&work).expect("create partial transaction directory");
+        fs::write(work.join("journal.tmp"), b"partial").expect("write partial journal");
+        recover_directory(temp.path()).expect("discard pre-publication transaction");
+        assert!(!work.exists());
+
+        let unsafe_work = temp.path().join(format!("{PREFIX}{}", Uuid::new_v4()));
+        fs::create_dir(&unsafe_work).expect("create unexpected transaction directory");
+        fs::write(unsafe_work.join("unexpected"), b"keep").expect("write unexpected entry");
+        assert!(recover_directory(temp.path())
+            .unwrap_err()
+            .contains("manual recovery required"));
+        assert_eq!(fs::read(unsafe_work.join("unexpected")).unwrap(), b"keep");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn transaction_and_recovery_refuse_a_symlink_root() {
+        use std::os::unix::fs::symlink;
+
+        let parent = tempfile::tempdir().expect("temporary parent directory");
+        let real_root = parent.path().join("real");
+        fs::create_dir(&real_root).expect("create real transaction root");
+        let linked_root = parent.path().join("linked");
+        symlink(&real_root, &linked_root).expect("create root symlink");
+
+        assert!(Transaction::new(&linked_root, &[]).is_err());
+        assert!(recover_directory(&linked_root).is_err());
+        assert!(fs::read_dir(real_root).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn transaction_identifier_requires_our_prefix_and_a_valid_uuid() {
+        assert_eq!(
+            transaction_identifier(std::ffi::OsStr::new("ordinary.jar")).unwrap(),
+            None
+        );
+        assert!(
+            transaction_identifier(std::ffi::OsStr::new(".mc-vector-install-invalid")).is_err()
+        );
+        let id = Uuid::new_v4();
+        let name = std::ffi::OsString::from(format!("{PREFIX}{id}"));
+        assert_eq!(transaction_identifier(&name).unwrap(), Some(id));
+    }
+}

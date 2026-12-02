@@ -326,4 +326,86 @@ mod tests {
                 .is_err()
         );
     }
+
+    #[test]
+    fn fresh_java_install_moves_staging_into_place_without_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let managed_root = dir.path().canonicalize().unwrap().join("java");
+        std::fs::create_dir_all(&managed_root).unwrap();
+        let staging = managed_root.join(".jdk-21.staging");
+        let destination = managed_root.join("jdk-21");
+        std::fs::create_dir(&staging).unwrap();
+        std::fs::write(staging.join("release"), "new").unwrap();
+
+        let backup = install_java_with_rollback(&staging, &destination, &managed_root).unwrap();
+
+        assert!(backup.is_none());
+        assert!(!staging.exists());
+        assert_eq!(
+            std::fs::read_to_string(destination.join("release")).unwrap(),
+            "new"
+        );
+    }
+
+    #[test]
+    fn java_install_rejects_files_outside_managed_storage_and_non_directory_destinations() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap().join("java");
+        std::fs::create_dir_all(&root).unwrap();
+        let outside_staging = dir.path().join("outside-staging");
+        std::fs::create_dir(&outside_staging).unwrap();
+        let destination = root.join("jdk-21");
+        assert!(install_java_with_rollback(&outside_staging, &destination, &root).is_err());
+
+        let staging = root.join(".jdk-21.staging");
+        std::fs::create_dir(&staging).unwrap();
+        std::fs::write(&destination, "keep").unwrap();
+        assert!(install_java_with_rollback(&staging, &destination, &root).is_err());
+        assert_eq!(std::fs::read_to_string(&destination).unwrap(), "keep");
+        assert!(staging.is_dir());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn managed_java_validation_rejects_linked_roots_and_install_targets() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        let outside = dir.path().join("outside");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+
+        let java_root = managed_java_root(&data);
+        symlink(&outside, &java_root).unwrap();
+        assert!(validate_managed_java_install_dir(&data, &managed_install_dir(&data, 21)).is_err());
+
+        std::fs::remove_file(&java_root).unwrap();
+        std::fs::create_dir_all(&java_root).unwrap();
+        let linked_install = managed_install_dir(&data, 21);
+        symlink(&outside, &linked_install).unwrap();
+        assert!(validate_managed_java_install_dir(&data, &linked_install).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    /// The data root is chosen by the app and trusted, like in managed_path;
+    /// only links at or below the java root are refused. A link above it is
+    /// normal: macOS temp folders sit under /var -> /private/var, and a user
+    /// may keep the data folder on another disk.
+    fn managed_java_validation_trusts_a_linked_data_root() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("data");
+        let linked_data = dir.path().join("linked-data");
+        std::fs::create_dir_all(managed_java_root(&data)).unwrap();
+        symlink(&data, &linked_data).unwrap();
+
+        let install = managed_install_dir(&linked_data, 21);
+        assert_eq!(
+            validate_managed_java_install_dir(&linked_data, &install).unwrap(),
+            install
+        );
+    }
 }

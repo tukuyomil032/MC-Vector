@@ -432,6 +432,81 @@ mod tests {
     }
 
     #[test]
+    fn delete_restores_the_directory_when_registry_reports_no_entry() {
+        let directory = tempfile::tempdir().unwrap();
+        let _registry = registered_source(&directory, "server-a");
+        let target = directory.path().join("servers").join("server-a");
+
+        let result = delete_server_directory_with(&target, || Ok(false));
+
+        assert_eq!(result.unwrap_err(), "Server is not registered");
+        assert_eq!(
+            fs::read_to_string(target.join("server.properties")).unwrap(),
+            "server-port=25565\n"
+        );
+        assert_eq!(
+            fs::read_dir(directory.path().join("servers"))
+                .unwrap()
+                .filter_map(Result::ok)
+                .count(),
+            1,
+            "rollback staging directory should be gone"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn clone_rejects_symlinked_server_roots_and_nested_entries() {
+        use std::os::unix::fs::symlink;
+
+        let directory = tempfile::tempdir().unwrap();
+        let registry = registered_source(&directory, "source");
+        let source = directory.path().join("servers/source");
+        let outside = directory.path().join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("secret.txt"), "outside data").unwrap();
+        symlink(outside.join("secret.txt"), source.join("linked.txt")).unwrap();
+
+        let result = clone_registered_server_with(
+            directory.path(),
+            &registry,
+            "source",
+            "destination",
+            "Source copy",
+            |server| registry.add_server(server),
+        );
+        assert!(result.is_err(), "a symlinked child must stop the clone");
+        assert!(!directory.path().join("servers/destination").exists());
+        assert_eq!(
+            fs::read_to_string(outside.join("secret.txt")).unwrap(),
+            "outside data"
+        );
+
+        fs::remove_file(source.join("linked.txt")).unwrap();
+        let managed = directory.path().join("servers/source");
+        fs::remove_dir_all(&managed).unwrap();
+        symlink(&outside, &managed).unwrap();
+        let result = clone_registered_server_with(
+            directory.path(),
+            &registry,
+            "source",
+            "destination",
+            "Source copy",
+            |server| registry.add_server(server),
+        );
+        assert!(result.is_err(), "a symlinked server root must be rejected");
+        assert!(!directory.path().join("servers/destination").exists());
+        assert!(fs::symlink_metadata(&managed)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(
+            fs::read_to_string(outside.join("secret.txt")).unwrap(),
+            "outside data"
+        );
+    }
+
+    #[test]
     fn running_servers_are_refused_and_clone_timestamp_is_iso8601_utc() {
         assert!(ensure_server_stopped(true, "delete")
             .unwrap_err()

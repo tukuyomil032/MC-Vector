@@ -174,3 +174,180 @@ pub struct BackupMetadataEntry {
     #[serde(default)]
     pub created_at: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::CoreErrorCode;
+    use crate::operations::OperationKind;
+
+    #[test]
+    fn resolves_managed_paths_for_a_max_length_server_id() {
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        let server_id = "s".repeat(128);
+        let server_dir = root.path().join("servers").join(&server_id);
+        std::fs::create_dir_all(&server_dir).expect("managed server directory");
+        std::fs::create_dir_all(root.path().join("backups")).expect("managed backups root");
+
+        let paths = resolve_managed_paths(root.path(), &format!(" {server_id} "), false)
+            .expect("resolve trimmed max-length server id");
+
+        assert_eq!(
+            paths.server_dir,
+            std::fs::canonicalize(&server_dir).unwrap()
+        );
+        assert_eq!(
+            paths.backup_dir,
+            std::fs::canonicalize(root.path().join("backups"))
+                .unwrap()
+                .join(server_id)
+        );
+    }
+
+    #[test]
+    fn creates_the_managed_backups_root_when_requested() {
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        std::fs::create_dir_all(root.path().join("servers/server-1"))
+            .expect("managed server directory");
+
+        let paths = resolve_managed_paths(root.path(), "server-1", true)
+            .expect("resolve and create managed backups root");
+
+        assert!(root.path().join("backups").is_dir());
+        assert_eq!(
+            paths.backup_dir,
+            std::fs::canonicalize(root.path().join("backups"))
+                .unwrap()
+                .join("server-1")
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_server_ids_before_resolving_filesystem_paths() {
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        let too_long = "s".repeat(129);
+        for server_id in ["../outside", "nested/server", "\\\\host", too_long.as_str()] {
+            let error = resolve_managed_paths(root.path(), server_id, true)
+                .expect_err("unsafe server id must be rejected");
+
+            assert_eq!(
+                error.code,
+                CoreErrorCode::ServerInvalidName,
+                "{server_id:?}"
+            );
+        }
+        assert!(!root.path().join("backups").exists());
+    }
+
+    #[test]
+    fn maps_a_file_at_the_backups_root_to_backup_io() {
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        std::fs::create_dir_all(root.path().join("servers/server-1"))
+            .expect("managed server directory");
+        std::fs::write(root.path().join("backups"), b"not a directory")
+            .expect("invalid backups root");
+
+        let error = resolve_managed_paths(root.path(), "server-1", false)
+            .expect_err("a file cannot be a managed backups root");
+
+        assert_eq!(error.code, CoreErrorCode::BackupIo);
+        assert!(root.path().join("backups").is_file());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn maps_a_symlinked_backups_root_to_backup_io_without_touching_its_target() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        let outside = tempfile::tempdir().expect("temporary external directory");
+        std::fs::create_dir_all(root.path().join("servers/server-1"))
+            .expect("managed server directory");
+        symlink(outside.path(), root.path().join("backups")).expect("backups root symlink");
+
+        let error = resolve_managed_paths(root.path(), "server-1", false)
+            .expect_err("a symlink cannot be a managed backups root");
+
+        assert_eq!(error.code, CoreErrorCode::BackupIo);
+        assert!(outside.path().read_dir().unwrap().next().is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_a_server_directory_symlink_outside_the_managed_root() {
+        use std::os::unix::fs::symlink;
+
+        let root = tempfile::tempdir().expect("temporary app data directory");
+        let outside = tempfile::tempdir().expect("temporary external directory");
+        std::fs::create_dir_all(root.path().join("servers")).expect("managed servers root");
+        std::fs::create_dir_all(root.path().join("backups")).expect("managed backups root");
+        symlink(outside.path(), root.path().join("servers/server-1"))
+            .expect("server directory symlink");
+
+        let error = resolve_managed_paths(root.path(), "server-1", true)
+            .expect_err("server symlink must be rejected");
+
+        assert_eq!(error.code, CoreErrorCode::ServerUnmanaged);
+        assert!(!outside.path().join("server-1").exists());
+        assert!(!root.path().join("backups/server-1").exists());
+    }
+
+    #[tokio::test]
+    async fn acquires_backup_operations_and_rejects_invalid_ids_before_lock_waiting() {
+        use std::time::Duration;
+
+        let manager = crate::operations::ServerOperationManager::default();
+        let held = acquire_operation(&manager, "server-1", OperationKind::BackupCreate)
+            .await
+            .expect("valid server operation should acquire");
+
+        let result = tokio::time::timeout(
+            Duration::from_secs(1),
+            acquire_operation(&manager, "../server-1", OperationKind::BackupRestore),
+        )
+        .await
+        .expect("invalid server ID should fail before waiting on an operation lock");
+        let error = match result {
+            Ok(_) => panic!("invalid server ID must not acquire an operation lock"),
+            Err(error) => error,
+        };
+
+        assert_eq!(error.code, CoreErrorCode::ServerInvalidName);
+        drop(held);
+    }
+
+    #[test]
+    fn backup_origin_and_catalog_records_round_trip_through_json() {
+        for (origin, serialized) in [
+            (BackupOrigin::Manual, "\"manual\""),
+            (BackupOrigin::Automatic, "\"automatic\""),
+        ] {
+            assert_eq!(serde_json::to_string(&origin).unwrap(), serialized);
+            assert_eq!(
+                serde_json::from_str::<BackupOrigin>(serialized).unwrap(),
+                origin
+            );
+        }
+
+        let record = BackupRecord {
+            backup_id: "backup-1".to_string(),
+            server_id: "server-1".to_string(),
+            archive_path: "manual.zip".to_string(),
+            kind: "full".to_string(),
+            consistency: "quiesced".to_string(),
+            origin: BackupOrigin::Manual.as_str().to_string(),
+            created_at: "2026-12-02T00:00:00.000Z".to_string(),
+            file_count: 2,
+            total_bytes: 19,
+            archive_sha256: "a".repeat(64),
+            manifest_version: 2,
+            restore_eligible: true,
+            duration_ms: Some(12),
+        };
+        let catalog_json = serde_json::to_vec(&vec![record.clone()]).expect("serialize catalog");
+        let decoded: Vec<BackupRecord> =
+            serde_json::from_slice(&catalog_json).expect("deserialize catalog");
+
+        assert_eq!(decoded, vec![record]);
+    }
+}

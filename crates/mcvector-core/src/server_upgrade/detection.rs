@@ -206,3 +206,368 @@ pub(super) fn detect_managed(data_dir: &Path, server_id: &str) -> Option<String>
     .ok()?;
     detect_at(&path)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::CoreErrorCode;
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+
+    struct Fixture {
+        _directory: tempfile::TempDir,
+        data_dir: std::path::PathBuf,
+        server_dir: std::path::PathBuf,
+        registry: ServerRegistry,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let directory = tempfile::tempdir().unwrap();
+            let data_dir = directory.path().canonicalize().unwrap();
+            let server_dir = data_dir.join("servers").join("server-id");
+            fs::create_dir_all(&server_dir).unwrap();
+            fs::write(
+                data_dir.join("servers.json"),
+                serde_json::to_vec(&serde_json::json!({
+                    "servers": [{
+                        "id": "server-id",
+                        "name": "Detection fixture",
+                        "version": "1.20.4",
+                        "software": "Paper",
+                        "port": 25565,
+                        "memory": 2048,
+                        "path": server_dir.to_string_lossy()
+                    }]
+                }))
+                .unwrap(),
+            )
+            .unwrap();
+            let registry = ServerRegistry::open(&data_dir).unwrap();
+            Self {
+                _directory: directory,
+                data_dir,
+                server_dir,
+                registry,
+            }
+        }
+
+        fn jar_path(&self) -> std::path::PathBuf {
+            self.server_dir.join("server.jar")
+        }
+
+        fn write_jar(&self, entries: &[(&str, &[u8])]) {
+            write_jar(&self.jar_path(), entries);
+        }
+    }
+
+    fn write_jar(path: &Path, entries: &[(&str, &[u8])]) {
+        let mut jar = zip::ZipWriter::new(File::create(path).unwrap());
+        for (name, contents) in entries {
+            jar.start_file(*name, SimpleFileOptions::default()).unwrap();
+            jar.write_all(contents).unwrap();
+        }
+        jar.finish().unwrap();
+    }
+
+    #[test]
+    fn detects_version_json_fields_in_priority_order() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[(
+            "version.json",
+            br#"{"inheritsFrom":"1.18.2","id":"26.1.1","name":"1.21.4"}"#,
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.18.2"));
+
+        fixture.write_jar(&[(
+            "version.json",
+            br#"{"inheritsFrom":"invalid/version","id":"26.1.1","name":"1.21.4"}"#,
+        )]);
+
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("26.1.1"));
+
+        fixture.write_jar(&[(
+            "version.json",
+            br#"{"inheritsFrom":"invalid/version","id":"1.21.4","name":"1.20.6"}"#,
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.21.4"));
+
+        fixture.write_jar(&[(
+            "version.json",
+            br#"{"inheritsFrom":"invalid/version","id":"invalid/version","name":"1.20.6"}"#,
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.20.6"));
+    }
+
+    #[test]
+    fn detects_versions_list_only_when_it_has_one_valid_entry() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[(
+            "META-INF/versions.list",
+            b"hash\t1.21.4\t1.21.4/server.jar\n\n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.21.4"));
+
+        fixture.write_jar(&[(
+            "META-INF/versions.list",
+            b"hash\t1.21.4\t1.21.4/server.jar\nhash\t1.20.6\t1.20.6/server.jar\n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()), None);
+
+        fixture.write_jar(&[(
+            "META-INF/versions.list",
+            b"hash\t../1.21.4\t1.21.4/server.jar\n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()), None);
+    }
+
+    #[test]
+    fn detects_install_profile_and_manifest_fallbacks() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[("install_profile.json", br#"{"minecraft":"1.20.6"}"#)]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.20.6"));
+
+        fixture.write_jar(&[(
+            "META-INF/MANIFEST.MF",
+            b"Manifest-Version: 1.0\nMinecraft-Version: 1.19.4\n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.19.4"));
+
+        fixture.write_jar(&[(
+            "META-INF/MANIFEST.MF",
+            b"manifest-version: 1.0\nminecraft-version:  1.19.4  \n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.19.4"));
+
+        fixture.write_jar(&[(
+            "META-INF/MANIFEST.MF",
+            b"Manifest-Version: 1.0\n\nMinecraft-Version: 1.19.4\n",
+        )]);
+        assert_eq!(detect_at(&fixture.jar_path()), None);
+    }
+
+    #[test]
+    fn metadata_sources_are_checked_in_documented_priority_order() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[
+            ("version.json", br#"{"id":"1.20.4"}"#),
+            (
+                "META-INF/versions.list",
+                b"hash\t1.21.4\t1.21.4/server.jar\n",
+            ),
+            ("install_profile.json", br#"{"minecraft":"1.22.0"}"#),
+            ("META-INF/MANIFEST.MF", b"Minecraft-Version: 1.23.0\n"),
+        ]);
+
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.20.4"));
+
+        fixture.write_jar(&[
+            ("version.json", b"not json"),
+            (
+                "META-INF/versions.list",
+                b"hash\t1.21.4\t1.21.4/server.jar\n",
+            ),
+            ("install_profile.json", br#"{"minecraft":"1.22.0"}"#),
+            ("META-INF/MANIFEST.MF", b"Minecraft-Version: 1.23.0\n"),
+        ]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.21.4"));
+    }
+
+    #[test]
+    fn valid_version_enforces_character_and_length_boundaries() {
+        let maximum = format!("1{}", "a".repeat(127));
+        let too_long = format!("1{}", "a".repeat(128));
+
+        assert_eq!(valid_version(&maximum).as_deref(), Some(maximum.as_str()));
+        assert_eq!(valid_version(&too_long), None);
+        assert_eq!(valid_version("1.21.4-rc1+build"), None);
+        assert_eq!(valid_version("1.21.4"), Some("1.21.4".to_owned()));
+        assert_eq!(valid_version("  1.21.4  "), Some("1.21.4".to_owned()));
+        assert_eq!(valid_version(""), None);
+        assert_eq!(valid_version("v1.21.4"), None);
+        assert_eq!(valid_version("../1.21.4"), None);
+        assert_eq!(valid_version("１.２１.４"), None);
+    }
+
+    #[test]
+    fn metadata_size_boundary_accepts_limit_and_rejects_one_byte_over() {
+        let fixture = Fixture::new();
+        let valid_json = format!(
+            "{{\"id\":\"1.21.4\"}}{}",
+            " ".repeat(MAX_METADATA_BYTES as usize - br#"{"id":"1.21.4"}"#.len())
+        );
+        assert_eq!(valid_json.len() as u64, MAX_METADATA_BYTES);
+        fixture.write_jar(&[("version.json", valid_json.as_bytes())]);
+        assert_eq!(detect_at(&fixture.jar_path()).as_deref(), Some("1.21.4"));
+
+        let oversized_json = format!("{valid_json} ");
+        fixture.write_jar(&[("version.json", oversized_json.as_bytes())]);
+        assert_eq!(detect_at(&fixture.jar_path()), None);
+    }
+
+    #[test]
+    fn malformed_or_non_file_archives_are_ignored() {
+        let fixture = Fixture::new();
+        let path = fixture.jar_path();
+        assert_eq!(detect_at(&path), None);
+
+        fs::write(&path, b"not a zip archive").unwrap();
+        assert_eq!(detect_at(&path), None);
+
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert_eq!(detect_at(&path), None);
+
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, vec![0; MAX_METADATA_BYTES as usize + 1]).unwrap();
+        assert_eq!(detect_at(&path), None);
+    }
+
+    #[test]
+    fn jar_file_size_limit_rejects_oversized_files_before_parsing() {
+        let fixture = Fixture::new();
+        let path = fixture.jar_path();
+        File::create(&path)
+            .unwrap()
+            .set_len(MAX_JAR_BYTES + 1)
+            .unwrap();
+
+        assert_eq!(detect_at(&path), None);
+    }
+
+    #[test]
+    fn read_budget_cannot_be_exceeded_by_reading_or_seeking() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("bytes.bin");
+        fs::write(&path, b"abcdef").unwrap();
+        let mut budget = ReadBudget {
+            reader: BufReader::new(File::open(path).unwrap()),
+            remaining: 3,
+        };
+        let mut bytes = [0; 4];
+
+        assert_eq!(budget.read(&mut bytes).unwrap(), 3);
+        assert_eq!(budget.seek(SeekFrom::Start(0)).unwrap(), 0);
+        assert_eq!(
+            budget.read(&mut bytes).unwrap_err().kind(),
+            std::io::ErrorKind::Other
+        );
+    }
+
+    #[test]
+    fn detect_managed_rejects_unsafe_ids_and_non_managed_files() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[("version.json", br#"{"id":"1.21.4"}"#)]);
+
+        assert_eq!(
+            detect_managed(&fixture.data_dir, "server-id").as_deref(),
+            Some("1.21.4")
+        );
+        for unsafe_id in ["../outside", "server-id/child", "..", "server:id"] {
+            assert_eq!(
+                detect_managed(&fixture.data_dir, unsafe_id),
+                None,
+                "{unsafe_id}"
+            );
+        }
+
+        fs::remove_file(fixture.jar_path()).unwrap();
+        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn detect_managed_rejects_symlinked_server_directories_and_jars() {
+        use std::os::unix::fs::symlink;
+
+        let fixture = Fixture::new();
+        let outside = fixture.data_dir.join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        write_jar(
+            &outside.join("server.jar"),
+            &[("version.json", br#"{"id":"1.21.4"}"#)],
+        );
+        fs::remove_dir_all(fixture.server_dir.parent().unwrap()).unwrap();
+        symlink(&outside, fixture.server_dir.parent().unwrap()).unwrap();
+        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+
+        fs::remove_file(fixture.server_dir.parent().unwrap()).unwrap();
+        fs::create_dir_all(fixture.server_dir.parent().unwrap()).unwrap();
+        fs::create_dir(&fixture.server_dir).unwrap();
+        symlink(outside.join("server.jar"), fixture.jar_path()).unwrap();
+        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+    }
+
+    #[tokio::test]
+    async fn version_status_returns_stable_codes_for_invalid_missing_and_unreadable_registry() {
+        let fixture = Fixture::new();
+
+        let invalid = version_status(&fixture.data_dir, &fixture.registry, "../bad")
+            .await
+            .unwrap_err();
+        assert_eq!(invalid.kind, UpgradeErrorKind::InvalidRequest);
+        assert_eq!(invalid.code(), CoreErrorCode::ServerJarInvalidRequest);
+
+        let missing = version_status(&fixture.data_dir, &fixture.registry, "missing")
+            .await
+            .unwrap_err();
+        assert_eq!(missing.kind, UpgradeErrorKind::NotFound);
+        assert_eq!(missing.code(), CoreErrorCode::ServerNotFound);
+
+        rusqlite::Connection::open(fixture.data_dir.join("server-registry.sqlite3"))
+            .unwrap()
+            .execute(
+                "UPDATE server_registry_entries SET payload = ?1",
+                ["not valid json"],
+            )
+            .unwrap();
+        let unreadable = version_status(&fixture.data_dir, &fixture.registry, "server-id")
+            .await
+            .unwrap_err();
+        assert_eq!(unreadable.kind, UpgradeErrorKind::Registry);
+        assert_eq!(unreadable.code(), CoreErrorCode::RegistryReadFailed);
+    }
+
+    #[tokio::test]
+    async fn sync_version_rejects_invalid_ids_before_acquiring_an_operation() {
+        let fixture = Fixture::new();
+        let error = sync_version_from_jar(
+            &fixture.data_dir,
+            &fixture.registry,
+            &ServerOperationManager::default(),
+            "../bad",
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(error.kind, UpgradeErrorKind::InvalidRequest);
+        assert_eq!(error.code(), CoreErrorCode::ServerJarInvalidRequest);
+    }
+
+    #[tokio::test]
+    async fn sync_version_propagates_registry_update_failures() {
+        let fixture = Fixture::new();
+        fixture.write_jar(&[("version.json", br#"{"id":"1.21.4"}"#)]);
+        rusqlite::Connection::open(fixture.data_dir.join("server-registry.sqlite3"))
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER reject_server_update
+                 BEFORE UPDATE ON server_registry_entries
+                 BEGIN SELECT RAISE(ABORT, 'blocked for test'); END;",
+            )
+            .unwrap();
+
+        let error = sync_version_from_jar(
+            &fixture.data_dir,
+            &fixture.registry,
+            &ServerOperationManager::default(),
+            "server-id",
+        )
+        .await
+        .unwrap_err();
+
+        assert_eq!(error.kind, UpgradeErrorKind::Registry);
+        assert_eq!(error.code(), CoreErrorCode::RegistryReadFailed);
+        assert_eq!(fixture.registry.get_servers().unwrap()[0].version, "1.20.4");
+    }
+}

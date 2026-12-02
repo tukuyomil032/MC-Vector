@@ -52,15 +52,12 @@ pub(super) fn sorted_releases(versions: &[String]) -> Vec<String> {
     releases.into_iter().map(|(_, version)| version).collect()
 }
 
-/// True for `1.21.4`-style versions (digits and dots only).
+/// True for `1.21.4`-style versions: dot-separated, non-empty digit groups.
 pub fn is_release(version: &str) -> bool {
-    let version = version.trim();
-    !version.is_empty()
-        && !version.starts_with('.')
-        && !version.ends_with('.')
-        && version
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || byte == b'.')
+    version
+        .trim()
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// A best-effort page describing `software` at `version`, or None when no
@@ -122,6 +119,32 @@ mod tests {
         );
         assert_eq!(newer_releases("26.1", &versions), Vec::<String>::new());
         assert_eq!(newer_releases("24w14a", &versions).len(), 6);
+    }
+
+    #[test]
+    fn release_comparison_pads_missing_components_with_zero() {
+        assert_eq!(compare_releases(&[1, 21], &[1, 21, 0]), Ordering::Equal);
+        assert_eq!(compare_releases(&[1, 21], &[1, 21, 1]), Ordering::Less);
+        assert_eq!(compare_releases(&[26, 1], &[1, 21, 11]), Ordering::Greater);
+        assert_eq!(compare_releases(&[], &[0, 0]), Ordering::Equal);
+    }
+
+    #[test]
+    fn release_sorting_trims_values_and_drops_malformed_components() {
+        assert_eq!(
+            sorted_releases(&strings(
+                &[" 1.21.4 ", "1..2", "1.21.", "1.21.3", "1.21.4",]
+            )),
+            strings(&["1.21.4", "1.21.3"])
+        );
+    }
+
+    #[test]
+    fn release_predicate_rejects_empty_components() {
+        assert!(!is_release("1..2"));
+        assert!(!is_release("."));
+        assert!(!is_release(""));
+        assert!(is_release(" 1.21.4 "));
     }
 
     #[test]
