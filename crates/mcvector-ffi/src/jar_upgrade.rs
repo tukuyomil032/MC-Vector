@@ -294,3 +294,187 @@ pub async fn execute_server_jar_upgrade(
 pub async fn cancel_server_jar_upgrade(operation_id: String) -> bool {
     OperationRegistration::cancel(&operation_id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct NoopObserver;
+
+    impl ServerJarUpgradeObserver for NoopObserver {
+        fn on_progress(&self, _event: ServerJarUpgradeProgress) {}
+    }
+
+    #[test]
+    fn upgrade_error_mapping_covers_every_core_code_and_redacts_paths() {
+        let data_dir = Path::new("/private/ffi-upgrade-data");
+        for (kind, expected) in [
+            (
+                server_upgrade::UpgradeErrorKind::NotFound,
+                CoreErrorCode::ServerNotFound,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Running,
+                CoreErrorCode::ServerRunning,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Unsupported,
+                CoreErrorCode::ServerJarUnsupported,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::NotAvailable,
+                CoreErrorCode::ServerJarNotAvailable,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Unverified,
+                CoreErrorCode::ServerJarUnverified,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::PlanExpired,
+                CoreErrorCode::ServerJarPlanExpired,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::ProfileChanged,
+                CoreErrorCode::ServerJarProfileChanged,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::InvalidRequest,
+                CoreErrorCode::ServerJarInvalidRequest,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::InstallFailed,
+                CoreErrorCode::ServerJarInstallFailed,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Registry,
+                CoreErrorCode::RegistryReadFailed,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Unavailable,
+                CoreErrorCode::DownloadUnavailable,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Network,
+                CoreErrorCode::DownloadNetworkFailed,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::ChecksumMismatch,
+                CoreErrorCode::DownloadChecksumMismatch,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::TooLarge,
+                CoreErrorCode::DownloadTooLarge,
+            ),
+            (
+                server_upgrade::UpgradeErrorKind::Cancelled,
+                CoreErrorCode::OperationCancelled,
+            ),
+        ] {
+            let error = upgrade_error(
+                server_upgrade::UpgradeError::new(
+                    kind,
+                    format!("Failed below {}/server.jar", data_dir.display()),
+                ),
+                data_dir,
+            );
+            assert!(matches!(
+                error,
+                FfiError::Core { ref code, ref message, .. }
+                    if code == expected.as_str()
+                        && !message.contains(data_dir.to_str().unwrap())
+            ));
+        }
+    }
+
+    #[test]
+    fn exported_jar_upgrade_validations_unknown_ids_and_cancellation_are_offline() {
+        let fixture = crate::test_support::CoreSession::start();
+        fixture.add_server("known-server", "Paper");
+        let runtime = crate::test_support::runtime();
+
+        crate::test_support::assert_error_code(
+            runtime.block_on(server_jar_upgrade_candidates("missing-server".into(), None)),
+            CoreErrorCode::ServerNotFound,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(server_jar_upgrade_candidates(
+                "known-server".into(),
+                Some("Fabric".into()),
+            )),
+            CoreErrorCode::ServerJarInvalidRequest,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(server_jar_version_status("../invalid".into())),
+            CoreErrorCode::ServerJarInvalidRequest,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(server_jar_version_status("missing-server".into())),
+            CoreErrorCode::ServerNotFound,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(sync_version_from_jar("missing-server".into())),
+            CoreErrorCode::ServerNotFound,
+        );
+
+        let status = runtime
+            .block_on(server_jar_version_status("known-server".into()))
+            .unwrap();
+        assert_eq!(status.registered_version, "1.21.4");
+        assert_eq!(status.detected_version, None);
+        assert!(!status.mismatch);
+        assert_eq!(
+            runtime
+                .block_on(sync_version_from_jar("known-server".into()))
+                .unwrap(),
+            status
+        );
+
+        assert!(matches!(
+            runtime
+                .block_on(server_jar_version_availability(
+                    "Custom".into(),
+                    "1.21.4".into(),
+                ))
+                .unwrap(),
+            ServerJarVersionAvailability::None { reason } if !reason.is_empty()
+        ));
+        crate::test_support::assert_error_code(
+            runtime.block_on(prepare_server_jar_upgrade(
+                "missing-server".into(),
+                None,
+                None,
+                false,
+                false,
+            )),
+            CoreErrorCode::ServerNotFound,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(prepare_server_jar_upgrade(
+                "known-server".into(),
+                None,
+                Some("Fabric".into()),
+                false,
+                false,
+            )),
+            CoreErrorCode::ServerJarInvalidRequest,
+        );
+        crate::test_support::assert_error_code(
+            runtime.block_on(execute_server_jar_upgrade(
+                "ffi-upgrade-unknown-plan-test".into(),
+                "unknown-plan".into(),
+                Arc::new(NoopObserver),
+            )),
+            CoreErrorCode::ServerJarPlanExpired,
+        );
+
+        assert!(!runtime.block_on(cancel_server_jar_upgrade(
+            "ffi-upgrade-missing-operation".into()
+        )));
+        let operation_id = "ffi-upgrade-active-operation-test";
+        let (_registration, cancel) =
+            OperationRegistration::register(operation_id, CoreErrorCode::ServerJarInvalidRequest)
+                .unwrap();
+        assert!(runtime.block_on(cancel_server_jar_upgrade(operation_id.into())));
+        assert!(cancel.is_cancelled());
+    }
+}
