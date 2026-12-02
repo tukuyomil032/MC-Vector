@@ -58,6 +58,17 @@ mod tests {
         assert!(debug.ends_with(DEBUG_DATA_IDENTIFIER));
     }
 
+    #[test]
+    fn data_directory_helper_uses_the_platform_root_and_passed_identifier() {
+        let Some(path) = data_dir_for("test.fixture") else {
+            eprintln!("platform data dir unknown; skipping");
+            return;
+        };
+
+        assert_eq!(path, dirs::data_dir().unwrap().join("test.fixture"));
+        assert_eq!(app_data_dir(), data_dir_for(SHARED_DATA_IDENTIFIER));
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn app_data_dir_lives_under_macos_application_support() {

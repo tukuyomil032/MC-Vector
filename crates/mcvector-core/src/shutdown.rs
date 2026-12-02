@@ -23,4 +23,11 @@ mod tests {
         assert_eq!(SERVER_STOP_GRACE_PERIOD, Duration::from_secs(20));
         assert_eq!(PROCESS_KILL_REAP_TIMEOUT, Duration::from_secs(5));
     }
+
+    #[test]
+    fn stop_grace_exceeds_the_process_reap_wait() {
+        assert!(SERVER_STOP_GRACE_PERIOD > PROCESS_KILL_REAP_TIMEOUT);
+        assert!(!SERVER_STOP_GRACE_PERIOD.is_zero());
+        assert!(!PROCESS_KILL_REAP_TIMEOUT.is_zero());
+    }
 }

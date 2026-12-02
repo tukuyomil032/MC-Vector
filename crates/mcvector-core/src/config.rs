@@ -212,4 +212,42 @@ mod tests {
         assert!(read_config(dir.path()).is_err());
         assert_eq!(locale(dir.path()), None);
     }
+
+    #[test]
+    fn settings_fall_back_when_stored_values_have_the_wrong_type() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join(CONFIG_FILE),
+            br#"{"locale":true,"updateChannel":4,"allowUnverifiedPluginDownloads":"true"}"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            app_settings(dir.path()).unwrap(),
+            AppSettings {
+                locale: None,
+                update_channel: "stable".into(),
+                allow_unverified_plugin_downloads: false,
+            }
+        );
+    }
+
+    #[test]
+    fn write_failure_does_not_replace_a_config_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join(CONFIG_FILE);
+        std::fs::create_dir(&config).unwrap();
+        std::fs::write(config.join("preserve.txt"), b"keep").unwrap();
+
+        assert!(set_locale(dir.path(), "ja").is_err());
+
+        assert!(config.is_dir());
+        assert_eq!(std::fs::read(config.join("preserve.txt")).unwrap(), b"keep");
+        let leftovers: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty());
+    }
 }

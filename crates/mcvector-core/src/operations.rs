@@ -280,4 +280,41 @@ mod tests {
             locks.len()
         );
     }
+
+    #[tokio::test]
+    async fn rejects_blank_ids_and_normalizes_whitespace_before_locking() {
+        let manager = ServerOperationManager::default();
+        assert_eq!(
+            manager
+                .acquire(" \t ", OperationKind::Start)
+                .await
+                .err()
+                .unwrap(),
+            "Server ID is empty"
+        );
+        assert!(manager
+            .acquire_many(["server-a", "  "], OperationKind::Start)
+            .await
+            .is_err());
+
+        let first = manager
+            .acquire("  server-a  ", OperationKind::Start)
+            .await
+            .expect("trimmed server id should acquire");
+        assert!(timeout(
+            Duration::from_millis(20),
+            manager.acquire("server-a", OperationKind::Stop)
+        )
+        .await
+        .is_err());
+        drop(first);
+
+        timeout(
+            Duration::from_secs(1),
+            manager.acquire("server-a", OperationKind::Stop),
+        )
+        .await
+        .expect("normalized lock should become available")
+        .expect("second operation should acquire");
+    }
 }

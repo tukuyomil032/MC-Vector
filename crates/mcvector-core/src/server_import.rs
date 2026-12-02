@@ -571,4 +571,56 @@ mod tests {
             .next()
             .is_none());
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn rechecks_symlinked_source_entries_and_returns_the_token_for_retry() {
+        use std::os::unix::fs::symlink;
+
+        let (_source_dir, root) = folder(&[("paper.jar", b"jar")]);
+        let (_data, data) = data_dir();
+        std::fs::create_dir(data.join("servers/server-id")).unwrap();
+        let manager = ImportManager::default();
+        let token = manager.begin(&root).unwrap().token;
+        let outside = root.parent().unwrap().join("outside-secret.txt");
+        std::fs::write(&outside, b"do not import").unwrap();
+        symlink(&outside, root.join("linked.txt")).unwrap();
+
+        let error = manager.import_step(token.clone(), None)(&data, "server-id").unwrap_err();
+
+        assert_eq!(error.code, CoreErrorCode::ImportInvalidFolder);
+        assert!(
+            manager.contains(&token),
+            "the source can be repaired and retried"
+        );
+        assert_eq!(std::fs::read(&outside).unwrap(), b"do not import");
+        let names: Vec<_> = std::fs::read_dir(data.join("servers"))
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|entry| entry.file_name())
+            .collect();
+        assert_eq!(
+            names,
+            ["server-id"],
+            "failed copy removes its staging folder"
+        );
+        assert!(std::fs::read_dir(data.join("servers/server-id"))
+            .unwrap()
+            .next()
+            .is_none());
+    }
+
+    #[test]
+    fn sweeping_expired_tokens_removes_them_and_cancel_ignores_unknown_tokens() {
+        let (_dir, root) = folder(&[("paper.jar", b"jar")]);
+        let manager = ImportManager::default();
+        let token = manager.begin(&root).unwrap().token;
+        manager.cancel("unknown token");
+        manager.lock().get_mut(&token).unwrap().expires_at = Instant::now();
+
+        manager.sweep_expired();
+
+        assert!(!manager.contains(&token));
+        assert!(manager.lock().is_empty());
+    }
 }
