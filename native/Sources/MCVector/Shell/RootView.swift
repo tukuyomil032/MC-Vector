@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
     @Environment(ServerRuntime.self) private var runtime
+    @Environment(NgrokModel.self) private var ngrok
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -82,7 +83,7 @@ struct RootView: View {
             #if DEBUG
                 if let id = CaptureState.requestedID {
                     await CaptureState.apply(
-                        id, app: app, feedback: feedback, runtime: runtime
+                        id, app: app, feedback: feedback, runtime: runtime, ngrok: ngrok
                     )
                 }
             #endif

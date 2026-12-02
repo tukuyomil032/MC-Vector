@@ -40,6 +40,16 @@ enum AppRoute: String, CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// Translation key of the header title: the guides name themselves
+    /// (React's header), every other view uses its sidebar label.
+    var titleKey: String {
+        switch self {
+        case .proxyHelp: "proxyHelp.title"
+        case .ngrokGuide: "ngrokGuide.title"
+        default: labelKey
+        }
+    }
+
     /// SF Symbol for the lucide icon React uses (ui-parity-a, section 3).
     var symbol: String {
         switch self {

@@ -43,4 +43,16 @@ struct AppRouteTests {
         #expect(AppRoute.proxy.labelKey == AppRoute.proxyHelp.labelKey)
         #expect(AppRoute.proxy.symbol == AppRoute.proxyHelp.symbol)
     }
+
+    @Test func theGuidesNameThemselvesInTheHeader() {
+        #expect(AppRoute.proxyHelp.titleKey == "proxyHelp.title")
+        #expect(AppRoute.ngrokGuide.titleKey == "ngrokGuide.title")
+        #expect(AppRoute.proxy.titleKey == AppRoute.proxy.labelKey)
+        #expect(AppRoute.files.titleKey == AppRoute.files.labelKey)
+    }
+
+    @Test(arguments: AppRoute.allCases)
+    func everyHeaderTitleIsTranslated(route: AppRoute) {
+        #expect(StringCatalog.entries[route.titleKey]?.japanese?.isEmpty == false, "\(route.titleKey)")
+    }
 }

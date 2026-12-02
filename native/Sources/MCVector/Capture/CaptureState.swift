@@ -28,7 +28,8 @@
             _ id: String,
             app: AppState,
             feedback: FeedbackCenter,
-            runtime: ServerRuntime
+            runtime: ServerRuntime,
+            ngrok: NgrokModel
         ) async {
             resizeMainWindow(to: CGSize(width: 1200, height: 800))
             // Captures show the active window, the way people see it while using the app.
@@ -40,6 +41,8 @@
                 "VERIFY-create-vanilla", "VERIFY-create-cancel", "VERIFY-import", "VERIFY-start-stop", "VERIFY-crash",
                 "VERIFY-real-paper", "VERIFY-real-paper-dashboard", "VERIFY-template":
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
+            case let id where networkStateIDs.contains(id):
+                await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
             case "VERIFY-customize-toolbar":
@@ -49,6 +52,7 @@
             case "CONTENT-noserver-empty", "CONTENT-noserver-select":
                 app.selectedServerID = nil
             case let id where id.hasPrefix("SERVERSETTINGS-") || id.hasPrefix("SETTINGS-"):
+                await prepareNgrokSettings(id)
                 await showSettings(id, app: app)
             case "SEARCH-open":
                 app.isPaletteOpen = true
@@ -485,6 +489,7 @@
             case "general", "search", "upgrade": return .server(.server)
             case "properties": return .properties(.game)
             case "dirty", "secret": return .properties(.network)
+            case "ngrok-online", "ngrok-token": return .server(.publicAccess)
             default:
                 if let page = SettingsPage(id: name) { return page }
                 let category = name.hasPrefix("general-") ? String(name.dropFirst("general-".count)) : name
