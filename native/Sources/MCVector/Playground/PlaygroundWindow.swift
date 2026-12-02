@@ -23,7 +23,6 @@
             var iconSize = 32.0
             /// Opens the ⌘K palette in this look.
             var palette: PaletteVariant?
-            var pluginsHeader: PluginsHeaderVariant?
             var press: PressVariant?
             var melt: MeltVariant?
             /// Starts the Glass Motion autoplay (for recordings).
@@ -76,7 +75,6 @@
                     state.palette = palette
                     state.isPaletteOpen = true
                 }
-                if let header = preset.pluginsHeader { state.pluginsHeader = header }
                 if let press = preset.press { state.press = press }
                 if let melt = preset.melt { state.melt = melt }
                 if let hold = preset.hold { holdForCapture(hold) }

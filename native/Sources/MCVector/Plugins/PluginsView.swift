@@ -12,6 +12,7 @@ import SwiftUI
 struct PluginsView: View {
     @Environment(FeedbackCenter.self) private var feedback
     @AppStorage(PluginsPaging.storageKey) private var paging: PluginsPaging = .infinite
+    @AppStorage(PluginsHeaderLayout.storageKey) private var headerLayout = PluginsHeaderLayout.fallback
     @State private var model: PluginsModel
     @State private var pendingUninstall: InstalledItem?
     @State private var pageField = ""
@@ -152,11 +153,13 @@ struct PluginsView: View {
                 topRow(showsCount: false)
             }
             HStack(spacing: 12) {
-                switch model.tab {
-                case .browse: browseControls
-                case .installed: installedControls
+                switch (model.tab, headerLayout) {
+                case (.browse, .rows): browseControls
+                case (.browse, .field): PluginsSearchBar(model: model)
+                case (.installed, _): installedControls
                 }
             }
+            .animation(Motion.standard, value: headerLayout)
         }
         .controlSize(.large)
         .padding(.horizontal, 20)

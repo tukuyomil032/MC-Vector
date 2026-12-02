@@ -5,5 +5,6 @@
 
 MCVector/Settings/Previews/BackupsLayoutThumbnail.swift  # draws fixed sample rows; the stripes and the first-row pill are decoration
 MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed picture per view mode, nothing is decided
+MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided
 MCVector/Settings/Previews/PluginsPagingThumbnail.swift  # switches between two fixed pictures; the color cycle is decoration
 MCVector/Settings/Previews/SettingsPreviewCanvas.swift  # scales its content to the width and holds palette tokens; a test would only restate the values

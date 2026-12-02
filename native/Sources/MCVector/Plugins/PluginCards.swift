@@ -138,7 +138,9 @@ struct PluginCard: View {
             }
         } else if let installed {
             if installed.updateVersion != nil {
-                Button(L10n.t("plugins.browser.update"), action: install).controlSize(.small)
+                Button(L10n.t("plugins.browser.update"), action: install)
+                    .glassButtonStyle()
+                    .controlSize(.small)
             } else {
                 Label(L10n.t("plugins.browser.installedBadge"), systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.medium))
@@ -146,8 +148,8 @@ struct PluginCard: View {
             }
         } else {
             Button(L10n.t("plugins.install.button"), systemImage: "arrow.down.to.line", action: install)
+                .glassButtonStyle(prominent: true)
                 .controlSize(.small)
-                .buttonStyle(.borderedProminent)
                 .disabled(item.record.compatibility == .incompatible)
         }
     }
