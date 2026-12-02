@@ -6,9 +6,9 @@
 # (spec/idea/native-swiftui-edition/ui-reference/screens/<ID>.png).
 #
 # Each capture launches the debug app with fresh fixture data from
-# native/scripts/fixtures/<fixture>/ copied into native/.build/fixtures/, passes
-# --capture-state <ID>, waits until the app reports the state is ready, then
-# grabs only the app window with `screencapture -l`. Output:
+# native/scripts/fixtures/<fixture>/ copied into the capture runtime directory,
+# passes --capture-state <ID>, waits until the app reports the state is ready,
+# then grabs only the app window with `screencapture -l`. Output:
 # native/.build/captures/<locale>/<ID>.png.
 #
 # Usage: native/scripts/capture.sh [--fixture e2e|groups|empty] [--locale en|ja]
@@ -35,6 +35,8 @@ Options:
                     "empty" starts without servers)
   --locale <en|ja>  UI language written to the fixture config.json (default: en)
   --no-build        Do not run native/build.sh first
+  MCVECTOR_CAPTURE_RUN_DIR=<absolute path> overrides the runtime directory
+                    (default: ~/Library/Caches/com.tukuyomi032.mcvector.capture)
   -h, --help        Show this help and exit
 EOF
 }
@@ -77,7 +79,14 @@ mkdir -p "$OUT_DIR" "$TOOLS_DIR" "$BUILD_DIR/logs"
 # ready signal, the stand-in Java) lives outside ~/Documents. Files in Documents
 # need a privacy grant, and the ad-hoc signed debug app is a new app to macOS
 # after every build, so the "access Documents" prompt would block each capture.
-RUN_DIR="$HOME/Library/Caches/com.tukuyomi032.mcvector.capture"
+RUN_DIR="${MCVECTOR_CAPTURE_RUN_DIR:-$HOME/Library/Caches/com.tukuyomi032.mcvector.capture}"
+case "$RUN_DIR" in
+  /*) ;;
+  *) log_fail "Capture runtime directory must be absolute: $RUN_DIR"; exit 2 ;;
+esac
+case "/$RUN_DIR/" in
+  */../*|*/./*) log_fail "Capture runtime directory must not contain '.' or '..': $RUN_DIR"; exit 2 ;;
+esac
 mkdir -p "$RUN_DIR/fixtures" "$RUN_DIR/logs"
 
 # ensure_inside_run <path>: refuse to touch anything outside RUN_DIR.
@@ -243,8 +252,24 @@ for id in "${IDS[@]}"; do
       ready=1
       break
     fi
+    # States that post mouse events need the Accessibility grant; the app
+    # reports a missing grant at once (and opens the settings pane).
+    if grep -q "\[capture\] accessibility required: $id" "$log_file" 2>/dev/null; then
+      ready=2
+      break
+    fi
     sleep 0.25
   done
+  if [ "$ready" -eq 2 ]; then
+    log_fail "$id needs Accessibility: allow \"MC-Vector Native\" in System Settings > Privacy & Security > Accessibility, then capture again"
+    failed=1
+    if [ -n "$pid" ]; then
+      kill "$pid" 2>/dev/null || true
+      for _ in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+      stop_fixture_servers
+    fi
+    continue
+  fi
   wid=""
   if [ "$ready" -eq 1 ] && [ -n "$pid" ]; then
     sleep 1.2 # let sheets, alerts and transitions settle
@@ -267,7 +292,19 @@ for id in "${IDS[@]}"; do
     screencapture -x -v -V "$CAPTURE_RECORD" -l "$wid" "$OUT_DIR/$id.mov" || true
   fi
   if [ -n "$wid" ]; then
-    screencapture -o -x -l "$wid" "$OUT_DIR/$id.png"
+    case "$id" in
+      *-context-menu)
+        # A context menu is its own window: take the window's screen area so
+        # the menu drawn over it is included.
+        rect="$(WINDOW_ID_BOUNDS=1 "$WINDOW_ID" "$pid" || true)"
+        if [ -n "$rect" ]; then
+          screencapture -o -x -R "$rect" "$OUT_DIR/$id.png"
+        else
+          screencapture -o -x -l "$wid" "$OUT_DIR/$id.png"
+        fi
+        ;;
+      *) screencapture -o -x -l "$wid" "$OUT_DIR/$id.png" ;;
+    esac
     log_ok "$OUT_DIR/$id.png"
   else
     log_fail "No window for $id (see $log_file)"
