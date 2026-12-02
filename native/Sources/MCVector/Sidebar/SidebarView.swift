@@ -31,6 +31,7 @@ struct SidebarView: View {
                 Section(group.title) {
                     ForEach(group.servers, id: \.id) { server in
                         ServerRow(server: server, isActive: server.id == app.selectedServerID)
+                            .transition(.motionFade)
                     }
                 }
             }
@@ -45,6 +46,8 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .animation(Motion.standard, value: app.servers.map(\.id))
+        .animation(Motion.snappy, value: app.selectedServerID)
     }
 
     /// Named groups in first-seen order, then servers without a group. With no
@@ -76,6 +79,7 @@ private struct ServerRow: View {
     let server: ServerProfile
     let isActive: Bool
     @Environment(AppState.self) private var app
+    @Environment(ServerRuntime.self) private var runtime
 
     var body: some View {
         Button {
@@ -84,9 +88,11 @@ private struct ServerRow: View {
             HStack(spacing: 8) {
                 Image(systemName: "circle.fill")
                     .font(.system(size: 7))
-                    .foregroundStyle(ServerStatusStyle.color(server.status))
+                    .foregroundStyle(ServerStatusStyle.color(runtime.status(of: server.id)))
+                    .animation(Motion.standard, value: runtime.status(of: server.id))
+                    .symbolEffect(.pulse, isActive: ["starting", "stopping", "restarting"].contains(runtime.status(of: server.id)))
                     .frame(width: 16)
-                    .accessibilityLabel(Text(L10n.t(ServerStatusStyle.labelKey(server.status))))
+                    .accessibilityLabel(Text(L10n.t(ServerStatusStyle.labelKey(runtime.status(of: server.id)))))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(server.name)
                         .fontWeight(isActive ? .semibold : .regular)

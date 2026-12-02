@@ -7,6 +7,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(ServerRuntime.self) private var runtime
     @Environment(\.openSettings) private var openSettings
     @FocusState private var isSearchFieldFocused: Bool
     /// Starts with the sidebar shown; the system sidebar button toggles it.
@@ -43,6 +44,8 @@ struct RootView: View {
                 #else
                 CreateServerSheet()
                 #endif
+            case let .serverEula(serverID):
+                ServerEulaSheet(serverID: serverID)
             case .importServer:
                 #if DEBUG
                 ImportServerSheet(model: CaptureState.takeImportServerModel() ?? ImportServerModel())
@@ -53,11 +56,17 @@ struct RootView: View {
                 ShellSheetPlaceholder(sheet: sheet)
             }
         }
+        .onChange(of: runtime.pendingEula) { _, pending in
+            if let pending { app.activeSheet = .serverEula(serverID: pending.serverID) }
+        }
         .task {
+            runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
             #if DEBUG
             if let id = CaptureState.requestedID {
-                await CaptureState.apply(id, app: app, feedback: feedback, openSettings: openSettings)
+                await CaptureState.apply(
+                    id, app: app, feedback: feedback, runtime: runtime, openSettings: openSettings
+                )
             }
             #endif
         }
