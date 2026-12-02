@@ -36,12 +36,11 @@ enum SettingsSearch {
                 (
                     "native.settings.section.appearance",
                     [
-                        "settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsPaging",
-                        "native.settings.fileIcons.files", "native.settings.fileIcons.folders",
-                        "native.settings.filesView", "native.files.showHidden",
+                        "settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsHeader",
+                        "native.settings.pluginsPaging", "native.settings.fileIcons.files",
+                        "native.settings.fileIcons.folders", "native.settings.filesView", "native.files.showHidden",
                     ]
                 ),
-                ("settings.update.title", ["native.settings.updateCheck", "settings.update.channelLabel"]),
                 ("settings.security.title", ["settings.security.label"]),
             ]
         case .java:
@@ -61,7 +60,7 @@ enum SettingsSearch {
                     ["native.settings.editor.suggestWhileTyping", "native.settings.editor.inlineSuggestions"]
                 ),
             ]
-        case .about: []
+        case .about: [("settings.update.title", ["settings.update.checkButton", "settings.update.channelLabel"])]
         }
     }
 

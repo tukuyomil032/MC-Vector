@@ -19,8 +19,11 @@ struct SettingsSearchTests {
         }
     }
 
-    @Test func aboutHasNoSearchableRows() {
-        #expect(SettingsSearch.rows(of: .about).isEmpty)
+    /// Updates moved to About (Snapzy's layout), so searching for them lands there.
+    @Test func aboutHoldsTheUpdateRows() {
+        let rows = SettingsSearch.rows(of: .about).flatMap(\.rows)
+        #expect(rows == ["settings.update.checkButton", "settings.update.channelLabel"])
+        #expect(!SettingsSearch.rows(of: .general).flatMap(\.rows).contains("settings.update.channelLabel"))
     }
 
     @Test func entriesCoverEveryAppRowAndEveryServerPageRow() {

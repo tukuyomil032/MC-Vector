@@ -12189,6 +12189,23 @@
         }
       }
     },
+    "native.help.native.settings.pluginsHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two rows show the source, search, category and sort side by side. One field puts the source and a Filter button inside a single wide search field."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 段は、配布元・検索・カテゴリ・並び替えを横に並べます。1 本にまとめるは、配布元と「絞り込み」ボタンを横いっぱいの検索欄の中に入れます。"
+          }
+        }
+      }
+    },
     "native.help.native.settings.pluginsPaging": {
       "extractionState": "manual",
       "localizations": {
@@ -13743,6 +13760,23 @@
         }
       }
     },
+    "native.plugins.filter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "絞り込み"
+          }
+        }
+      }
+    },
     "native.plugins.refresh": {
       "extractionState": "manual",
       "localizations": {
@@ -15129,6 +15163,57 @@
         }
       }
     },
+    "native.settings.pluginsHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin search bar"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラグインの検索欄"
+          }
+        }
+      }
+    },
+    "native.settings.pluginsHeader.field": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One field"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 本にまとめる"
+          }
+        }
+      }
+    },
+    "native.settings.pluginsHeader.rows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two rows"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 段"
+          }
+        }
+      }
+    },
     "native.settings.pluginsPaging": {
       "extractionState": "manual",
       "localizations": {
@@ -15995,6 +16080,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソフトウェア・アップデート"
+          }
+        }
+      }
+    },
+    "native.settings.updatesUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates are not set up in this build."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドでは、アップデートを使えません。"
           }
         }
       }

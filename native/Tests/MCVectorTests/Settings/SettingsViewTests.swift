@@ -11,6 +11,14 @@ struct SettingsViewTests {
         #expect(AppGeneralPane.channelNoteKey("stable") == nil)
     }
 
+    @Test func theAboutVersionAddsTheLastCheckOnceThereIsOne() {
+        #expect(AboutPane.versionLine("MC-Vector Native 0.1.0 (1)", checked: nil) == "MC-Vector Native 0.1.0 (1)")
+        #expect(AboutPane.versionLine("MC-Vector Native 0.1.0 (1)", checked: "") == "MC-Vector Native 0.1.0 (1)")
+        #expect(
+            AboutPane.versionLine("MC-Vector Native 0.1.0 (1)", checked: "Checked 2 hours ago")
+                == "MC-Vector Native 0.1.0 (1) · Checked 2 hours ago")
+    }
+
     @Test func theUnverifiedDownloadsWarningShowsOnlyWhileAllowed() {
         #expect(AppGeneralPane.securityNoteKey(allowUnverified: true) == "settings.security.warning")
         #expect(AppGeneralPane.securityNoteKey(allowUnverified: false) == nil)
@@ -45,7 +53,9 @@ struct SettingsViewTests {
         "native.settings.filesView",
         "native.files.showHidden",
         "settings.update.title",
-        "native.settings.updateCheck",
+        "settings.update.checkButton",
+        "native.settings.updatesUnavailable",
+        "native.settings.pluginsHeader",
         "settings.update.idle",
         "settings.update.checkButton",
         "native.notPorted",
