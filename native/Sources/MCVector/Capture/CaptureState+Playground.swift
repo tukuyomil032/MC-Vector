@@ -131,7 +131,6 @@
                     preset.selection = selection
                 }
                 if let variant = PaletteVariant(rawValue: word) { preset.palette = variant }
-                if let variant = PluginsHeaderVariant(rawValue: word) { preset.pluginsHeader = variant }
                 if let variant = PressVariant(rawValue: word) { preset.press = variant }
                 if let variant = MeltVariant(rawValue: word) { preset.melt = variant }
                 applyMotion(word, to: &preset)

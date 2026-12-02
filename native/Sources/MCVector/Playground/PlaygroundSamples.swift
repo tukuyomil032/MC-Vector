@@ -22,7 +22,6 @@
             case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)
-            case .pluginsHeader: PluginsHeaderSample(state: state)
             case .icons: IconComparisonSample(state: state)
             case .iconsList: IconListSample(state: state)
             }

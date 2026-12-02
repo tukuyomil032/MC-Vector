@@ -176,30 +176,6 @@
         }
     }
 
-    /// How the Plugins header lines up.
-    enum PluginsHeaderVariant: String, PlaygroundVariant {
-        case sourcesBelow, stretch, oneRow, sourceMenu
-
-        var title: String {
-            switch self {
-            case .sourcesBelow: playgroundText("下段に配布元", "Sources Below")
-            case .stretch: playgroundText("検索を伸ばす", "Stretch")
-            case .oneRow: playgroundText("1段", "One Row")
-            case .sourceMenu: playgroundText("配布元メニュー", "Source Menu")
-            }
-        }
-
-        var summary: String {
-            switch self {
-            case .sourcesBelow:
-                playgroundText("上の段は切り替えと件数。下の段に配布元、検索、カテゴリ、並び替え", "Sources move to the second row")
-            case .stretch: playgroundText("2段のまま、検索欄を伸ばして右端をそろえる", "Two rows; the search field stretches")
-            case .oneRow: playgroundText("全部1段。狭いと2段に折り返す", "One row; wraps to two when narrow")
-            case .sourceMenu: playgroundText("配布元を検索欄の左の小さいメニューにする", "The source becomes a menu left of search")
-            }
-        }
-    }
-
     /// How held glass moves (GlassKit's GlassPressStyle).
     enum PressVariant: String, PlaygroundVariant {
         case system, spring, shader

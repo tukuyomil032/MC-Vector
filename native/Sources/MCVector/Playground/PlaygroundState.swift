@@ -18,7 +18,7 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case glassMotion, finderToolbar, filesWindow, palette, pluginsHeader
+        case glassMotion, finderToolbar, filesWindow, palette
         case morphingBar, segmented, search, choice, buttons, textField, numbers, icons, iconsList
 
         var id: String { rawValue }
@@ -36,7 +36,6 @@
             case .buttons: playgroundText("ボタン", "Buttons")
             case .textField: playgroundText("入力欄", "Text Field")
             case .numbers: playgroundText("数字", "Numbers")
-            case .pluginsHeader: playgroundText("プラグイン画面の上", "Plugins Header")
             case .icons: playgroundText("アイコン", "Icons")
             case .iconsList: playgroundText("アイコン（一覧）", "Icons in a List")
             }
@@ -55,7 +54,6 @@
             case .buttons: "button.horizontal"
             case .textField: "character.cursor.ibeam"
             case .numbers: "number"
-            case .pluginsHeader: "puzzlepiece.extension"
             case .icons: "square.grid.3x3"
             case .iconsList: "list.bullet.rectangle"
             }
@@ -87,7 +85,6 @@
         var autoplayRepeats = 1
         var palette: PaletteVariant = .tauri
         var isPaletteOpen = false
-        var pluginsHeader: PluginsHeaderVariant = .sourcesBelow
         var isDark = true
         var reducesMotion = false
         var forcesFallback = false
