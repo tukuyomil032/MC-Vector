@@ -13,10 +13,10 @@ struct ContentRouterTests {
     @Test(arguments: [AppRoute.proxy, .proxyHelp, .ngrokGuide])
     func appWideRoutesShowWhateverTheServersAre(route: AppRoute) {
         #expect(
-            ContentRouter.screen(route: route, load: .loading, selected: nil, hasServers: false) == .notPorted(route))
+            ContentRouter.screen(route: route, load: .loading, selected: nil, hasServers: false) == .appWide(route))
         #expect(
             ContentRouter.screen(route: route, load: .failed(failure), selected: "a", hasServers: true)
-                == .notPorted(route))
+                == .appWide(route))
     }
 
     @Test func aFailedLoadShowsTheError() {

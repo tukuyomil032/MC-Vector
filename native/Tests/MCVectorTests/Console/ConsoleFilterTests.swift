@@ -105,6 +105,21 @@ struct ConsoleFilterTests {
         #expect(ConsoleFilter.address(port: nil) == "localhost:25565")
     }
 
+    @Test func thePublicAddressShowsOnlyOnItsTurn() {
+        let host = "0.tcp.jp.ngrok.io:12345"
+        #expect(ConsoleFilter.shownAddress(port: 25570, publicAddress: host, showsPublic: true) == host)
+        #expect(ConsoleFilter.shownAddress(port: 25570, publicAddress: host, showsPublic: false) == "localhost:25570")
+    }
+
+    @Test func withoutAPublicAddressTheLocalOneStays() {
+        #expect(ConsoleFilter.shownAddress(port: 25570, publicAddress: nil, showsPublic: true) == "localhost:25570")
+        #expect(ConsoleFilter.shownAddress(port: 25570, publicAddress: "", showsPublic: true) == "localhost:25570")
+    }
+
+    @Test func theAddressesTakeThreeSecondTurns() {
+        #expect(ConsoleFilter.addressSwap == .seconds(3))
+    }
+
     @Test func memoryShowsOnlyOnceKnown() {
         #expect(ConsoleFilter.memoryText(usedBytes: nil, totalMb: 2048) == nil)
         // The test bundle has no strings, so the key comes back; the values are not lost.

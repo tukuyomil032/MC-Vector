@@ -13,6 +13,8 @@ enum GeneralSettingsCategory: String, CaseIterable, Identifiable, Sendable {
     case autoRestart
     case autoBackup
     case notifications
+    /// The ngrok card; drawn by NgrokSettingsPage, listed here for the search.
+    case publicAccess
 
     var id: String { rawValue }
 
@@ -57,6 +59,8 @@ enum GeneralSettingsCategory: String, CaseIterable, Identifiable, Sendable {
                     ["serverSettings.notifications.onHighCpu", "serverSettings.notifications.cpuThreshold"]
                 ),
             ]
+        case .publicAccess:
+            [("ngrok", ["serverSettings.ngrok.title", "serverSettings.ngrok.changeToken"])]
         }
     }
 }
@@ -135,6 +139,7 @@ private struct GeneralRows: View {
             case .autoRestart: autoRestart
             case .autoBackup: autoBackup
             case .notifications: notifications
+            case .publicAccess: EmptyView()
             }
         }
     }

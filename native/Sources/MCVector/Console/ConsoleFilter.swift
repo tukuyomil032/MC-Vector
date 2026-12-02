@@ -67,6 +67,16 @@ enum ConsoleFilter {
         "localhost:\(port ?? 25_565)"
     }
 
+    /// How long each address stays before the other replaces it.
+    static let addressSwap: Duration = .seconds(3)
+
+    /// The address the console shows: with a public ngrok address, the local
+    /// and public ones take turns (React ConsoleView); otherwise the local one.
+    static func shownAddress(port: Int64?, publicAddress: String?, showsPublic: Bool) -> String {
+        if showsPublic, let publicAddress, !publicAddress.isEmpty { return publicAddress }
+        return address(port: port)
+    }
+
     /// "used / total MB" while memory is known; nil before the first sample.
     static func memoryText(usedBytes: UInt64?, totalMb: UInt64?) -> String? {
         guard let usedBytes else { return nil }

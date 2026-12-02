@@ -65,7 +65,9 @@ enum AppPane: String, CaseIterable, Hashable, Sendable {
 
 /// Pages of the Server tile, each holding several General Settings categories.
 enum ServerPage: String, CaseIterable, Hashable, Sendable {
-    case server, automation
+    /// Public Access is React's ngrok card; it is not a draft to save, so
+    /// SettingsWindow shows NgrokSettingsPage for it.
+    case server, automation, publicAccess
 
     var titleKey: String { "native.settings.page.\(rawValue)" }
 
@@ -73,6 +75,7 @@ enum ServerPage: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .server: "server.rack"
         case .automation: "arrow.triangle.2.circlepath"
+        case .publicAccess: "globe"
         }
     }
 
@@ -80,6 +83,7 @@ enum ServerPage: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .server: .blue
         case .automation: .teal
+        case .publicAccess: .purple
         }
     }
 
@@ -87,6 +91,7 @@ enum ServerPage: String, CaseIterable, Hashable, Sendable {
         switch self {
         case .server: [.basic, .runtime, .jvm]
         case .automation: [.autoRestart, .autoBackup, .notifications]
+        case .publicAccess: [.publicAccess]
         }
     }
 }

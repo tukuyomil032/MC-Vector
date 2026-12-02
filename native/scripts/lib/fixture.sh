@@ -89,6 +89,7 @@ prepare_fixture() {
     fi
   fi
   printf '{"locale":"%s"}\n' "$LOCALE" > "$dir/config.json"
+  write_stand_in_ngrok "$dir"
   prepare_import_sources "$(dirname "$dir")/import-source"
 }
 
@@ -120,6 +121,26 @@ SCRIPT
   printf '%s\n' "$script" > "$STAND_IN_JAVA"
   chmod +x "$STAND_IN_JAVA"
 }
+# write_stand_in_ngrok <data dir>: the managed ngrok binary, as a script that
+# prints a tunnel address like ngrok's `--log stdout` and runs until stopped,
+# so the ngrok states never download ngrok or reach the network.
+write_stand_in_ngrok() {
+  local binary="$1/ngrok/ngrok"
+  ensure_inside_run "$1"
+  mkdir -p "$1/ngrok"
+  local script
+  read -r -d '' script <<'SCRIPT' || true
+#!/bin/sh
+echo 't=2026-12-02T12:00:00+0900 lvl=info msg="starting web service" obj=web addr=127.0.0.1:4040'
+echo 't=2026-12-02T12:00:01+0900 lvl=info msg="client session established" obj=tunnels.session'
+echo 't=2026-12-02T12:00:01+0900 lvl=info msg="started tunnel" obj=tunnels name=command_line addr=//localhost:25565 url=tcp://0.tcp.jp.ngrok.io:12345'
+trap 'exit 0' TERM INT
+while :; do sleep 1; done
+SCRIPT
+  printf '%s\n' "$script" > "$binary"
+  chmod +x "$binary"
+}
+
 # prepare_import_sources <dir>: folders the IMPORT-* states pick, next to the
 # data folder (outside it, like a real server folder elsewhere on disk).
 prepare_import_sources() {
@@ -160,7 +181,9 @@ launch_fixture() {
   java_override="$STAND_IN_JAVA"
   case "$id" in VERIFY-real-*) java_override="" ;; esac
   # MCVECTOR_GLASS_LOG=<file> passes on, so the app traces GlassKit's motion there.
+  # MC_VECTOR_E2E=1 keeps the ngrok token in memory instead of the Keychain.
   if ! open -n -F "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
+    --env "MC_VECTOR_E2E=1" \
     --env "MCVECTOR_DEBUG_JAVA=$java_override" --env "MCVECTOR_GLASS_LOG=${MCVECTOR_GLASS_LOG:-}" \
     --args --capture-state "$id" 2>>"$log_file"; then
     return 1

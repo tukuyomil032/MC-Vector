@@ -19,7 +19,7 @@ struct ServerToolbar: ViewModifier {
     func body(content: Content) -> some View {
         if filesModel == nil {
             content
-                .navigationTitle(L10n.t(app.route.labelKey))
+                .navigationTitle(L10n.t(app.route.titleKey))
                 .navigationSubtitle(app.route.isServerView ? (app.selectedServer?.name ?? "") : "")
                 // Branch to omit the customizable toolbar registration entirely.
                 // Detail identity changes only when entering or leaving the browser.

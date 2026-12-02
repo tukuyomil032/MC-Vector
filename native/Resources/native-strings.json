@@ -305,6 +305,78 @@
     "en": "Use the server JAR change workflow to change software or version.",
     "ja": "ソフトウェアやバージョンを変えるには、サーバー JAR の変更画面を使ってください。"
   },
+  "error.proxy.backend_is_proxy": {
+    "en": "A proxy server cannot be used as a backend server.",
+    "ja": "プロキシサーバーはバックエンドサーバーとして設定できません。"
+  },
+  "error.proxy.invalid_port": {
+    "en": "The proxy port must be between 1 and 65535.",
+    "ja": "プロキシのポートは1から65535の範囲で指定してください。"
+  },
+  "error.proxy.invalid_request": {
+    "en": "The proxy network settings are invalid. Check the proxy software and the backend servers.",
+    "ja": "プロキシ構成の指定が正しくありません。プロキシの種類とバックエンドのサーバーを確認してください。"
+  },
+  "error.proxy.port_exhausted": {
+    "en": "There are not enough free ports for all the backend servers.",
+    "ja": "バックエンドのサーバーに割り当てられる空きポートが足りません。"
+  },
+  "error.ngrok.archive_invalid": {
+    "en": "The ngrok download is unsafe or damaged, so it was not installed.",
+    "ja": "ngrok のダウンロードファイルが安全でないか壊れているため、インストールしませんでした。"
+  },
+  "error.ngrok.binary_invalid": {
+    "en": "The installed ngrok program is damaged or cannot run. Download it again.",
+    "ja": "インストール済みの ngrok が壊れているか、実行できません。もう一度ダウンロードしてください。"
+  },
+  "error.ngrok.download_rejected": {
+    "en": "The ngrok download came from an address that is not allowed.",
+    "ja": "ngrok のダウンロード元が許可されていないアドレスでした。"
+  },
+  "error.ngrok.install_failed": {
+    "en": "ngrok could not be installed. The previous version was kept.",
+    "ja": "ngrok をインストールできませんでした。以前のバージョンはそのまま残しています。"
+  },
+  "error.ngrok.invalid_request": {
+    "en": "The ngrok tunnel request is invalid. Check the protocol, port, and server.",
+    "ja": "ngrok のトンネル設定が正しくありません。プロトコル、ポート、サーバーを確認してください。"
+  },
+  "error.ngrok.not_installed": {
+    "en": "ngrok is not installed yet. Download it first.",
+    "ja": "ngrok がまだインストールされていません。先にダウンロードしてください。"
+  },
+  "error.ngrok.not_running": {
+    "en": "The ngrok tunnel is not running.",
+    "ja": "ngrok のトンネルは動いていません。"
+  },
+  "error.ngrok.shutting_down": {
+    "en": "MC-Vector is quitting, so the tunnel cannot start.",
+    "ja": "MC-Vector を終了しているため、トンネルを開始できません。"
+  },
+  "error.ngrok.start_failed": {
+    "en": "ngrok could not be started. Check the auth token and try again.",
+    "ja": "ngrok を起動できませんでした。認証トークンを確認して、もう一度お試しください。"
+  },
+  "error.ngrok.stop_failed": {
+    "en": "ngrok did not stop in time. It may still be running, so check before you start it again.",
+    "ja": "ngrok が時間内に停止しませんでした。まだ動いている可能性があるため、再開する前に確認してください。"
+  },
+  "error.ngrok.token_access_denied": {
+    "en": "The system credential store refused access to the ngrok token. Unlock it or allow MC-Vector, then try again.",
+    "ja": "システムの資格情報ストアが ngrok トークンへのアクセスを拒否しました。ロックを解除するか、MC-Vector のアクセスを許可してから、もう一度お試しください。"
+  },
+  "error.ngrok.token_invalid": {
+    "en": "The ngrok auth token is invalid. Paste the whole token without spaces or line breaks.",
+    "ja": "ngrok の認証トークンが正しくありません。空白や改行を入れずに、トークン全体を貼り付けてください。"
+  },
+  "error.ngrok.token_missing": {
+    "en": "Add an ngrok auth token before starting the tunnel.",
+    "ja": "トンネルを開始する前に ngrok の認証トークンを追加してください。"
+  },
+  "error.ngrok.token_store_failed": {
+    "en": "The ngrok token could not be saved or read. Try again.",
+    "ja": "ngrok トークンを保存または読み取りできませんでした。もう一度お試しください。"
+  },
   "error.server_settings.invalid_memory": {
     "en": "The server memory must be between 1024 and 1048576 MB.",
     "ja": "メモリは1024から1048576 MBの範囲で指定してください。"
@@ -997,6 +1069,10 @@
     "en": "Notifications",
     "ja": "通知"
   },
+  "native.serverSettings.general.publicAccess": {
+    "en": "Public Access (ngrok)",
+    "ja": "外部公開（ngrok）"
+  },
   "native.serverSettings.general.runtime": {
     "en": "Java and Memory",
     "ja": "Java とメモリ"
@@ -1459,6 +1535,50 @@
     "en": "CPU Usage",
     "ja": "CPU 使用率"
   },
+  "native.settings.serverSection.ngrok": {
+    "en": "ngrok Tunnel",
+    "ja": "ngrok トンネル"
+  },
+  "native.settings.serverSection.ngrokStatus": {
+    "en": "Connection",
+    "ja": "接続"
+  },
+  "native.ngrok.startFailed": {
+    "en": "Could not start ngrok",
+    "ja": "ngrok を起動できませんでした"
+  },
+  "native.ngrok.stopFailed": {
+    "en": "Could not confirm that ngrok stopped",
+    "ja": "ngrok が止まったことを確認できませんでした"
+  },
+  "native.ngrok.noPort": {
+    "en": "Set the server's port in General Settings first.",
+    "ja": "先に General Settings でサーバーのポートを設定してください。"
+  },
+  "native.ngrok.keychainDenied": {
+    "en": "MC-Vector was not allowed to use the ngrok token in the Keychain. Allow access in Keychain Access and try again.",
+    "ja": "キーチェーンの ngrok トークンを使う許可がありませんでした。キーチェーンアクセスで許可してから、もう一度試してください。"
+  },
+  "native.ngrok.saveFailed": {
+    "en": "Could not save the token",
+    "ja": "トークンを保存できませんでした"
+  },
+  "native.ngrok.downloading": {
+    "en": "Downloading ngrok…",
+    "ja": "ngrok をダウンロード中…"
+  },
+  "native.ngrok.log": {
+    "en": "ngrok log",
+    "ja": "ngrok のログ"
+  },
+  "native.ngrok.showToken": {
+    "en": "Show token",
+    "ja": "トークンを表示"
+  },
+  "native.ngrok.hideToken": {
+    "en": "Hide token",
+    "ja": "トークンを隠す"
+  },
   "native.settings.propSection.rules": {
     "en": "Game Rules",
     "ja": "ゲームの基本"
@@ -1566,6 +1686,10 @@
   "native.settings.page.automation": {
     "en": "Automation",
     "ja": "自動化"
+  },
+  "native.settings.page.publicAccess": {
+    "en": "Public Access",
+    "ja": "外部公開"
   },
   "native.settings.page.game": {
     "en": "Game",
