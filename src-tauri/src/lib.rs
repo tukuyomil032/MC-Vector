@@ -142,6 +142,9 @@ pub fn run() {
                 let _ = window.set_theme(Some(tauri::Theme::Dark));
             }
 
+            app.state::<commands::ngrok::NgrokManager>()
+                .forward_events(app.handle().clone());
+
             if cfg!(debug_assertions) {
                 app.handle().plugin(
                     tauri_plugin_log::Builder::default()
@@ -231,6 +234,7 @@ pub fn run() {
             commands::ngrok::get_ngrok_token_status,
             commands::ngrok::set_ngrok_token,
             commands::ngrok::clear_ngrok_token,
+            commands::ngrok::get_ngrok_snapshot,
             // ファイルユーティリティ
             commands::file_utils::list_dir_with_metadata,
             commands::file_utils::resolve_managed_path,
