@@ -13,6 +13,12 @@ on:
       - .github/workflows/release.yml
 permissions: {}
 
+# Release runs share the gh-pages branch and a single appcast. Keep separate
+# version bumps from deploying those feeds concurrently.
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   # ── バージョンタグが既に存在するかチェック ──
   check-version:
@@ -392,6 +398,143 @@ jobs:
             src-tauri/target/${{ matrix.bundle-target }}/release/bundle/**/*.exe.sig
           retention-days: 5
 
+  # ── Native universal app + Sparkle signature ──
+  native-build:
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
+    permissions:
+      contents: read
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      bundle_version: ${{ steps.sign.outputs.bundle_version }}
+      channel: ${{ steps.sign.outputs.channel }}
+      signature: ${{ steps.sign.outputs.signature }}
+      length: ${{ steps.sign.outputs.length }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # native/build.sh uses the commit count as CFBundleVersion.
+          fetch-depth: 0
+
+      - name: Select Xcode 26.3
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app && xcodebuild -version
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+
+      - name: Validate Sparkle public key before release build
+        run: |
+          set -euo pipefail
+          if [ ! -f native/Resources/sparkle-public-key.txt ]; then
+            echo "Configure native/Resources/sparkle-public-key.txt with the base64 SUPublicEDKey matching SPARKLE_ED_PRIVATE_KEY." >&2
+            exit 1
+          fi
+          node native/scripts/sparkle-appcast.mjs validate-public-key < native/Resources/sparkle-public-key.txt
+
+      - name: Install Rust stable targets
+        uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: . -> native/.build/cargo
+          shared-key: native-release
+          cache-on-failure: true
+
+      - name: Build Native release
+        env:
+          MCVECTOR_APP_VERSION: ${{ needs.check-version.outputs.version }}
+        run: native/build.sh --release --universal --verbose
+
+      - name: Verify and package universal app
+        id: package
+        env:
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          APP_DIR="native/.build/app/MC-Vector Native.app"
+          APP_BINARY="$APP_DIR/Contents/MacOS/MCVector"
+          INFO_PLIST="$APP_DIR/Contents/Info.plist"
+          if [ ! -d "$APP_DIR" ] || [ ! -f "$APP_BINARY" ] || [ ! -f "$INFO_PLIST" ]; then
+            echo "Native app bundle is incomplete: $APP_DIR" >&2
+            exit 1
+          fi
+
+          APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")
+          BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")
+          if [ "$APP_VERSION" != "$VERSION" ]; then
+            echo "Native app version $APP_VERSION does not match release version $VERSION" >&2
+            exit 1
+          fi
+          /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP_DIR"
+          /usr/bin/lipo -verify_arch arm64 x86_64 "$APP_BINARY"
+
+          OUTPUT_DIR="native/.build/release"
+          mkdir -p "$OUTPUT_DIR"
+          ARCHIVE="$OUTPUT_DIR/MC-Vector_Native_${VERSION}.zip"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$ARCHIVE"
+          if [ ! -s "$ARCHIVE" ]; then
+            echo "Sparkle update archive is missing or empty: $ARCHIVE" >&2
+            exit 1
+          fi
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "bundle_version=$BUNDLE_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Sign Sparkle archive
+        id: sign
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+          BUNDLE_VERSION: ${{ steps.package.outputs.bundle_version }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+          PRERELEASE: ${{ needs.check-version.outputs.prerelease }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+            echo "SPARKLE_ED_PRIVATE_KEY is required to publish Native updates." >&2
+            exit 1
+          fi
+
+          SIGN_UPDATE="native/.build/swift/artifacts/sparkle/Sparkle/bin/sign_update"
+          if [ ! -x "$SIGN_UPDATE" ]; then
+            echo "Sparkle 2.10.1 sign_update tool not found: $SIGN_UPDATE" >&2
+            exit 1
+          fi
+
+          # Sparkle reads the EdDSA key from stdin; it is never written to disk or argv.
+          SIGNATURE_OUTPUT=$(printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$SIGN_UPDATE" "$ARCHIVE" --ed-key-file -)
+          PARSED_OUTPUT=$(node native/scripts/sparkle-appcast.mjs parse-signature "$SIGNATURE_OUTPUT")
+          node native/scripts/sparkle-appcast.mjs verify-signature "$VERSION" "$SIGNATURE_OUTPUT" \
+            < native/Resources/sparkle-public-key.txt
+
+          CHANNEL=stable
+          if [ "$PRERELEASE" = "true" ]; then CHANNEL=beta; fi
+          {
+            printf '%s\n' "$PARSED_OUTPUT"
+            printf 'bundle_version=%s\n' "$BUNDLE_VERSION"
+            printf 'channel=%s\n' "$CHANNEL"
+            printf 'version=%s\n' "$VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload Native build artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-macos-universal
+          path: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 5
+
   # ── リリース作成 + gh-pages デプロイ ──
   release:
     needs: [check-version, build]
@@ -660,3 +803,94 @@ jobs:
 
           echo "Unable to push the stable Homebrew Cask update after 3 attempts." >&2
           exit 1
+
+  # Publish Native only after Tauri release/assets and its Pages feed succeed.
+  # This leaves Tauri releases available when the optional Native build fails,
+  # while NAT-002 prevents Native-only releases when Tauri is incomplete.
+  native-publish:
+    needs: [check-version, build, release, native-build]
+    if: needs.check-version.outputs.should_release == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+
+      - name: Download Native build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-macos-universal
+          path: native/.build/release
+
+      - name: Attach Native archive to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="native/.build/release/MC-Vector_Native_${VERSION}.zip"
+          if [ ! -s "$ARCHIVE" ]; then
+            echo "Native release archive is missing or empty: $ARCHIVE" >&2
+            exit 1
+          fi
+          gh release upload "v${VERSION}" "$ARCHIVE" --clobber
+
+          ASSET_URL="https://github.com/tukuyomil032/MC-Vector/releases/download/v${VERSION}/$(basename "$ARCHIVE")"
+          for attempt in 1 2 3 4; do
+            if curl --connect-timeout 5 --max-time 10 -fsIL "$ASSET_URL" >/dev/null; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Native release asset is not reachable yet; retrying (${attempt}/4)."
+              sleep 5
+            fi
+          done
+          echo "Native release asset URL did not become reachable: $ASSET_URL" >&2
+          exit 1
+
+      - name: Generate Native appcast and update GitHub Pages
+        env:
+          VERSION: ${{ needs.check-version.outputs.version }}
+          BUNDLE_VERSION: ${{ needs.native-build.outputs.bundle_version }}
+          CHANNEL: ${{ needs.native-build.outputs.channel }}
+          SIGNATURE: ${{ needs.native-build.outputs.signature }}
+          ARCHIVE_LENGTH: ${{ needs.native-build.outputs.length }}
+        run: |
+          set -euo pipefail
+          node scripts/changelog.mjs notes "$VERSION" > "$RUNNER_TEMP/updater-notes.md"
+          mkdir -p native/.build gh-pages-deploy
+
+          if ! git fetch origin gh-pages:refs/remotes/origin/gh-pages; then
+            echo "gh-pages is unavailable after the Tauri release deployment." >&2
+            exit 1
+          fi
+          git archive refs/remotes/origin/gh-pages | tar -xf - -C gh-pages-deploy
+
+          ARCHIVE_NAME="MC-Vector_Native_${VERSION}.zip"
+          ARCHIVE_URL="https://github.com/tukuyomil032/MC-Vector/releases/download/v${VERSION}/${ARCHIVE_NAME}"
+          node native/scripts/sparkle-appcast.mjs append \
+            "$VERSION" \
+            "$BUNDLE_VERSION" \
+            "$CHANNEL" \
+            "$ARCHIVE_URL" \
+            "$SIGNATURE" \
+            "$ARCHIVE_LENGTH" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            < "$RUNNER_TEMP/updater-notes.md" \
+            > native/.build/appcast.xml
+          cp native/.build/appcast.xml gh-pages-deploy/appcast.xml
+
+      - name: Deploy appcast alongside existing updater feeds
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./gh-pages-deploy
+          publish_branch: gh-pages
+          keep_files: true

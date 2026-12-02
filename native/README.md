@@ -35,6 +35,28 @@ Everything — Cargo output, SwiftPM build and cache, temp files, the `.app` —
 
 Do not build with plain `swift build` or Xcode: the Swift package links the Rust static library that `build.sh` produces.
 
+## Updates (Sparkle)
+
+The Native app uses Sparkle 2.10.1 and the appcast at
+`https://tukuyomil032.github.io/MC-Vector/appcast.xml`. Generate an EdDSA key pair
+with Sparkle's `generate_keys` tool. Put only the public key in
+`native/Resources/sparkle-public-key.txt`, or pass it as
+`SPARKLE_PUBLIC_ED_KEY` while building. Keep the private key out of the repository
+and store it as the GitHub Actions secret `SPARKLE_ED_PRIVATE_KEY` for appcast
+publication with Sparkle's `sign_update` tool. The checked-in public-key file is
+an empty placeholder, so builds without a configured key cannot verify updates.
+Release builds pass `MCVECTOR_APP_VERSION` for the displayed version; the build
+number remains the numeric git revision count for Sparkle's update ordering.
+
+The Native jobs in `.github/workflows/release.yml` build and sign the universal
+ZIP, attach it to the GitHub Release after the Tauri release succeeds, and append
+the signed item to `appcast.xml` on `gh-pages` using the existing Pages deploy
+action. Prereleases receive the `beta` Sparkle channel; stable items omit it.
+
+`SUEnableAutomaticChecks` defaults to `false`; set
+`SPARKLE_ENABLE_AUTOMATIC_CHECKS=true` when building to change Sparkle's initial
+default. Sparkle persists the user's later choice in its own preferences.
+
 ## Signing debug builds
 
 macOS remembers privacy grants (Accessibility, Documents, …) by the app's code signature. An ad-hoc signature changes with every build, so each build looks like a new app and loses its grants. `build.sh` therefore signs with, in order:

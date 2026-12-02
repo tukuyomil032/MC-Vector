@@ -17,13 +17,14 @@ let package = Package(
         .library(name: "MCVectorEditorKit", targets: ["MCVectorEditorKit"]),
         .library(name: "GlassKit", targets: ["GlassKit"]),
     ],
-    // Approved packages only (requirements DEP-001, DEP-002). The Neon plugin pins
+    // Approved packages only (requirements DEP-001, DEP-002, DEP-004). The Neon plugin pins
     // Neon by revision, so SwiftPM only accepts the plugin itself by revision too
     // (this is its 0.8.1 tag).
     dependencies: [
         .package(url: "https://github.com/krzyzanowskim/STTextView", from: "2.4.1"),
         .package(url: "https://github.com/krzyzanowskim/STTextView-Plugin-TextFormation", from: "0.7.0"),
         .package(url: "https://github.com/krzyzanowskim/STTextView-Plugin-Annotations", from: "1.3.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
         .package(
             url: "https://github.com/krzyzanowskim/STTextView-Plugin-Neon",
             revision: "5a30db4ce7908a5414e7b499e2379bdc49991cd1"
@@ -69,6 +70,7 @@ let package = Package(
                 "MCVectorCore",
                 "MCVectorEditorKit",
                 "GlassKit",
+                .product(name: "Sparkle", package: "Sparkle"),
                 .product(name: "STTextView", package: "STTextView"),
                 .product(name: "STTextView-Plugin-Neon", package: "STTextView-Plugin-Neon"),
                 .product(name: "TextFormationPlugin", package: "STTextView-Plugin-TextFormation"),

@@ -59,6 +59,8 @@ struct MCVectorApp: App {
     @State private var runtime: ServerRuntime
     /// The app's one ngrok tunnel, shared by the console and the settings window.
     @State private var ngrok: NgrokModel
+    /// Native update state and Sparkle controller, shared with Settings.
+    @State private var updater: AppUpdater
     /// How held glass moves, app-wide. The UI Playground's Motion switch sets
     /// it while spring and shader are being compared.
     @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
@@ -75,6 +77,7 @@ struct MCVectorApp: App {
         let ngrok = NgrokModel(service: ngrokService)
         ngrokService.subscribe(ngrok)
         _ngrok = State(initialValue: ngrok)
+        _updater = State(initialValue: AppUpdater())
     }
 
     #if DEBUG
@@ -124,6 +127,7 @@ struct MCVectorApp: App {
                 .environment(feedback)
                 .environment(runtime)
                 .environment(ngrok)
+                .environment(updater)
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
@@ -148,6 +152,7 @@ struct MCVectorApp: App {
                 .environment(app)
                 .environment(runtime)
                 .environment(ngrok)
+                .environment(updater)
                 .environment(\.locale, Locale(identifier: L10n.language))
                 .environment(\.glassPressStyle, pressStyle)
         }
