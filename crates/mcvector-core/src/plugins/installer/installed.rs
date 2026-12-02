@@ -418,3 +418,164 @@ impl PluginInstaller {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn server_fixture() -> (tempfile::TempDir, ServerRegistry, MinecraftServer, PathBuf) {
+        let app_data = tempfile::tempdir().expect("temporary app data directory");
+        let server_root = app_data.path().join("servers/s1");
+        fs::create_dir_all(&server_root).expect("create managed server root");
+        let server: MinecraftServer = serde_json::from_value(serde_json::json!({
+            "id": "s1",
+            "name": "Server",
+            "software": "paper",
+            "version": "1.21.4",
+            "path": server_root,
+            "port": 25565,
+            "memory": 2048
+        }))
+        .expect("valid server profile");
+        let registry = ServerRegistry::open(app_data.path()).expect("open server registry");
+        registry.add_server(&server).expect("register server");
+        let (plugins, _) = directory(app_data.path(), &server).expect("resolve plugins directory");
+        fs::create_dir(&plugins).expect("create plugins directory");
+        (app_data, registry, server, plugins)
+    }
+
+    fn verified_origin(file_name: &str, version_key: &str, sha256: &str) -> VerifiedOrigin {
+        VerifiedOrigin {
+            origin: ArtifactOrigin {
+                project: ProjectRef::Modrinth {
+                    project_id: format!("project-{file_name}"),
+                },
+                version: "1.0".into(),
+            },
+            version_key: version_key.into(),
+            sha256: sha256.into(),
+        }
+    }
+
+    #[test]
+    fn inventory_keeps_only_regular_jars_and_drops_symlinks() {
+        let (_app_data, _registry, _server, plugins) = server_fixture();
+        fs::write(plugins.join("Zulu.jar"), b"zulu").expect("write jar");
+        fs::write(plugins.join("alpha.jar.disabled"), b"alpha").expect("write disabled jar");
+        fs::write(plugins.join("readme.txt"), b"text").expect("write non-jar");
+        fs::create_dir(plugins.join("directory.jar")).expect("create jar-named directory");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let outside = plugins.parent().unwrap().join("outside.jar");
+            fs::write(&outside, b"outside").expect("write outside file");
+            symlink(&outside, plugins.join("linked.jar")).expect("create jar symlink");
+        }
+
+        let items = inventory(&plugins).expect("read inventory");
+        let names: Vec<_> = items.into_iter().map(|(name, _)| name).collect();
+        assert_eq!(names, ["alpha.jar.disabled", "Zulu.jar"]);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn installed_inventory_preserves_matching_origins_and_demotes_stale_hashes() {
+        let (app_data, registry, server, plugins) = server_fixture();
+        fs::write(plugins.join("tracked.jar"), b"tracked bytes").expect("write tracked jar");
+        fs::write(plugins.join("stale.jar.disabled"), b"changed bytes").expect("write stale jar");
+        fs::write(plugins.join("local.jar"), b"local bytes").expect("write local jar");
+        let entries = BTreeMap::from([
+            (
+                "tracked.jar".into(),
+                verified_origin(
+                    "tracked.jar",
+                    "modrinth:project-tracked.jar:v1",
+                    &file_sha256(&plugins.join("tracked.jar")).unwrap(),
+                ),
+            ),
+            (
+                "stale.jar".into(),
+                verified_origin("stale.jar", "modrinth:project-stale.jar:v1", "stale-hash"),
+            ),
+        ]);
+        write_origins(&plugins, &entries).expect("persist plugin origins");
+
+        let items = PluginInstaller::default()
+            .installed(app_data.path(), &registry, &server.id, false)
+            .await
+            .expect("load installed inventory");
+
+        assert_eq!(
+            items
+                .iter()
+                .map(|item| item.file_name.as_str())
+                .collect::<Vec<_>>(),
+            ["local.jar", "stale.jar.disabled", "tracked.jar"]
+        );
+        let local = &items[0];
+        assert!(local.enabled);
+        assert!(local.origin.is_none());
+        assert_eq!(local.update, UpdateStatus::Local);
+
+        let stale = &items[1];
+        assert!(!stale.enabled);
+        assert!(stale.origin.is_none());
+        assert_eq!(stale.update, UpdateStatus::Local);
+
+        let tracked = &items[2];
+        assert!(tracked.enabled);
+        assert!(tracked.origin.is_some());
+        assert_eq!(tracked.update, UpdateStatus::Unknown);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn bulk_update_returns_immediately_when_already_cancelled() {
+        let app_data = tempfile::tempdir().expect("temporary app data directory");
+        let registry = ServerRegistry::open(app_data.path()).expect("open server registry");
+        let cancel = CancelFlag::new();
+        cancel.cancel();
+        let mut progress = Vec::new();
+
+        let outcome = PluginInstaller::default()
+            .bulk_update(
+                app_data.path(),
+                &registry,
+                "missing-server",
+                false,
+                &cancel,
+                |event| progress.push(event),
+            )
+            .await
+            .expect("pre-cancelled update should not load the registry");
+
+        assert!(outcome.cancelled);
+        assert!(outcome.items.is_empty());
+        assert!(progress.is_empty());
+    }
+
+    #[test]
+    fn disabled_origin_keys_preserve_case_and_only_remove_the_suffix() {
+        assert!(enabled("Plugin.JAR"));
+        assert!(!enabled("Plugin.JAR.DISABLED"));
+        assert_eq!(origin_key("Plugin.JAR.DISABLED"), "Plugin.JAR");
+        assert_eq!(origin_key("Plugin.jar"), "Plugin.jar");
+    }
+
+    #[test]
+    fn origin_metadata_rejects_malformed_and_oversized_files() {
+        let directory = tempfile::tempdir().expect("temporary plugin directory");
+        fs::write(directory.path().join(ORIGINS), b"not json").expect("write malformed data");
+        assert!(origins(directory.path())
+            .unwrap_err()
+            .contains("Invalid plugin origin metadata"));
+
+        fs::write(
+            directory.path().join(ORIGINS),
+            vec![b' '; crate::managed_files::MAX_TEXT_BYTES as usize + 1],
+        )
+        .expect("write oversized metadata");
+        assert!(origins(directory.path())
+            .unwrap_err()
+            .contains("exceeds the size limit"));
+    }
+}
