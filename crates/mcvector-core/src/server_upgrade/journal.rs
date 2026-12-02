@@ -610,4 +610,121 @@ mod tests {
             assert!(validate_staging_file_name(name).is_err(), "{name}");
         }
     }
+
+    #[test]
+    fn refusing_the_swap_clears_the_prepared_journal_without_touching_files() {
+        let staging_name = format!(".server.jar-verified-{}.part", Uuid::new_v4());
+        let (_directory, root, registry, server_directory, staging) =
+            jar_recovery_fixture(&staging_name);
+        let destination = server_directory.join("server.jar");
+        let mut server = registry.get_servers().unwrap().remove(0);
+        let sha256 = format!("{:x}", Sha256::digest(b"new server jar"));
+
+        let error = install_replacement_with_journal(
+            &staging,
+            &destination,
+            &root.join("servers"),
+            &registry,
+            &mut server,
+            "1.21.4",
+            "Paper",
+            &sha256,
+            || Err("cancel before replacement".into()),
+            |_| Ok(()),
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "cancel before replacement");
+        assert_eq!(fs::read(&destination).unwrap(), b"old server jar");
+        assert_eq!(fs::read(&staging).unwrap(), b"new server jar");
+        assert!(registry.recovery_records().unwrap().is_empty());
+        let profile = registry.get_servers().unwrap().remove(0);
+        assert_eq!(profile.version, "1.20.6");
+        assert_eq!(profile.software, "Paper");
+    }
+
+    #[test]
+    fn invalid_checksum_and_outside_staging_paths_fail_before_journaling() {
+        let staging_name = format!(".server.jar-verified-{}.part", Uuid::new_v4());
+        let (directory, root, registry, server_directory, staging) =
+            jar_recovery_fixture(&staging_name);
+        let destination = server_directory.join("server.jar");
+        let mut server = registry.get_servers().unwrap().remove(0);
+        let managed_root = root.join("servers");
+        let good_sha256 = format!("{:x}", Sha256::digest(b"new server jar"));
+
+        assert!(install_replacement_with_journal(
+            &staging,
+            &destination,
+            &managed_root,
+            &registry,
+            &mut server,
+            "1.21.4",
+            "Paper",
+            "not-a-checksum",
+            || Ok(()),
+            |_| Ok(()),
+        )
+        .is_err());
+
+        let outside_staging = directory.path().join("outside.part");
+        fs::write(&outside_staging, b"new server jar").unwrap();
+        assert!(install_replacement_with_journal(
+            &outside_staging,
+            &destination,
+            &managed_root,
+            &registry,
+            &mut server,
+            "1.21.4",
+            "Paper",
+            &good_sha256,
+            || Ok(()),
+            |_| Ok(()),
+        )
+        .is_err());
+
+        assert!(registry.recovery_records().unwrap().is_empty());
+        assert_eq!(fs::read(&destination).unwrap(), b"old server jar");
+        assert!(staging.exists());
+        assert!(outside_staging.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn replacement_refuses_a_symlink_destination_without_following_it() {
+        use std::os::unix::fs::symlink;
+
+        let staging_name = format!(".server.jar-verified-{}.part", Uuid::new_v4());
+        let (directory, root, registry, server_directory, staging) =
+            jar_recovery_fixture(&staging_name);
+        let destination = server_directory.join("server.jar");
+        let outside = directory.path().join("outside.jar");
+        fs::write(&outside, b"keep outside").unwrap();
+        fs::remove_file(&destination).unwrap();
+        symlink(&outside, &destination).unwrap();
+        let mut server = registry.get_servers().unwrap().remove(0);
+        let sha256 = format!("{:x}", Sha256::digest(b"new server jar"));
+
+        let error = install_replacement_with_journal(
+            &staging,
+            &destination,
+            &root.join("servers"),
+            &registry,
+            &mut server,
+            "1.21.4",
+            "Paper",
+            &sha256,
+            || Ok(()),
+            |_| Ok(()),
+        )
+        .unwrap_err();
+
+        assert!(error.contains("not a regular file"));
+        assert!(fs::symlink_metadata(&destination)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        assert_eq!(fs::read(outside).unwrap(), b"keep outside");
+        assert!(registry.recovery_records().unwrap().is_empty());
+    }
 }

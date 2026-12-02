@@ -571,6 +571,134 @@ async fn prepare_only_resolves_compatible_targets_and_passes_opt_ins() {
 }
 
 #[tokio::test]
+async fn prepare_classifies_provider_errors_and_missing_builds_without_network() {
+    let fixture = Fixture::new("Paper", "1.20.4");
+    let upgrader = ServerJarUpgrader::default();
+    let servers = ServerManager::default();
+
+    let unavailable = upgrader
+        .prepare_with(
+            &fixture.data,
+            &fixture.registry,
+            &servers,
+            "server-id",
+            Some("1.21.4"),
+            None,
+            false,
+            false,
+            |_, _, _, _| async { Err("fixture provider is offline".into()) },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(unavailable.kind, UpgradeErrorKind::Unavailable);
+    assert!(upgrader.plans().is_empty());
+
+    let missing = upgrader
+        .prepare_with(
+            &fixture.data,
+            &fixture.registry,
+            &servers,
+            "server-id",
+            Some("1.21.4"),
+            None,
+            false,
+            false,
+            |_, _, _, _| async { Ok(None) },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(missing.kind, UpgradeErrorKind::NotAvailable);
+    assert!(upgrader.plans().is_empty());
+
+    let too_long = "1".repeat(129);
+    // A trailing newline is trimmed as ordinary surrounding whitespace; use
+    // an embedded control character to exercise the invalid-request boundary.
+    for target in ["1.21.\n4", too_long.as_str()] {
+        let invalid = upgrader
+            .prepare_with(
+                &fixture.data,
+                &fixture.registry,
+                &servers,
+                "server-id",
+                Some(target),
+                None,
+                false,
+                false,
+                |_, _, _, _| async { Ok(None) },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(invalid.kind, UpgradeErrorKind::InvalidRequest);
+    }
+    assert!(upgrader.plans().is_empty());
+}
+
+#[tokio::test]
+async fn prepare_expires_old_plans_before_enforcing_the_pending_plan_limit() {
+    let fixture = Fixture::new("Paper", "1.20.4");
+    let upgrader = ServerJarUpgrader::default();
+    let servers = ServerManager::default();
+    for index in 0..MAX_PENDING_PLANS {
+        let mut plan = fixture.plan(Some(ExpectedChecksum::sha256("a".repeat(64))));
+        plan.expires_at = Instant::now() - Duration::from_secs(1);
+        upgrader.plans().insert(format!("expired-{index}"), plan);
+    }
+
+    let prepared = upgrader
+        .prepare_with(
+            &fixture.data,
+            &fixture.registry,
+            &servers,
+            "server-id",
+            Some("1.21.4"),
+            None,
+            false,
+            false,
+            |_, version, _, _| async move {
+                Ok(Some(server_jar::ResolvedArtifact {
+                    version,
+                    url: "https://fill-data.papermc.io/v1/objects/x/paper.jar".into(),
+                    checksum: Some(ExpectedChecksum::sha256("A".repeat(64))),
+                    file_name: "paper.jar".into(),
+                    size: Some(1),
+                    channel: "stable".into(),
+                }))
+            },
+        )
+        .await
+        .unwrap();
+
+    assert!(upgrader.plan_server(&prepared.plan_id).is_some());
+    assert_eq!(upgrader.plans().len(), 1);
+}
+
+#[tokio::test]
+async fn version_status_handles_unknown_servers_and_jars_without_metadata() {
+    let fixture = Fixture::new("Paper", "1.20.4");
+    let missing = version_status(&fixture.data, &fixture.registry, "missing")
+        .await
+        .unwrap_err();
+    assert_eq!(missing.kind, UpgradeErrorKind::NotFound);
+    let invalid = version_status(&fixture.data, &fixture.registry, "../outside")
+        .await
+        .unwrap_err();
+    assert_eq!(invalid.kind, UpgradeErrorKind::InvalidRequest);
+
+    let status = sync_version_from_jar(
+        &fixture.data,
+        &fixture.registry,
+        &ServerOperationManager::default(),
+        "server-id",
+    )
+    .await
+    .unwrap();
+    assert!(!status.mismatch);
+    assert_eq!(status.registered_version, "1.20.4");
+    assert_eq!(status.detected_version, None);
+    assert_eq!(fixture.server().version, "1.20.4");
+}
+
+#[tokio::test]
 async fn detects_version_and_syncs_registry_from_bounded_jar_metadata() {
     use std::io::Write;
     use zip::write::SimpleFileOptions;
@@ -616,4 +744,59 @@ async fn detects_version_and_syncs_registry_from_bounded_jar_metadata() {
     assert_eq!(status.registered_version, "26.1.1");
     assert_eq!(fixture.server().version, "26.1.1");
     assert_eq!(fixture.server().software, "Paper");
+}
+
+fn server(software: &str) -> MinecraftServer {
+    serde_json::from_value(serde_json::json!({
+        "id": "server-id",
+        "name": "Test server",
+        "version": "1.20.4",
+        "software": software,
+        "port": 25565,
+        "memory": 2048,
+        "path": "/servers/server-id"
+    }))
+    .unwrap()
+}
+
+#[test]
+fn server_ids_are_trimmed_but_path_and_control_inputs_are_rejected() {
+    assert_eq!(normalized_server_id(" server-id ").unwrap(), "server-id");
+    for invalid in ["", "../server-id", "server/id", "server\nid"] {
+        assert!(normalized_server_id(invalid).is_err(), "{invalid:?}");
+    }
+}
+
+#[test]
+fn downgrade_policy_checks_equal_newer_and_older_targets() {
+    assert!(!check_downgrade("1.21.4", "1.21.4", false).unwrap());
+    assert!(!check_downgrade("1.20.4", "1.21.4", false).unwrap());
+    assert!(check_downgrade("1.21.4", "1.20.6", false).is_err());
+    assert!(check_downgrade("1.21.4", "1.20.6", true).unwrap());
+}
+
+#[test]
+fn published_checksums_are_filtered_and_normalized() {
+    let uppercase = ExpectedChecksum::sha256("A".repeat(64));
+    let normalized = usable_checksum(Some(&uppercase)).unwrap();
+    assert_eq!(normalized.algorithm, "sha256");
+    assert_eq!(normalized.value, "a".repeat(64));
+
+    let unsupported = ExpectedChecksum {
+        algorithm: "md5".into(),
+        value: "a".repeat(32),
+    };
+    assert!(usable_checksum(Some(&unsupported)).is_none());
+    assert!(usable_checksum(None).is_none());
+}
+
+#[test]
+fn target_software_stays_within_the_existing_server_family() {
+    let paper = server("Paper");
+    assert_eq!(select_software(&paper, None).unwrap(), "Paper");
+    assert_eq!(select_software(&paper, Some("LeafMC")).unwrap(), "LeafMC");
+    assert!(select_software(&paper, Some("Vanilla")).is_err());
+
+    let vanilla = server("Vanilla");
+    assert!(select_software(&vanilla, Some("Paper")).is_err());
 }
