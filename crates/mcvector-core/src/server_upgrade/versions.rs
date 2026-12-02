@@ -52,15 +52,12 @@ pub(super) fn sorted_releases(versions: &[String]) -> Vec<String> {
     releases.into_iter().map(|(_, version)| version).collect()
 }
 
-/// True for `1.21.4`-style versions (digits and dots only).
+/// True for `1.21.4`-style versions: dot-separated, non-empty digit groups.
 pub fn is_release(version: &str) -> bool {
-    let version = version.trim();
-    !version.is_empty()
-        && !version.starts_with('.')
-        && !version.ends_with('.')
-        && version
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || byte == b'.')
+    version
+        .trim()
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// A best-effort page describing `software` at `version`, or None when no
