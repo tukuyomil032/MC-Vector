@@ -28,11 +28,20 @@ struct AppGeneralPane: View {
     @AppStorage(FileIconStyle.foldersKey) private var folderIconStyle = FileIconStyle.color
     @AppStorage(FilesViewMode.defaultKey) private var filesViewMode = FilesViewMode.list
     @AppStorage(FilesModel.hiddenKey) private var showsHiddenFiles = false
+    @AppStorage(PluginsHeaderLayout.storageKey) private var pluginsHeader = PluginsHeaderLayout.fallback
+    /// The screen the preview shows: the one whose look was last pointed at or changed.
+    @State private var previewScreen = PreviewScreen.backups
+
+    private var looks: PreviewLooks {
+        PreviewLooks(
+            backupsLayout: backupsLayout, pluginsPaging: pluginsPaging, pluginsHeader: pluginsHeader,
+            filesViewMode: filesViewMode, fileIcons: fileIconStyle, folderIcons: folderIconStyle)
+    }
 
     var body: some View {
         Form {
             SettingsPreviewSection {
-                AppWindowPreview(backupsLayout: backupsLayout)
+                AppWindowPreview(screen: previewScreen, looks: looks)
             }
             Section(L10n.t("native.settings.section.appearance")) {
                 SettingsRow(key: "settings.language.label") {
@@ -48,28 +57,45 @@ struct AppGeneralPane: View {
                         options: BackupsLayout.allCases, selection: $backupsLayout, title: { L10n.t($0.titleKey) },
                         thumbnail: { BackupsLayoutThumbnail(layout: $0) })
                 }
+                .previews(.backups, in: $previewScreen)
+                SettingsRow(key: "native.settings.pluginsHeader", alignment: .top) {
+                    SettingsVisualPicker(
+                        options: PluginsHeaderLayout.allCases, selection: $pluginsHeader,
+                        title: { L10n.t($0.titleKey) }, thumbnail: { PluginsHeaderThumbnail(layout: $0) })
+                }
+                .previews(.plugins, in: $previewScreen)
                 SettingsRow(key: "native.settings.pluginsPaging", alignment: .top) {
                     SettingsVisualPicker(
                         options: PluginsPaging.allCases, selection: $pluginsPaging, title: { L10n.t($0.titleKey) },
                         thumbnail: { PluginsPagingThumbnail(paging: $0) })
                 }
+                .previews(.plugins, in: $previewScreen)
                 SettingsRow(key: "native.settings.fileIcons.files", alignment: .top) {
                     SettingsVisualPicker(
                         options: FileIconStyle.allCases, selection: $fileIconStyle, title: { L10n.t($0.titleKey) },
                         thumbnail: { FileIconStyleThumbnail(style: $0, isDirectory: false) })
                 }
+                .previews(.files, in: $previewScreen)
                 SettingsRow(key: "native.settings.fileIcons.folders", alignment: .top) {
                     SettingsVisualPicker(
                         options: FileIconStyle.allCases, selection: $folderIconStyle, title: { L10n.t($0.titleKey) },
                         thumbnail: { FileIconStyleThumbnail(style: $0, isDirectory: true) })
                 }
+                .previews(.files, in: $previewScreen)
                 SettingsRow(key: "native.settings.filesView", alignment: .top) {
                     SettingsVisualPicker(
                         options: FilesViewMode.allCases, selection: $filesViewMode,
                         size: CGSize(width: 70, height: 50), title: { L10n.t($0.titleKey) },
                         thumbnail: { FilesViewModeThumbnail(mode: $0) })
                 }
+                .previews(.files, in: $previewScreen)
             }
+            .onChange(of: backupsLayout) { previewScreen = .backups }
+            .onChange(of: pluginsHeader) { previewScreen = .plugins }
+            .onChange(of: pluginsPaging) { previewScreen = .plugins }
+            .onChange(of: fileIconStyle) { previewScreen = .files }
+            .onChange(of: folderIconStyle) { previewScreen = .files }
+            .onChange(of: filesViewMode) { previewScreen = .files }
             Section {
                 SettingsRow(key: "native.files.showHidden") {
                     Toggle(L10n.t("native.files.showHidden"), isOn: $showsHiddenFiles)
@@ -77,25 +103,7 @@ struct AppGeneralPane: View {
                         .labelsHidden()
                 }
             }
-            Section(L10n.t("settings.update.title")) {
-                SettingsRow(key: "native.settings.updateCheck", subtitle: L10n.t("settings.update.idle")) {
-                    // Wired with the Sparkle updater (DIST-003).
-                    Button(L10n.t("settings.update.checkButton")) {}
-                        .disabled(true)
-                        .help(L10n.t("native.notPorted"))
-                }
-                SettingsRow(
-                    key: "settings.update.channelLabel",
-                    note: Self.channelNoteKey(model.settings.updateChannel).map { L10n.t($0) }
-                ) {
-                    Picker(L10n.t("settings.update.channelLabel"), selection: updateChannel) {
-                        Text(L10n.t("settings.update.channels.stable")).tag("stable")
-                        Text(L10n.t("settings.update.channels.beta")).tag("beta")
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-            }
+            // Updates live on the About page (Snapzy's layout).
             Section(L10n.t("settings.security.title")) {
                 SettingsRow(
                     key: "settings.security.label",
@@ -174,6 +182,8 @@ struct AppGeneralPane: View {
 /// App › About, shaped like Snapzy's: the icon, name and version on top,
 /// then who made it and where to get help.
 struct AboutPane: View {
+    @Environment(AppUpdater.self) private var updater
+
     private var version: String {
         let info = Bundle.main.infoDictionary
         return Self.versionText(
@@ -197,10 +207,11 @@ struct AboutPane: View {
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                     Text(L10n.t("native.settings.tagline"))
                         .foregroundStyle(.secondary)
-                    Text(verbatim: version)
+                    Text(verbatim: Self.versionLine(version, checked: updater.relativeLastCheck()))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
+                        .contentTransition(.opacity)
                         .padding(.top, 6)
                 }
                 .frame(maxWidth: .infinity)
@@ -212,6 +223,18 @@ struct AboutPane: View {
                 LabeledContent(L10n.t("native.settings.license")) { Text(verbatim: "GPL-3.0-or-later") }
             }
             Section {
+                SettingsRow(
+                    key: "settings.update.channelLabel",
+                    note: AppGeneralPane.channelNoteKey(updater.channel.rawValue).map { L10n.t($0) }
+                ) {
+                    Picker(L10n.t("settings.update.channelLabel"), selection: channel) {
+                        ForEach(UpdateChannel.allCases) { channel in
+                            Text(L10n.t("settings.update.channels.\(channel.rawValue)")).tag(channel)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
                 LabeledContent(L10n.t("native.settings.support")) {
                     VStack(alignment: .trailing, spacing: 10) {
                         AboutLink(title: "GitHub", url: "https://github.com/tukuyomil032/MC-Vector")
@@ -232,6 +255,35 @@ struct AboutPane: View {
             }
         }
         .formStyle(.grouped)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    updater.checkForUpdates()
+                } label: {
+                    if updater.isChecking {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label(L10n.t("settings.update.checkButton"), systemImage: "arrow.down.circle")
+                            .labelStyle(.titleAndIcon)
+                    }
+                }
+                .glassButtonStyle(prominent: true)
+                .disabled(!updater.canCheck || updater.isChecking)
+                .help(updater.canCheck ? "" : L10n.t("native.settings.updatesUnavailable"))
+            }
+        }
+    }
+
+    private var channel: Binding<UpdateChannel> {
+        Binding(
+            get: { updater.channel },
+            set: { value in withAnimation(Motion.snappy) { updater.channel = value } })
+    }
+
+    /// "MC-Vector Native 0.1.0 (1339) · Checked 2 hours ago" once a check has run.
+    nonisolated static func versionLine(_ version: String, checked: String?) -> String {
+        guard let checked, !checked.isEmpty else { return version }
+        return "\(version) · \(checked)"
     }
 }
 
