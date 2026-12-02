@@ -75,7 +75,7 @@ struct DiagnosticTextTests {
     /// Used to trap: forge-common's max 9223372036854775807 is 2^63 as a Double.
     @Test func aRangeBeyondIntStillHasAMessage() {
         let message = DiagnosticText.message(
-            for: diagnostic(.outOfRange(min: -9_223_372_036_854_775_808, max: 9_223_372_036_854_775_807)))
+            for: diagnostic(.outOfRange(min: Double(Int64.min), max: Double(Int64.max))))
         #expect(message == "native.editor.diagnostic.range")
     }
 }

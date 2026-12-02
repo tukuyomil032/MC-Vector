@@ -36,7 +36,8 @@ struct GlassBarSlotTests {
     }
 
     @Test func menuAndPopoverVariantsSelectTheirPresentationMechanism() {
-        let menu = GlassBarSlot(id: "menu", help: "Menu", menu: { Text("Item") }) { Image(systemName: "ellipsis") }
+        let menu = GlassBarSlot(
+            id: "menu", help: "Menu", menu: { Text("Item") }, label: { Image(systemName: "ellipsis") })
         var presented = false
         let binding = Binding(get: { presented }, set: { presented = $0 })
         let popover = GlassBarPopover(isPresented: binding) { Text("Popover") }

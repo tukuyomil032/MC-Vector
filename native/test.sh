@@ -95,7 +95,8 @@ parse_args() {
 # Rust: cargo test for the two FFI-facing crates.
 run_rust_part() {
   local t0 rc=0 log="$BUILD_DIR/logs/test-rust.log" counts
-  local -a args=(test -p mcvector-core -p mcvector-ffi)
+  # --target matches build.sh, so the tests reuse its dependency artifacts.
+  local -a args=(test -p mcvector-core -p mcvector-ffi --target "$HOST_TRIPLE")
   t0="$(timer_start)"
   if [ -n "$FILTER" ]; then
     args+=(-- "$FILTER")

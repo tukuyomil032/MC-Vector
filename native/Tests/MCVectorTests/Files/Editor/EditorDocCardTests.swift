@@ -27,7 +27,7 @@ struct EditorDocCardTests {
     /// forge-common.json's general.channelListLimit has max 9223372036854775807,
     /// which is 2^63 as a Double: Int(_:) trapped while drawing its card.
     @Test func numbersBeyondIntStillShow() {
-        #expect(!EditorDocCard.number(9_223_372_036_854_775_807).isEmpty)
+        #expect(!EditorDocCard.number(Double(Int64.max)).isEmpty)
         #expect(!EditorDocCard.number(1e300).isEmpty)
         #expect(!EditorDocCard.number(-1e300).isEmpty)
     }

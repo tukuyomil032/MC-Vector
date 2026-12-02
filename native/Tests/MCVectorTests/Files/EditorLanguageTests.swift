@@ -41,11 +41,8 @@ struct EditorLanguageTests {
         let language = EditorLanguage.detect(fileName: fileName)
         #expect(language.displayName == displayName)
         #expect(language.format == nil)
-        if case .treeSitter = language.highlighting {
-            #expect(true)
-        } else {
-            Issue.record("Expected tree-sitter highlighting for \(fileName)")
-        }
+        let usesTreeSitter = if case .treeSitter = language.highlighting { true } else { false }
+        #expect(usesTreeSitter, "Expected tree-sitter highlighting for \(fileName)")
     }
 
     @Test(arguments: [("world.xml", "XML"), ("launch.bat", "BAT"), ("launch.cmd", "BAT"), ("module.lua", "Lua")])

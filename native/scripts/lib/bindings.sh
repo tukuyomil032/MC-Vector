@@ -23,7 +23,13 @@ bindings_regenerate() {
   ensure_inside_build "$out"
   rm -rf "$out" || return 1
   mkdir -p "$out" || return 1
-  run_logged "bindgen" cargo run -p mcvector-ffi --bin uniffi-bindgen -- \
+  # Same --target and profile as the core build, so the bindgen binary reuses
+  # its artifacts in $CARGO_TARGET_DIR/$HOST_TRIPLE instead of building every
+  # dependency again in $CARGO_TARGET_DIR/debug.
+  local -a profile=()
+  if [ "${PROFILE:-debug}" = "release" ]; then profile=(--release); fi
+  # ${profile[@]+...}: macOS bash 3.2 rejects an empty array under set -u.
+  run_logged "bindgen" cargo run -p mcvector-ffi --bin uniffi-bindgen --target "$HOST_TRIPLE" ${profile[@]+"${profile[@]}"} -- \
     generate --library "$dylib" --language swift --out-dir "$out" || return 1
 }
 

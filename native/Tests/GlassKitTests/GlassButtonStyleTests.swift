@@ -5,6 +5,7 @@ import Testing
 
 @testable import GlassKit
 
+@MainActor
 struct GlassButtonStyleTests {
     @Test func paddingForEveryControlSize() {
         let cases: [(ControlSize, CGFloat, CGFloat)] = [

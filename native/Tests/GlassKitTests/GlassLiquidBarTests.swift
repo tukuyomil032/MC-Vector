@@ -6,6 +6,7 @@ import Testing
 
 @testable import GlassKit
 
+@MainActor
 struct GlassLiquidBarTests {
     private func slot(_ id: String, width: CGFloat) -> GlassBarSlot {
         GlassBarSlot(id: id, width: width, help: id) { Text(id) }

@@ -526,7 +526,7 @@ struct FilesActionsTests {
     func copyPathsUsesCurrentFolderAndSortedSelection() async throws {
         let (model, _, path, _) = try await openWorkspace("copy-paths")
 
-        await withActionPasteboard {
+        withActionPasteboard {
             model.copyPaths([])
             #expect(NSPasteboard.general.string(forType: .string) == path.joined(separator: "/"))
             #expect(model.activity?.state == .done)

@@ -1,9 +1,13 @@
+# `swiftlint lint` from the repository root checks the native app's own code
+# (ci-native.yml runs exactly that); lefthook passes the staged files instead.
 included:
-  - Native
-  - Tests
+  - native/Sources
+  - native/Tests
 
 excluded:
-  - .build
+  - native/.build
+  # UniFFI output must stay exactly as generated (test.sh compares it).
+  - native/Sources/MCVectorCore/Generated
 
 line_length:
   warning: 120

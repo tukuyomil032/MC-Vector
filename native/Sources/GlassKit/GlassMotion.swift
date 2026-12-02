@@ -74,7 +74,7 @@ extension AnyTransition {
 /// Blurs the view through a change and lets it clear (GlassTuning.morphBlur,
 /// 0.09 s up and 0.16 s down, as iOS glass does while it flows into a new
 /// shape). Nothing under Reduce Motion.
-private struct GlassBlurPulse<Trigger: Equatable>: ViewModifier {
+private struct GlassBlurPulse<Trigger: Equatable & Sendable>: ViewModifier {
     let trigger: Trigger
     @Environment(\.glassAppearance) private var appearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -109,7 +109,7 @@ struct GlassBlurPulseTiming: Equatable {
 
 extension View {
     /// Blurs this view through a change whenever `trigger` changes.
-    public func glassBlurPulse(_ trigger: some Equatable) -> some View {
+    public func glassBlurPulse(_ trigger: some Equatable & Sendable) -> some View {
         modifier(GlassBlurPulse(trigger: trigger))
     }
 }

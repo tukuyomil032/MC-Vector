@@ -383,7 +383,10 @@ private struct WindowAccessor: NSViewRepresentable {
 /// window's delegate, so this one forwards everything else to it.
 @MainActor
 final class CloseGuard: NSObject, NSWindowDelegate {
-    private weak var original: (any NSWindowDelegate)?
+    // nonisolated(unsafe): responds(to:) and forwardingTarget(for:) are
+    // nonisolated NSObject overrides. AppKit asks them on the main thread,
+    // where the delegate is set and read.
+    private nonisolated(unsafe) weak var original: (any NSWindowDelegate)?
     private let shouldClose: () -> Bool
     private static var guards: [ObjectIdentifier: CloseGuard] = [:]
 

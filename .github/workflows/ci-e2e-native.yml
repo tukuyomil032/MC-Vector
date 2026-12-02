@@ -1,0 +1,96 @@
+---
+name: E2E (Native)
+
+# Real E2E for the SwiftUI edition: native/scripts/e2e.sh launches the debug
+# app in each VERIFY state against fixture servers and a stand-in Java, as it
+# does locally. States that need the internet (real server jar downloads, a
+# real Paper server) are skipped with --offline; run them locally with --all.
+on:
+  pull_request:
+    paths:
+      - native/**
+      - crates/mcvector-core/**
+      - crates/mcvector-ffi/**
+      - Cargo.toml
+      - Cargo.lock
+      - src/i18n/locales/**
+      - src/i18n/types.ts
+      - src/renderer/constants/versionOptions.ts
+      - .github/workflows/ci-e2e-native.yml
+  push:
+    branches:
+      - main
+    paths:
+      - native/**
+      - crates/mcvector-core/**
+      - crates/mcvector-ffi/**
+      - Cargo.toml
+      - Cargo.lock
+      - src/i18n/locales/**
+      - src/i18n/types.ts
+      - src/renderer/constants/versionOptions.ts
+      - .github/workflows/ci-e2e-native.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  # The Xcode used locally; macos-26 ships several (actions/runner-images).
+  XCODE_APP: /Applications/Xcode_26.3.app
+
+jobs:
+  native-e2e:
+    name: Native E2E (macOS)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Select Xcode
+        run: sudo xcode-select -s "$XCODE_APP" && xcodebuild -version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      # Rust comes with the image (see ci-native.yml).
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          # build.sh puts Cargo's output in native/.build/cargo (REPO-002).
+          workspaces: . -> native/.build/cargo
+          shared-key: native
+          cache-on-failure: true
+      # The Swift build ci-native.yml saved for the newest commit with this
+      # Package.resolved; only read here, ci-native.yml writes it.
+      - name: Restore Swift build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            native/.build/swift
+            native/.build/cache
+          key: native-swift-macos26-xcode26.3-${{ hashFiles('native/Package.resolved') }}-${{ github.sha }}
+          restore-keys: native-swift-macos26-xcode26.3-${{ hashFiles('native/Package.resolved') }}-
+      - name: Install ripgrep
+        # e2e.sh and its fixture helpers read the app's log with rg.
+        run: command -v rg || brew install ripgrep
+      - name: Build
+        run: native/build.sh
+        env:
+          # Every tool's output in this log (see ci-native.yml).
+          VERBOSE: '1'
+      - name: Run E2E
+        # Fixtures and per-state logs go to the runner's temp folder (absolute,
+        # outside the checkout) instead of ~/Library/Caches.
+        run: MCVECTOR_CAPTURE_RUN_DIR="$RUNNER_TEMP/mcvector-e2e" native/scripts/e2e.sh --no-build --offline
+      - name: Upload E2E logs
+        # A failed state's last 40 lines are in the job log already; this keeps
+        # every state's full app log.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: native-e2e-logs
+          path: ${{ runner.temp }}/mcvector-e2e/logs/
+          if-no-files-found: warn
+          retention-days: 7

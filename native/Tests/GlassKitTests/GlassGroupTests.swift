@@ -5,6 +5,7 @@ import Testing
 
 @testable import GlassKit
 
+@MainActor
 struct GlassGroupTests {
     @Test func defaultSpacingAndBuilder() {
         let group = GlassGroup { Text("Group") }
