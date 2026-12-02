@@ -131,6 +131,64 @@
     "en": "A player list file is not valid JSON. It was left unchanged.",
     "ja": "プレイヤー一覧のファイルが正しい JSON ではありません。ファイルは変更していません。"
   },
+  "error.java.invalid_request": { "en": "The Java request is invalid.", "ja": "Java の指定が正しくありません。" },
+  "error.java.in_use": {
+    "en": "This Java runtime is used by a running server. Stop the server first.",
+    "ja": "この Java は起動中のサーバーが使っています。先にサーバーを止めてください。"
+  },
+  "error.java.duplicate": {
+    "en": "A Java runtime with this major version is already managed by MC-Vector.",
+    "ja": "このメジャーバージョンの Java は、もう MC-Vector が管理しています。"
+  },
+  "error.java.unsupported_platform": {
+    "en": "No Java build is available for this computer.",
+    "ja": "このコンピュータ向けの Java がありません。"
+  },
+  "error.java.invalid_executable": {
+    "en": "The selected file is not a usable Java executable.",
+    "ja": "選んだファイルは、使える Java の実行ファイルではありません。"
+  },
+  "error.java.probe_failed": {
+    "en": "The Java version could not be read.",
+    "ja": "Java のバージョンを読み取れませんでした。"
+  },
+  "error.java.archive_invalid": {
+    "en": "The downloaded Java archive is invalid.",
+    "ja": "ダウンロードした Java のアーカイブが正しくありません。"
+  },
+  "error.java.registry_invalid": {
+    "en": "The list of Java runtimes could not be read or saved.",
+    "ja": "Java の一覧を読み込めないか、保存できませんでした。"
+  },
+  "error.java.install_failed": { "en": "Java could not be installed.", "ja": "Java を入れられませんでした。" },
+  "error.server_jar.unsupported": {
+    "en": "Automatic upgrade is not supported for this server software.",
+    "ja": "このサーバーの種類は、自動の更新に対応していません。"
+  },
+  "error.server_jar.not_available": {
+    "en": "The selected version is not available.",
+    "ja": "選んだバージョンは手に入りません。"
+  },
+  "error.server_jar.unverified": {
+    "en": "This release publishes no checksum, so the file cannot be verified and was not installed.",
+    "ja": "このリリースにはチェックサムがないため、ファイルを確かめられず、入れていません。"
+  },
+  "error.server_jar.plan_expired": {
+    "en": "The upgrade plan expired. Check for versions again.",
+    "ja": "更新の準備の期限が切れました。もう一度バージョンを確かめてください。"
+  },
+  "error.server_jar.profile_changed": {
+    "en": "The server changed while preparing the upgrade. Check for versions again.",
+    "ja": "更新の準備中にサーバーが変わりました。もう一度バージョンを確かめてください。"
+  },
+  "error.server_jar.install_failed": {
+    "en": "The new server JAR could not be installed. The previous JAR was kept.",
+    "ja": "新しいサーバーの JAR を入れられませんでした。前の JAR はそのまま残っています。"
+  },
+  "error.server_jar.invalid_request": {
+    "en": "The upgrade request is invalid.",
+    "ja": "更新の指定が正しくありません。"
+  },
   "error.plugin.catalog_failed": {
     "en": "The plugin catalog could not be loaded.",
     "ja": "プラグインの一覧を取得できませんでした。"
@@ -843,6 +901,42 @@
     "ja": "すべて更新が終わりました（更新 {updated} 件、失敗 {failed} 件）"
   },
   "native.plugins.bulkFailed": { "en": "Update All failed", "ja": "すべて更新に失敗しました" },
+  "native.settings.java": { "en": "Java", "ja": "Java" },
+  "native.upgrade.targetVersion": { "en": "Upgrade To", "ja": "更新先" },
+  "native.upgrade.latestTag": { "en": "{version} (latest)", "ja": "{version}（最新）" },
+  "native.upgrade.releaseNotes": { "en": "Release Notes", "ja": "変更内容" },
+  "native.upgrade.checkFailed": { "en": "Could not check for versions", "ja": "バージョンを確かめられませんでした" },
+  "native.upgrade.javaTooOld": {
+    "en": "{target} needs Java {required}, but this server uses Java {configured}.",
+    "ja": "{target} には Java {required} がいりますが、このサーバーは Java {configured} を使っています。"
+  },
+  "native.upgrade.javaUnknown": {
+    "en": "{target} needs Java {required}. This server's Java version could not be read.",
+    "ja": "{target} には Java {required} がいります。このサーバーの Java のバージョンは読み取れませんでした。"
+  },
+  "native.upgrade.javaFix": { "en": "Use Java {major} for This Server", "ja": "このサーバーで Java {major} を使う" },
+  "native.upgrade.javaSet": { "en": "Java {major} is set for this server", "ja": "このサーバーに Java {major} を設定しました" },
+  "native.upgrade.skipBackup": { "en": "Skip the backup this time", "ja": "今回はバックアップを取らない" },
+  "native.upgrade.skipBackupNote": {
+    "en": "If the upgrade goes wrong, there is no backup to restore.",
+    "ja": "更新がうまくいかなかったとき、戻せるバックアップがありません。"
+  },
+  "native.upgrade.continue": { "en": "Continue", "ja": "次へ" },
+  "native.upgrade.upgradedFrom": { "en": "Upgraded from {from} to {to}.", "ja": "{from} から {to} に更新しました。" },
+  "native.java.lts": { "en": "Long-term support · Eclipse Temurin", "ja": "長期サポート版 · Eclipse Temurin" },
+  "native.java.offline": {
+    "en": "Adoptium could not be reached; showing the usual LTS versions.",
+    "ja": "Adoptium につながらないため、いつもの LTS を出しています。"
+  },
+  "native.java.managed": { "en": "Managed", "ja": "管理中" },
+  "native.java.custom": { "en": "Added manually", "ja": "手動で追加" },
+  "native.java.missing": { "en": "The executable is missing.", "ja": "実行ファイルが見つかりません。" },
+  "native.java.copyPath": { "en": "Copy Path", "ja": "パスをコピー" },
+  "native.java.added": { "en": "Added Java {version}", "ja": "Java {version} を追加しました" },
+  "native.java.addFailed": { "en": "Could not add Java", "ja": "Java を追加できませんでした" },
+  "native.java.phase.verify": { "en": "Verifying…", "ja": "確認中…" },
+  "native.java.phase.extract": { "en": "Extracting…", "ja": "展開中…" },
+  "native.java.phase.install": { "en": "Installing…", "ja": "入れています…" },
   "native.settings.pluginsPaging": {
     "en": "Plugin search results",
     "ja": "プラグインの検索結果"
