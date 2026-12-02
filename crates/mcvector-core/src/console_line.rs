@@ -73,4 +73,19 @@ mod tests {
         assert_eq!(detect_level("[main/SEVERE] crash"), LogLevel::Error);
         assert_eq!(detect_level("FATAL error while ticking"), LogLevel::Fatal);
     }
+
+    #[test]
+    fn malformed_escape_tails_and_severity_precedence_are_stable() {
+        assert_eq!(strip_formatting("plain\u{1b}tail"), "plain\u{1b}tail");
+        assert_eq!(
+            strip_formatting("trailing section sign §"),
+            "trailing section sign "
+        );
+        assert_eq!(strip_formatting("unfinished \u{1b}[31"), "unfinished ");
+
+        assert_eq!(detect_level("fatal then severe and warn"), LogLevel::Fatal);
+        assert_eq!(detect_level("SeVeRe startup failure"), LogLevel::Error);
+        assert_eq!(detect_level("warning: done"), LogLevel::Warn);
+        assert_eq!(detect_level("ordinary startup"), LogLevel::Info);
+    }
 }
