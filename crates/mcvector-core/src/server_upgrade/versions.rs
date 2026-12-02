@@ -122,6 +122,32 @@ mod tests {
     }
 
     #[test]
+    fn release_comparison_pads_missing_components_with_zero() {
+        assert_eq!(compare_releases(&[1, 21], &[1, 21, 0]), Ordering::Equal);
+        assert_eq!(compare_releases(&[1, 21], &[1, 21, 1]), Ordering::Less);
+        assert_eq!(compare_releases(&[26, 1], &[1, 21, 11]), Ordering::Greater);
+        assert_eq!(compare_releases(&[], &[0, 0]), Ordering::Equal);
+    }
+
+    #[test]
+    fn release_sorting_trims_values_and_drops_malformed_components() {
+        assert_eq!(
+            sorted_releases(&strings(
+                &[" 1.21.4 ", "1..2", "1.21.", "1.21.3", "1.21.4",]
+            )),
+            strings(&["1.21.4", "1.21.3"])
+        );
+    }
+
+    #[test]
+    fn release_predicate_rejects_empty_components() {
+        assert!(!is_release("1..2"));
+        assert!(!is_release("."));
+        assert!(!is_release(""));
+        assert!(is_release(" 1.21.4 "));
+    }
+
+    #[test]
     fn release_notes_follow_each_provider_pattern() {
         assert_eq!(
             release_notes_url("Vanilla", "1.21.4").as_deref(),
