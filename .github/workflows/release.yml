@@ -542,7 +542,7 @@ jobs:
             exit 1
           fi
           /usr/bin/codesign --verify --deep --strict --verbose=2 "$APP_DIR"
-          /usr/bin/lipo -verify_arch arm64 x86_64 "$APP_BINARY"
+          /usr/bin/lipo "$APP_BINARY" -verify_arch arm64 x86_64
 
           OUTPUT_DIR="native/.build/release"
           mkdir -p "$OUTPUT_DIR"
