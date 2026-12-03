@@ -349,11 +349,11 @@ MC-Vector/
 │   └── pull_request_template.md      # PR description template
 │
 ├── scripts/
-│   ├── changelog.mjs                 # Generate and backfill release notes
+│   ├── changelog.mjs                 # Generate, amend, and backfill release notes
 │   ├── cargo-optional.mjs            # check Cargo dependencies
 │   ├── install-extensions.mjs.       # Install VS Code extensions
 │   ├── prepare-release.mjs           # Update version files for a release
-│   ├── request-release.mjs            # Dispatch the release preparation workflow
+│   ├── request-release.mjs            # Dispatch prepare or retry release workflows
 │   └── update-minecraft-versions.js  # Update supported Minecraft versions
 │
 ├── justfile                          # Modern task runner
@@ -414,6 +414,8 @@ For a detailed architecture overview, see [Architecture Documentation](docs/src/
 | Update Minecraft versions | `just update-minecraft-versions` | Update supported Minecraft versions |
 
 To prepare a release, authenticate the [GitHub CLI](https://cli.github.com/) first with `gh auth login`, then run `just release` and enter the exact target version as `X.Y.Z`, `X.Y.Z-beta.N`, or a `v`-prefixed version. The command dispatches the **Prepare Release PR** workflow on `main`. Wait for the workflow run to create the reviewable pull request, review it, and merge it. The **Release** workflow publishes beta versions as GitHub prereleases and stable versions as regular releases. Beta changelog entries cover the changes since the previous beta; the next stable entry covers every change since the previous stable release, including changes already listed in beta entries.
+
+If a release fails after its preparation PR has merged, run `just release` again with the same edition and version. The command checks the Git tag and GitHub Release, displays the current `main` SHA, and asks before dispatching a retry. If changes merged after the preparation PR need release notes, the retry workflow opens a changelog amendment PR first. Review and merge that PR, then run `just release` again; the retry proceeds from the confirmed `main` commit once the changelog is up to date. A retry stops if either the tag or GitHub Release already exists.
 
 Users choose **Stable** or **Beta** in Application Settings. Stable is the default, and the selection persists across app updates. Users on a version that predates the channel selector need to install the first beta manually from GitHub Releases; later beta updates arrive through the in-app updater. Switching back to stable never downgrades the app; updates resume when a stable version is newer than the installed version.
 

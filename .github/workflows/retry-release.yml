@@ -1,0 +1,182 @@
+name: Retry Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Product edition to retry
+        required: true
+        type: choice
+        options:
+          - tauri
+          - swift
+      version:
+        description: Exact prepared version (X.Y.Z or X.Y.Z-beta.N)
+        required: true
+        type: string
+      source_sha:
+        description: Exact main commit confirmed by the requester
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-retry-${{ github.repository }}-${{ inputs.edition }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-retry:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+      changelog_path: ${{ steps.validate.outputs.changelog_path }}
+      changelog_branch: ${{ steps.validate.outputs.changelog_branch }}
+      has_changelog_changes: ${{ steps.changelog.outputs.has_changes }}
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+
+      - name: Validate source and find prepare-release merge
+        id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION: ${{ inputs.edition }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Confirmed source SHA must be a full commit SHA." >&2
+            exit 1
+          fi
+          if [[ "$SOURCE_SHA" != "$EVENT_SHA" ]]; then
+            echo "The confirmed source SHA does not match this workflow's main commit." >&2
+            echo "Confirmed: $SOURCE_SHA; workflow: $EVENT_SHA" >&2
+            exit 1
+          fi
+          MAIN_SHA=$(git ls-remote origin refs/heads/main | awk '{print $1}')
+          if [ "$MAIN_SHA" != "$SOURCE_SHA" ]; then
+            echo "main moved after confirmation; run just release again to review the new SHA." >&2
+            echo "Confirmed: $SOURCE_SHA; current main: $MAIN_SHA" >&2
+            exit 1
+          fi
+
+          VERSION_OUTPUT=$(node scripts/release-version.mjs normalize "$REQUESTED_VERSION")
+          VERSION=$(printf '%s\n' "$VERSION_OUTPUT" | sed -n 's/^version=//p')
+          if [ "$EDITION" = "swift" ]; then
+            TAG="native-v$VERSION"
+            CURRENT_VERSION=$(sed -n 's/^MCVECTOR_APP_VERSION=//p' native/version.env | head -n 1)
+            CHANGELOG_PATH='native/CHANGELOG.md'
+            PREPARE_BRANCH="release/$TAG"
+          else
+            TAG="v$VERSION"
+            CURRENT_VERSION=$(jq -er '.version' package.json)
+            CHANGELOG_PATH='CHANGELOG.md'
+            PREPARE_BRANCH="release/$TAG"
+          fi
+          CURRENT_VERSION=$(node scripts/release-version.mjs normalize "$CURRENT_VERSION" | sed -n 's/^version=//p')
+          if [ "$CURRENT_VERSION" != "$VERSION" ]; then
+            echo "Requested $EDITION $VERSION is not the current version on main ($CURRENT_VERSION)." >&2
+            exit 1
+          fi
+
+          TAG_EXISTS=false
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            TAG_EXISTS=true
+          else
+            STATUS=$?
+            if [ "$STATUS" -ne 2 ]; then
+              echo "Unable to check remote tag $TAG." >&2
+              exit "$STATUS"
+            fi
+          fi
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          RELEASE_COUNT=$(jq --arg tag "$TAG" '[.[][] | select(.tag_name == $tag)] | length' "$RUNNER_TEMP/releases.json")
+          RELEASE_EXISTS=false
+          if [ "$RELEASE_COUNT" -gt 0 ]; then RELEASE_EXISTS=true; fi
+          if [ "$TAG_EXISTS" = true ] || [ "$RELEASE_EXISTS" = true ]; then
+            echo "Retry stopped for $TAG: Git tag=$TAG_EXISTS; GitHub Release=$RELEASE_EXISTS." >&2
+            exit 1
+          fi
+
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/pulls?state=closed&per_page=100" > "$RUNNER_TEMP/pulls.json"
+          MERGED_PREPARE_PRS=$(jq --arg branch "$PREPARE_BRANCH" '[.[][] | select(.head.ref == $branch and .merged_at != null)]' "$RUNNER_TEMP/pulls.json")
+          MERGED_PREPARE_COUNT=$(jq 'length' <<< "$MERGED_PREPARE_PRS")
+          if [ "$MERGED_PREPARE_COUNT" -ne 1 ]; then
+            echo "Expected one merged prepare-release PR for $PREPARE_BRANCH; found $MERGED_PREPARE_COUNT." >&2
+            exit 1
+          fi
+          PREPARE_MERGE_SHA=$(jq -r '.[0].merge_commit_sha' <<< "$MERGED_PREPARE_PRS")
+          if [[ ! "$PREPARE_MERGE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Merged prepare-release PR did not provide a valid merge SHA." >&2
+            exit 1
+          fi
+
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "prepare_merge_sha=$PREPARE_MERGE_SHA"
+            echo "changelog_path=$CHANGELOG_PATH"
+            echo "changelog_branch=release-notes/$TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Add missing changes to the release changelog
+        id: changelog
+        env:
+          EDITION: ${{ inputs.edition }}
+          VERSION: ${{ steps.validate.outputs.version }}
+          PREPARE_MERGE_SHA: ${{ steps.validate.outputs.prepare_merge_sha }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          CHANGELOG_PATH: ${{ steps.validate.outputs.changelog_path }}
+        run: |
+          set -euo pipefail
+          node scripts/changelog.mjs amend "$EDITION" "$VERSION" "$PREPARE_MERGE_SHA" "$SOURCE_SHA"
+          if git diff --quiet -- "$CHANGELOG_PATH"; then
+            echo 'has_changes=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'has_changes=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create changelog amendment PR
+        if: steps.changelog.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
+        with:
+          token: ${{ github.token }}
+          add-paths: ${{ steps.validate.outputs.changelog_path }}
+          commit-message: 'chore(release): amend ${{ steps.validate.outputs.tag }} notes'
+          branch: ${{ steps.validate.outputs.changelog_branch }}
+          title: 'docs: update ${{ steps.validate.outputs.tag }} release notes'
+          body: |
+            This pull request adds edition-specific changes merged after the prepare-release PR.
+
+            - Version: `${{ steps.validate.outputs.tag }}`
+            - Prepared from merge: `${{ steps.validate.outputs.prepare_merge_sha }}`
+            - Retry source reviewed: `${{ inputs.source_sha }}`
+
+            Merge this changelog update, then run `just release` again to retry the release.
+
+
+  release-retry:
+    needs: prepare-retry
+    if: needs.prepare-retry.outputs.has_changelog_changes == 'false'
+    uses: ./.github/workflows/release.yml
+    with:
+      edition: ${{ inputs.edition }}
+      version: ${{ needs.prepare-retry.outputs.version }}
+      source_sha: ${{ inputs.source_sha }}
+    secrets: inherit
+    permissions:
+      contents: write

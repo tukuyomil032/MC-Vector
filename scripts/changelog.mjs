@@ -230,10 +230,11 @@ function classifyCommit(commit) {
   return { section, summary };
 }
 
-function renderSection(version, range, edition = 'tauri') {
+function renderSection(version, range, edition = 'tauri', { excludeChangelogOnly = false } = {}) {
   const buckets = new Map(SECTION_ORDER.map((section) => [section, []]));
   const seenSummaries = new Map(SECTION_ORDER.map((section) => [section, new Set()]));
   const pathsByCommit = parseGitPaths(range);
+  const changelogRelativePath = path.relative(REPOSITORY_ROOT, changelogPath(edition));
   const addEntry = (section, summary) => {
     const escapedSummary = escapeMarkdown(summary);
     if (seenSummaries.get(section).has(escapedSummary)) return;
@@ -241,7 +242,15 @@ function renderSection(version, range, edition = 'tauri') {
     buckets.get(section).push({ section, summary: escapedSummary });
   };
   for (const commit of parseGitLog(range)) {
-    if (!includesEditionPath(pathsByCommit.get(commit.hash) ?? [], edition)) continue;
+    const paths = pathsByCommit.get(commit.hash) ?? [];
+    if (
+      excludeChangelogOnly &&
+      paths.length > 0 &&
+      paths.every((file) => file === changelogRelativePath)
+    ) {
+      continue;
+    }
+    if (!includesEditionPath(paths, edition)) continue;
     const entry = classifyCommit(commit);
     if (entry) addEntry(entry.section, entry.summary);
   }
@@ -288,6 +297,76 @@ function getReleaseSection(changelog, version) {
   let end = start + 1;
   while (end < lines.length && !/^##\s+/.test(lines[end])) end += 1;
   return `${lines.slice(start, end).join('\n').trimEnd()}\n`;
+}
+
+function parseReleaseGroups(section) {
+  const groups = [];
+  let current = null;
+  for (const line of section.trimEnd().split('\n').slice(1)) {
+    const heading = /^###\s+(.+?)\s*$/.exec(line);
+    if (heading) {
+      current = { heading: heading[1], entries: [] };
+      groups.push(current);
+    } else if (current && line.startsWith('- ')) {
+      current.entries.push(line);
+    }
+  }
+  return groups;
+}
+
+function mergeReleaseSection(existing, delta) {
+  const lines = existing.trimEnd().split('\n');
+  let addedEntries = 0;
+
+  for (const group of parseReleaseGroups(delta)) {
+    const headingLine = `### ${group.heading}`;
+    const headingIndex = lines.indexOf(headingLine);
+    const seen = new Set();
+    let nextHeadingIndex = lines.length;
+    if (headingIndex !== -1) {
+      for (let index = headingIndex + 1; index < lines.length; index += 1) {
+        if (/^###\s+/.test(lines[index])) {
+          nextHeadingIndex = index;
+          break;
+        }
+      }
+    }
+    const existingLines =
+      headingIndex === -1 ? [] : lines.slice(headingIndex + 1, nextHeadingIndex);
+    for (const line of existingLines) {
+      if (line.startsWith('- ')) seen.add(line);
+    }
+    const missing = group.entries.filter((entry) => {
+      if (seen.has(entry)) return false;
+      seen.add(entry);
+      return true;
+    });
+    if (missing.length === 0) continue;
+
+    addedEntries += missing.length;
+    if (headingIndex !== -1) {
+      let insertAt = nextHeadingIndex;
+      while (insertAt > headingIndex + 1 && lines[insertAt - 1] === '') insertAt -= 1;
+      lines.splice(insertAt, 0, ...missing);
+      continue;
+    }
+
+    const sectionOrder = SECTION_ORDER.indexOf(group.heading);
+    let insertAt = lines.length;
+    if (sectionOrder !== -1) {
+      for (let index = 1; index < lines.length; index += 1) {
+        const heading = /^###\s+(.+?)\s*$/.exec(lines[index]);
+        if (heading && SECTION_ORDER.indexOf(heading[1]) > sectionOrder) {
+          insertAt = index;
+          break;
+        }
+      }
+    }
+    while (insertAt > 1 && lines[insertAt - 1] === '') insertAt -= 1;
+    lines.splice(insertAt, 0, '', headingLine, ...missing);
+  }
+
+  return { addedEntries, section: `${lines.join('\n').trimEnd()}\n` };
 }
 
 function filterUpdaterNotes(section) {
@@ -433,6 +512,58 @@ function generate(edition, versionArg, previousTag) {
   process.stdout.write(release);
 }
 
+function amend(edition, versionArg, prepareMergeSha, retrySha) {
+  if (!versionArg || !prepareMergeSha || !retrySha) {
+    fail(
+      'Usage: node scripts/changelog.mjs amend <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <prepare-merge-sha> <retry-sha>',
+    );
+  }
+  const version = normalizeVersion(versionArg);
+  for (const [name, sha] of [
+    ['prepare-release merge', prepareMergeSha],
+    ['retry source', retrySha],
+  ]) {
+    if (!/^[0-9a-f]{40}$/.test(sha)) {
+      fail(`${name} must be a full 40-character commit SHA.`);
+    }
+  }
+
+  const baseCommit = resolveCommit(prepareMergeSha);
+  const headCommit = resolveCommit(retrySha);
+  if (baseCommit !== prepareMergeSha || headCommit !== retrySha) {
+    fail('Resolved changelog range does not match the supplied commit SHAs.');
+  }
+  if (baseCommit !== headCommit && !isStrictAncestor(baseCommit, headCommit)) {
+    fail(`Prepare-release merge ${baseCommit} is not an ancestor of retry source ${headCommit}.`);
+  }
+
+  const changelog = readChangelog(edition);
+  const heading = `## v${version}`;
+  const headingCount = changelog.split('\n').filter((line) => line.trim() === heading).length;
+  if (headingCount !== 1) {
+    fail(
+      `${path.relative(REPOSITORY_ROOT, changelogPath(edition))} must contain exactly one ${heading} section.`,
+    );
+  }
+
+  const existingSection = getReleaseSection(changelog, version);
+  const delta = renderSection(version, `${baseCommit}..${headCommit}`, edition, {
+    excludeChangelogOnly: true,
+  });
+  const { addedEntries, section } = mergeReleaseSection(existingSection, delta);
+  if (addedEntries === 0) {
+    process.stdout.write(
+      `No new ${edition} changelog entries for v${version} between ${baseCommit} and ${headCommit}.\n`,
+    );
+    return;
+  }
+
+  writeChangelog(edition, changelog.replace(existingSection, section));
+  process.stdout.write(
+    `Added ${addedEntries} ${edition} changelog entr${addedEntries === 1 ? 'y' : 'ies'} to v${version}.\n`,
+  );
+}
+
 function backfill(tagArgs) {
   const replace = tagArgs[0] === '--replace';
   const releaseArgs = replace ? tagArgs.slice(1) : tagArgs;
@@ -508,6 +639,10 @@ function main() {
     const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
     const versionIndex = edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? 0 : 1;
     generate(edition, args[versionIndex], args[versionIndex + 1]);
+  } else if (command === 'amend') {
+    const edition = args[0];
+    if (edition !== 'tauri' && edition !== 'swift') fail('Edition must be tauri or swift.');
+    amend(edition, args[1], args[2], args[3]);
   } else if (command === 'backfill') backfill(args);
   else if (command === 'section' || command === 'notes') {
     const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
@@ -516,8 +651,9 @@ function main() {
     printSection(command, edition, version);
   } else {
     fail(
-      'Usage: node scripts/changelog.mjs <generate|backfill|section|notes> ...\n' +
+      'Usage: node scripts/changelog.mjs <generate|amend|backfill|section|notes> ...\n' +
         '  generate <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag|none>\n' +
+        '  amend <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <prepare-merge-sha> <retry-sha>\n' +
         '  backfill [--replace] <oldest-published-tag> [... <newest-published-tag>]\n' +
         '  section <tauri|swift> <X.Y.Z|X.Y.Z-beta.N>\n' +
         '  notes <tauri|swift> <X.Y.Z|X.Y.Z-beta.N>',
