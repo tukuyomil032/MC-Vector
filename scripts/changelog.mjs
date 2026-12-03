@@ -120,24 +120,31 @@ function parseGitLog(range) {
 }
 
 function parseGitPaths(range) {
-  const args = ['log', '--no-merges', '--format=%H%x1f%s%x1e', '--name-only'];
+  const args = ['log', '--no-merges', '--format=%H%x1e', '--name-only'];
   if (range) args.push(range);
-  return new Map(
-    runGit(args)
-      .split('\x1e')
-      .map((record) => record.trim())
-      .filter(Boolean)
-      .map((record) => {
-        const [header, ...paths] = record.split(/\r?\n/).filter(Boolean);
-        const [hash] = header.split('\x1f');
-        return [hash, paths];
-      }),
-  );
+  const pathsByCommit = new Map();
+  let currentHash;
+
+  for (const line of runGit(args).split(/\r?\n/)) {
+    const headerEnd = line.indexOf('\x1e');
+    if (headerEnd !== -1) {
+      currentHash = line.slice(0, headerEnd).trim();
+      if (!currentHash) continue;
+      pathsByCommit.set(currentHash, []);
+      const firstPath = line.slice(headerEnd + 1).trim();
+      if (firstPath) pathsByCommit.get(currentHash).push(firstPath);
+      continue;
+    }
+
+    if (currentHash && line) pathsByCommit.get(currentHash).push(line);
+  }
+
+  return pathsByCommit;
 }
 
 function includesEditionPath(paths, edition) {
-  const hasSharedCore = paths.some((file) =>
-    file.startsWith('crates/mcvector-core/') || file.startsWith('crates/mcvector-ffi/'),
+  const hasSharedCore = paths.some(
+    (file) => file.startsWith('crates/mcvector-core/') || file.startsWith('crates/mcvector-ffi/'),
   );
   if (edition === 'swift') {
     return hasSharedCore || paths.some((file) => file.startsWith('native/'));
@@ -182,7 +189,8 @@ function renderSection(version, range, edition = 'tauri') {
     const entry = classifyCommit(commit);
     if (entry) addEntry(entry.section, entry.summary);
   }
-  for (const [section, summaries] of LEGACY_RELEASE_SUPPLEMENTS.get(releaseTag(edition, version)) ?? []) {
+  for (const [section, summaries] of LEGACY_RELEASE_SUPPLEMENTS.get(releaseTag(edition, version)) ??
+    []) {
     for (const summary of summaries) addEntry(section, summary);
   }
 
@@ -210,7 +218,9 @@ function readChangelog(edition = 'tauri') {
     return fs.readFileSync(target, 'utf8');
   } catch (error) {
     if (error?.code === 'ENOENT') return '# Changelog\n\n';
-    fail(`Unable to read ${path.relative(REPOSITORY_ROOT, target)}: ${error instanceof Error ? error.message : String(error)}`);
+    fail(
+      `Unable to read ${path.relative(REPOSITORY_ROOT, target)}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }
 
@@ -310,7 +320,8 @@ function generate(edition, versionArg, previousTag) {
   }
   const version = normalizeVersion(versionArg);
   if (edition === 'swift' && previousTag === 'none') {
-    if (version !== '0.0.1') fail('Only the first Swift release (0.0.1) may use manual release notes.');
+    if (version !== '0.0.1')
+      fail('Only the first Swift release (0.0.1) may use manual release notes.');
     const changelog = readChangelog(edition);
     const versionHeading = `## v${version}`;
     let section;
@@ -319,7 +330,9 @@ function generate(edition, versionArg, previousTag) {
     } else {
       const unreleasedHeading = /^## Unreleased[\t ]*$/m.exec(changelog);
       if (!unreleasedHeading || unreleasedHeading.index === undefined) {
-        fail('native/CHANGELOG.md must contain the manually summarized Unreleased section for v0.0.1.');
+        fail(
+          'native/CHANGELOG.md must contain the manually summarized Unreleased section for v0.0.1.',
+        );
       }
       const start = unreleasedHeading.index;
       const bodyStart = start + unreleasedHeading[0].length;
@@ -327,13 +340,18 @@ function generate(edition, versionArg, previousTag) {
       const end = nextHeadingOffset === -1 ? changelog.length : bodyStart + nextHeadingOffset;
       const body = changelog.slice(bodyStart, end);
       const notes = body.replace(/<!--[^]*?-->/g, '').trim();
-      if (!notes) fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
+      if (!notes)
+        fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
       const updated = `${changelog.slice(0, start)}${versionHeading}${body}${changelog.slice(end)}`;
       writeChangelog(edition, updated);
       section = `${versionHeading}${body}`;
     }
-    const notes = section.replace(/^## v[^\n]+\s*/, '').replace(/<!--[^]*?-->/g, '').trim();
-    if (!notes) fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
+    const notes = section
+      .replace(/^## v[^\n]+\s*/, '')
+      .replace(/<!--[^]*?-->/g, '')
+      .trim();
+    if (!notes)
+      fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
     process.stdout.write(section);
     return;
   }
@@ -350,7 +368,9 @@ function generate(edition, versionArg, previousTag) {
   }
   const changelog = readChangelog(edition);
   if (new RegExp(`^## v${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(changelog)) {
-    fail(`${path.relative(REPOSITORY_ROOT, changelogPath(edition))} already contains version ${version}.`);
+    fail(
+      `${path.relative(REPOSITORY_ROOT, changelogPath(edition))} already contains version ${version}.`,
+    );
   }
   const release = renderSection(version, `${previousTag}..HEAD`, edition);
   const existingEntries = changelog.replace(/^# Changelog\s*/m, '').trimStart();
@@ -434,14 +454,13 @@ function main() {
     const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
     const versionIndex = edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? 0 : 1;
     generate(edition, args[versionIndex], args[versionIndex + 1]);
-  }
-  else if (command === 'backfill') backfill(args);
+  } else if (command === 'backfill') backfill(args);
   else if (command === 'section' || command === 'notes') {
     const edition = args[0] === 'tauri' || args[0] === 'swift' ? args[0] : 'tauri';
-    const version = edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? args[0] : args[1];
+    const version =
+      edition === 'tauri' && args[0] !== 'tauri' && args[0] !== 'swift' ? args[0] : args[1];
     printSection(command, edition, version);
-  }
-  else {
+  } else {
     fail(
       'Usage: node scripts/changelog.mjs <generate|backfill|section|notes> ...\n' +
         '  generate <tauri|swift> <X.Y.Z|X.Y.Z-beta.N> <previous-published-tag|none>\n' +
