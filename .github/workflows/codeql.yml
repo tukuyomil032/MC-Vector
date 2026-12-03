@@ -49,6 +49,10 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.3.app && xcodebuild -version
 
+      - name: Install Metal Toolchain
+        # native/build.sh compiles GlassKit Metal shaders; Xcode's Metal Toolchain is an optional component.
+        run: xcodebuild -downloadComponent metalToolchain
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
