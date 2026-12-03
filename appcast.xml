@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+ <channel>
+  <title>MC-Vector Native</title>
+  <link>https://github.com/tukuyomil032/MC-Vector</link>
+  <description>MC-Vector Native updates</description>
+  <language>en</language>
+  <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
+  <item>
+    <title>MC-Vector Native 0.0.1</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.1/MC-Vector_Native_0.0.1.zip</link>
+    <description sparkle:format="markdown">## v0.0.1
+
+### Features
+- Introduce MC-Vector Native, a macOS SwiftUI edition backed by the shared Rust core.
+- Share application data with the Tauri edition and prevent both editions from running at once.</description>
+    <pubDate>Thu, 03 Dec 2026 04:17:24 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.1/MC-Vector_Native_0.0.1.zip" sparkle:version="1151" sparkle:shortVersionString="0.0.1" length="31507852" type="application/octet-stream" sparkle:edSignature="1gyHordRagnGEnacRTHcUBpVtYGmSgPAKEtmg4+RENCkxP02bZqaCf9IF5QM6HCsfMhz0ewXon3WNqIIx9l/Aw==" />
+  </item>
+ </channel>
+</rss>
