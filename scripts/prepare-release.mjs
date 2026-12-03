@@ -382,7 +382,9 @@ async function getRequestedVersion() {
 
   const readline = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    const version = await readline.question('Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ');
+    const version = await readline.question(
+      'Release version (X.Y.Z, X.Y.Z-beta.N, or v-prefixed): ',
+    );
     return { edition, version };
   } finally {
     readline.close();
@@ -415,17 +417,28 @@ async function main() {
   const nextVersion = normalizeVersion(requestedVersion);
   const nextTag = releaseTag(edition, nextVersion);
   releaseFileOrder = edition === 'swift' ? SWIFT_RELEASE_FILE_ORDER : TAURI_RELEASE_FILE_ORDER;
-  const files = new Map(releaseFileOrder.map((relativePath) => [relativePath, readTarget(relativePath)]));
-  const currentVersion = edition === 'swift' ? getSwiftVersion(files.get('native/version.env').text) : getVersions(files);
+  const files = new Map(
+    releaseFileOrder.map((relativePath) => [relativePath, readTarget(relativePath)]),
+  );
+  const currentVersion =
+    edition === 'swift'
+      ? getSwiftVersion(files.get('native/version.env').text)
+      : getVersions(files);
 
   if (currentVersion === nextVersion) {
     fail(`Version ${nextTag} is already current; no files were changed.`);
   }
 
   assertTargetIsClean();
-  const updates = edition === 'swift'
-    ? new Map([['native/version.env', updateSwiftVersion(files.get('native/version.env').text, currentVersion, nextVersion)]])
-    : computeUpdates(files, currentVersion, nextVersion);
+  const updates =
+    edition === 'swift'
+      ? new Map([
+          [
+            'native/version.env',
+            updateSwiftVersion(files.get('native/version.env').text, currentVersion, nextVersion),
+          ],
+        ])
+      : computeUpdates(files, currentVersion, nextVersion);
   writeUpdates(files, updates);
 
   const stageCommand = `git add -- ${releaseFileOrder.join(' ')}`;
