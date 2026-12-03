@@ -81,19 +81,60 @@ function escapeMarkdown(value) {
   return value.replace(/[\\`*_<>|]|\[|\]/g, '\\$&').trim();
 }
 
+function startsHtmlComment(value, index) {
+  return (
+    value[index] === '<' &&
+    value[index + 1] === '!' &&
+    value[index + 2] === '-' &&
+    value[index + 3] === '-'
+  );
+}
+
+function htmlCommentCloseLength(value, index) {
+  if (value[index] !== '-' || value[index + 1] !== '-') return 0;
+  if (value[index + 2] === '>') return 3;
+  if (value[index + 2] === '!' && value[index + 3] === '>') return 4;
+  return 0;
+}
+
+function stripHtmlCommentsPass(value) {
+  const output = [];
+  let index = 0;
+
+  while (index < value.length) {
+    // This malformed prefix can overlap the actual opener and become visible after stripping.
+    if (value[index] === '<' && value[index + 1] === '!' && startsHtmlComment(value, index + 2)) {
+      index += 2;
+      continue;
+    }
+
+    if (startsHtmlComment(value, index)) {
+      index += 4;
+      while (index < value.length && htmlCommentCloseLength(value, index) === 0) index++;
+      if (index < value.length) index += htmlCommentCloseLength(value, index);
+      continue;
+    }
+
+    const closeLength = htmlCommentCloseLength(value, index);
+    if (closeLength > 0) {
+      index += closeLength;
+      continue;
+    }
+
+    output.push(value[index]);
+    index++;
+  }
+
+  return output.join('');
+}
+
 function stripHtmlComments(value) {
-  let previous;
   let result = value;
-  do {
-    previous = result;
-    // Remove complete comments, including the HTML abrupt close, and unterminated comments through EOF.
-    result = result.replace(/<!--[^]*?(?:--!?>|$)/g, '');
-    // Removing an inner comment can leave an empty marker with overlapping delimiters.
-    result = result.replace(/<!-->/g, '');
-    // Repeat the documented delimiter sanitization until no overlapping marker remains.
-    result = result.replace(/<!--|--!?>/g, '');
-  } while (result !== previous);
-  return result;
+  while (true) {
+    const cleaned = stripHtmlCommentsPass(result);
+    if (cleaned === result) return result;
+    result = cleaned;
+  }
 }
 
 function assertSafeCommitSubject(commit) {

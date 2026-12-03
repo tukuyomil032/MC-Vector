@@ -101,9 +101,11 @@ describe('changelog generation', () => {
         '',
         '## Unreleased',
         '<!<!--overlapping hidden comment-->-->- Preserve this release note.',
+        '<!<!--abrupt overlap hidden comment--!>--!>- Preserve the abrupt-close note.',
         '<!--abruptly closed hidden comment--!>',
         '<!--unterminated hidden comment',
         '<!--normally closed hidden comment-->',
+        '<-->!--overlapping close hidden comment-->',
         '',
       ].join('\n'),
     );
@@ -115,6 +117,7 @@ describe('changelog generation', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('## v0.0.1\n- Preserve this release note.');
+    expect(result.stdout).toContain('- Preserve the abrupt-close note.');
     expect(result.stdout).not.toMatch(/<!--|--!?>/);
     expect(result.stdout).not.toContain('hidden comment');
   });
