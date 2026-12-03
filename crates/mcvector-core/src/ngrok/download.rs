@@ -723,7 +723,7 @@ mod tests {
         std::fs::read_dir(root)
             .unwrap()
             .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|name| name != "ngrok")
+            .filter(|name| name.as_str() != binary_file_name())
             .collect()
     }
 
@@ -820,7 +820,7 @@ mod tests {
         .await
         .unwrap();
 
-        assert_eq!(installed, root.join("ngrok"));
+        assert_eq!(installed, root.join(binary_file_name()));
         assert_eq!(std::fs::read(&installed).unwrap(), PAYLOAD);
         assert!(
             leftovers(&root).is_empty(),
@@ -854,7 +854,7 @@ mod tests {
             .unwrap_err();
 
         assert_eq!(error.code, CoreErrorCode::DownloadChecksumMismatch);
-        assert!(!root.join("ngrok").exists());
+        assert!(!root.join(binary_file_name()).exists());
         assert!(leftovers(&root).is_empty(), "{:?}", leftovers(&root));
         server.finish();
     }
@@ -885,7 +885,7 @@ mod tests {
         .unwrap_err();
 
         assert_eq!(error.code, CoreErrorCode::DownloadTooLarge);
-        assert!(!root.join("ngrok").exists());
+        assert!(!root.join(binary_file_name()).exists());
         server.finish();
     }
 
@@ -939,9 +939,9 @@ mod tests {
         let (_dir, root) = managed_root();
         let staging_dir = root.join("staging");
         std::fs::create_dir(&staging_dir).unwrap();
-        let staged = staging_dir.join("ngrok");
+        let staged = staging_dir.join(binary_file_name());
         std::fs::write(&staged, b"new").unwrap();
-        let destination = root.join("ngrok");
+        let destination = root.join(binary_file_name());
         std::fs::write(&destination, b"old").unwrap();
 
         swap_in_binary(&staged, &destination, &root).unwrap();
