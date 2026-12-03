@@ -55,6 +55,10 @@ jobs:
           languages: swift
           build-mode: manual
 
+      - name: Install Rust target for CodeQL tracer
+        # CodeQL uses its x86_64 tracer on the arm64 macOS runner, so native/build.sh selects this Rust target.
+        run: rustup target add x86_64-apple-darwin
+
       - name: Build Swift app for CodeQL
         run: native/build.sh --verbose
 
