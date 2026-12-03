@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.1
 
 ### Features
 - Introduce MC-Vector Native, a macOS SwiftUI edition backed by the shared Rust core.
