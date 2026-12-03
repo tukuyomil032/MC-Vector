@@ -686,7 +686,7 @@ mod tests {
     }
 
     fn release_archive() -> Vec<u8> {
-        zip_bytes(&[("ngrok", PAYLOAD)])
+        zip_bytes(&[(binary_file_name(), PAYLOAD)])
     }
 
     fn archive_route(platform: &str, body: Vec<u8>) -> Route {
