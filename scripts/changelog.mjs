@@ -312,6 +312,16 @@ function writeChangelog(edition, content) {
   }
 }
 
+function stripHtmlComments(input) {
+  let previous;
+  let output = input;
+  do {
+    previous = output;
+    output = output.replace(/<!--[^]*?-->/g, '');
+  } while (output !== previous);
+  return output;
+}
+
 function generate(edition, versionArg, previousTag) {
   if (!versionArg || previousTag === undefined) {
     fail(
@@ -339,17 +349,17 @@ function generate(edition, versionArg, previousTag) {
       const nextHeadingOffset = changelog.slice(bodyStart).search(/^##\s+/m);
       const end = nextHeadingOffset === -1 ? changelog.length : bodyStart + nextHeadingOffset;
       const body = changelog.slice(bodyStart, end);
-      const notes = body.replace(/<!--[^]*?-->/g, '').trim();
+      const notes = stripHtmlComments(body).trim();
       if (!notes)
         fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
       const updated = `${changelog.slice(0, start)}${versionHeading}${body}${changelog.slice(end)}`;
       writeChangelog(edition, updated);
       section = `${versionHeading}${body}`;
     }
-    const notes = section
-      .replace(/^## v[^\n]+\s*/, '')
-      .replace(/<!--[^]*?-->/g, '')
-      .trim();
+    const notes = stripHtmlComments(
+      section
+        .replace(/^## v[^\n]+\s*/, ''),
+    ).trim();
     if (!notes)
       fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
     process.stdout.write(section);
