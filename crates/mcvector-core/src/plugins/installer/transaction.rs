@@ -645,7 +645,7 @@ mod tests {
         let rejected = write_recovery_journal(over_limit.path(), 129);
         assert!(recover_directory(over_limit.path())
             .unwrap_err()
-            .contains("Unsupported plugin transaction journal"));
+            .contains(&format!("exceeds the {MAX_JOURNAL_ENTRIES}-entry limit")));
         assert!(rejected.join(JOURNAL).exists());
     }
 
