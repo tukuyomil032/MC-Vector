@@ -81,6 +81,18 @@ function escapeMarkdown(value) {
   return value.replace(/[\\`*_<>|]|\[|\]/g, '\\$&').trim();
 }
 
+function stripHtmlComments(value) {
+  let previous;
+  let result = value;
+  do {
+    previous = result;
+    result = result.replace(/<!--[^]*?-->/g, '');
+    // Removing an inner comment can leave an empty comment with overlapping delimiters.
+    result = result.replace(/<!-->/g, '');
+  } while (result !== previous);
+  return result;
+}
+
 function assertSafeCommitSubject(commit) {
   if (MANUAL_COMMIT_SUMMARIES.has(commit.hash)) return;
   const fragments = [...commit.subject.matchAll(MALFORMED_MESSAGE_ARGUMENT)];
@@ -312,16 +324,6 @@ function writeChangelog(edition, content) {
   }
 }
 
-function stripHtmlComments(input) {
-  let previous;
-  let output = input;
-  do {
-    previous = output;
-    output = output.replace(/<!--[^]*?-->/g, '');
-  } while (output !== previous);
-  return output;
-}
-
 function generate(edition, versionArg, previousTag) {
   if (!versionArg || previousTag === undefined) {
     fail(
@@ -356,13 +358,11 @@ function generate(edition, versionArg, previousTag) {
       writeChangelog(edition, updated);
       section = `${versionHeading}${body}`;
     }
-    const notes = stripHtmlComments(
-      section
-        .replace(/^## v[^\n]+\s*/, ''),
-    ).trim();
+    const sanitizedSection = stripHtmlComments(section);
+    const notes = sanitizedSection.replace(/^## v[^\n]+\s*/, '').trim();
     if (!notes)
       fail('native/CHANGELOG.md must contain the manually summarized v0.0.1 release notes.');
-    process.stdout.write(section);
+    process.stdout.write(sanitizedSection);
     return;
   }
   if (!previousTag || previousTag === 'none') {

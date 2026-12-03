@@ -89,4 +89,31 @@ describe('changelog generation', () => {
     expect(changelog.match(/^- retain previous release history$/gm)).toHaveLength(1);
     expect(changelog).toContain('### Features\n- add beta setting');
   });
+
+  it('removes overlapping HTML comments from manual Swift release output', () => {
+    const repository = createChangelogRepository();
+    const nativeDirectory = join(repository, 'native');
+    mkdirSync(nativeDirectory);
+    writeFileSync(
+      join(nativeDirectory, 'CHANGELOG.md'),
+      [
+        '# Changelog',
+        '',
+        '## Unreleased',
+        '<!<!--hidden comment-->-->- Preserve this release note.',
+        '<!--another hidden comment-->',
+        '',
+      ].join('\n'),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [join(repository, 'scripts/changelog.mjs'), 'generate', 'swift', '0.0.1', 'none'],
+      { cwd: repository, encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('## v0.0.1\n- Preserve this release note.');
+    expect(result.stdout).not.toContain('<!--');
+    expect(result.stdout).not.toContain('hidden comment');
+  });
 });
