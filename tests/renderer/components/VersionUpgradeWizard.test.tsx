@@ -95,6 +95,14 @@ describe('VersionUpgradeWizard Rust-owned install flow', () => {
       screen.getByRole('button', { name: 'serverSettings.versionUpgrade.runBackup' }),
     );
     await waitFor(() => expect(createBackupMock).toHaveBeenCalledOnce());
+    // The mock call starts the backup, but the wizard advances only after its result is applied.
+    await waitFor(
+      () =>
+        expect(
+          screen.getByRole('button', { name: 'serverSettings.versionUpgrade.runDownload' }),
+        ).toBeEnabled(),
+      { timeout: 5_000 },
+    );
     fireEvent.click(
       screen.getByRole('button', { name: 'serverSettings.versionUpgrade.runDownload' }),
     );

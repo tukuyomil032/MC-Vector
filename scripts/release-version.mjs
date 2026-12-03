@@ -178,12 +178,12 @@ if (process.argv[2] === 'normalize') {
   }
 } else if (process.argv[2] === 'base') {
   try {
-    const edition = process.argv[3] === 'tauri' || process.argv[3] === 'swift'
-      ? process.argv[3]
-      : 'tauri';
-    const version = edition === 'tauri' && process.argv[3] !== 'tauri' && process.argv[3] !== 'swift'
-      ? process.argv[3]
-      : process.argv[4];
+    const edition =
+      process.argv[3] === 'tauri' || process.argv[3] === 'swift' ? process.argv[3] : 'tauri';
+    const version =
+      edition === 'tauri' && process.argv[3] !== 'tauri' && process.argv[3] !== 'swift'
+        ? process.argv[3]
+        : process.argv[4];
     const pages = JSON.parse(await readStdin());
     const releases = Array.isArray(pages) && pages.every(Array.isArray) ? pages.flat() : pages;
     const tag = selectChangelogBase(version, releases, edition);

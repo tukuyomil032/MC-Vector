@@ -92,11 +92,16 @@ function getPublishedReleases() {
     fail('GitHub releases response must contain an array for each page.');
   }
   const releases = pages.flat();
-  if (releases.some((release) =>
-    !release || typeof release !== 'object' || typeof release.draft !== 'boolean'
-    || typeof release.tag_name !== 'string'
-    || (!release.draft && typeof release.published_at !== 'string')
-  )) {
+  if (
+    releases.some(
+      (release) =>
+        !release ||
+        typeof release !== 'object' ||
+        typeof release.draft !== 'boolean' ||
+        typeof release.tag_name !== 'string' ||
+        (!release.draft && typeof release.published_at !== 'string'),
+    )
+  ) {
     fail('GitHub releases response contains invalid release metadata.');
   }
   return releases;
@@ -141,8 +146,15 @@ function dispatchWorkflow(edition, version) {
   const result = spawnSync(
     'gh',
     [
-      'workflow', 'run', WORKFLOW_FILE, '--ref', 'main',
-      '--field', `edition=${edition}`, '--field', `version=${version}`,
+      'workflow',
+      'run',
+      WORKFLOW_FILE,
+      '--ref',
+      'main',
+      '--field',
+      `edition=${edition}`,
+      '--field',
+      `version=${version}`,
     ],
     { stdio: 'inherit' },
   );
@@ -162,6 +174,8 @@ async function main() {
     fail('Usage: bun run release [X.Y.Z|X.Y.Z-beta.N|vX.Y.Z|vX.Y.Z-beta.N]');
   }
   assertMainBranch();
+  const initialVersion = process.argv[2];
+  if (initialVersion !== undefined) normalizeVersion(initialVersion);
   assertGhAvailable();
   assertGhAuthenticated();
   const readline = createInterface({ input: process.stdin, output: process.stdout });
@@ -172,7 +186,7 @@ async function main() {
     const latest = latestPublishedVersions(edition, getPublishedReleases());
     console.log(`Latest published stable: ${latest.stable ?? 'none'}`);
     console.log(`Latest published beta: ${latest.beta ?? 'none'}`);
-    version = await getRequestedVersion(readline, latest, process.argv[2]);
+    version = await getRequestedVersion(readline, latest, initialVersion);
   } finally {
     readline.close();
   }

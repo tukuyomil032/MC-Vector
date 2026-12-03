@@ -1283,7 +1283,10 @@ mod tests {
     async fn pretty_serialization_cannot_grow_a_list_past_the_read_limit() {
         let (directory, registry, operations) = fixture();
         let path = directory.path().join("servers/server-1/whitelist.json");
-        let compact_entries = format!("[{}]", vec![r#"{"name":"AlexAlexAlexAlexAlex"}"#; 99_999].join(","));
+        let compact_entries = format!(
+            "[{}]",
+            vec![r#"{"name":"AlexAlexAlexAlexAlex"}"#; 99_999].join(",")
+        );
         assert!((compact_entries.len() as u64) < super::MAX_PLAYER_LIST_BYTES);
         std::fs::write(&path, &compact_entries).unwrap();
 
