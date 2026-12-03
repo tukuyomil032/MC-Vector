@@ -35,7 +35,11 @@ fastnbt = "2.6"
 # `server_creation` stamps createdDate like the Tauri edition did.
 chrono = { version = "0.4", features = ["clock"] }
 # `secret_store` keeps the ngrok auth token in the OS credential store (same features as src-tauri).
-keyring = { version = "3.6.3", default-features = false, features = ["apple-native", "windows-native", "linux-native-sync-persistent"] }
+keyring = { version = "3.6.3", default-features = false, features = [
+  "apple-native",
+  "windows-native",
+  "linux-native-sync-persistent",
+] }
 
 pulldown-cmark = "0.13"
 ammonia = "4"

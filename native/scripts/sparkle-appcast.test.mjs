@@ -45,23 +45,38 @@ function makeAppcast(overrides = {}) {
 }
 
 test('parses Sparkle signature output and preserves the archive length', () => {
-  assert.deepEqual(
-    parseSignatureOutput(`sparkle:edSignature="${signature}" length="4096"`),
-    { signature, length: 4096 },
-  );
+  assert.deepEqual(parseSignatureOutput(`sparkle:edSignature="${signature}" length="4096"`), {
+    signature,
+    length: 4096,
+  });
 });
 
 test('rejects malformed or non-Ed25519-sized signatures', () => {
   assert.throws(() => parseSignatureOutput('signature=secret length=4096'), /valid signature/);
-  assert.throws(() => parseSignatureOutput(`sparkle:edSignature="${Buffer.alloc(32).toString('base64')}" length="4096"`), /invalid EdDSA/);
-  assert.throws(() => parseSignatureOutput(`sparkle:edSignature="${signature}" length="0"`), /archive length/);
+  assert.throws(
+    () =>
+      parseSignatureOutput(
+        `sparkle:edSignature="${Buffer.alloc(32).toString('base64')}" length="4096"`,
+      ),
+    /invalid EdDSA/,
+  );
+  assert.throws(
+    () => parseSignatureOutput(`sparkle:edSignature="${signature}" length="0"`),
+    /archive length/,
+  );
 });
 
 test('requires a non-empty canonical 32-byte base64 public key', () => {
   const publicKey = Buffer.alloc(32, 9).toString('base64');
   assert.equal(validatePublicKey(`\n${publicKey}\n`), publicKey);
-  assert.throws(() => validatePublicKey(''), /Configure native\/Resources\/sparkle-public-key\.txt/);
-  assert.throws(() => validatePublicKey(Buffer.alloc(31, 9).toString('base64')), /missing or invalid/);
+  assert.throws(
+    () => validatePublicKey(''),
+    /Configure native\/Resources\/sparkle-public-key\.txt/,
+  );
+  assert.throws(
+    () => validatePublicKey(Buffer.alloc(31, 9).toString('base64')),
+    /missing or invalid/,
+  );
   assert.throws(() => validatePublicKey(`${publicKey.slice(0, -1)}A`), /missing or invalid/);
 });
 
@@ -75,7 +90,10 @@ test('verifies the archive signature against the configured public key', () => {
   assert.equal(verifyArchiveSignature({ publicKey, archiveBytes, signatureOutput }), true);
 
   const differentKeyPair = generateKeyPairSync('ed25519');
-  const differentPublicKey = differentKeyPair.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64');
+  const differentPublicKey = differentKeyPair.publicKey
+    .export({ format: 'der', type: 'spki' })
+    .subarray(-32)
+    .toString('base64');
   assert.throws(
     () => verifyArchiveSignature({ publicKey: differentPublicKey, archiveBytes, signatureOutput }),
     /does not match native\/Resources\/sparkle-public-key\.txt/,
@@ -115,19 +133,30 @@ test('rejects non-monotonic versions within a channel and bundle versions across
     makeItem({ version: '1.2.3', build: '100' }),
     makeItem({ version: '1.2.4-beta.2', build: '101', channel: 'beta' }),
   );
-  assert.throws(() => makeAppcast({ existingFeed: existing, bundleVersion: '102' }), /stable version 1\.2\.3 must be newer/);
-  assert.throws(() => makeAppcast({
-    existingFeed: existing,
-    version: '1.2.4-beta.1',
-    bundleVersion: '103',
-    channel: 'beta',
-  }), /beta version 1\.2\.4-beta\.1 must be newer/);
-  assert.throws(() => makeAppcast({
-    existingFeed: existing,
-    version: '1.2.4-beta.3',
-    bundleVersion: '101',
-    channel: 'beta',
-  }), /CFBundleVersion 101 must be greater/);
+  assert.throws(
+    () => makeAppcast({ existingFeed: existing, bundleVersion: '102' }),
+    /stable version 1\.2\.3 must be newer/,
+  );
+  assert.throws(
+    () =>
+      makeAppcast({
+        existingFeed: existing,
+        version: '1.2.4-beta.1',
+        bundleVersion: '103',
+        channel: 'beta',
+      }),
+    /beta version 1\.2\.4-beta\.1 must be newer/,
+  );
+  assert.throws(
+    () =>
+      makeAppcast({
+        existingFeed: existing,
+        version: '1.2.4-beta.3',
+        bundleVersion: '101',
+        channel: 'beta',
+      }),
+    /CFBundleVersion 101 must be greater/,
+  );
 });
 
 test('compares prerelease identifiers using semantic version precedence', () => {
@@ -139,6 +168,9 @@ test('compares prerelease identifiers using semantic version precedence', () => 
 test('rejects invalid XML control characters and non-HTTPS archives', () => {
   assert.throws(() => makeAppcast({ releaseNotes: 'bad\u0001note' }), /XML 1\.0/);
   assert.throws(() => makeAppcast({ url: 'http://example.com/update.zip' }), /must be HTTPS/);
-  assert.throws(() => makeAppcast({ version: '1.2.3-beta.1' }), /does not match the stable channel/);
+  assert.throws(
+    () => makeAppcast({ version: '1.2.3-beta.1' }),
+    /does not match the stable channel/,
+  );
   assert.throws(() => makeAppcast({ channel: 'beta' }), /does not match the beta channel/);
 });

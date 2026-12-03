@@ -88,7 +88,9 @@ async function readExistingCask() {
 async function main() {
   const [versionArg, sha256Arg] = process.argv.slice(2);
   if (!versionArg || !sha256Arg) {
-    throw new Error('Usage: node scripts/update-homebrew-native-cask.mjs <stable-version> <sha256>');
+    throw new Error(
+      'Usage: node scripts/update-homebrew-native-cask.mjs <stable-version> <sha256>',
+    );
   }
   const result = updateNativeCaskSource(await readExistingCask(), versionArg, sha256Arg);
   if (result.reason === 'older_version' || result.reason === 'unchanged') {
