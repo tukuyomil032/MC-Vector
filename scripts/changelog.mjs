@@ -86,9 +86,12 @@ function stripHtmlComments(value) {
   let result = value;
   do {
     previous = result;
-    result = result.replace(/<!--[^]*?-->/g, '');
-    // Removing an inner comment can leave an empty comment with overlapping delimiters.
+    // Remove complete comments, including the HTML abrupt close, and unterminated comments through EOF.
+    result = result.replace(/<!--[^]*?(?:--!?>|$)/g, '');
+    // Removing an inner comment can leave an empty marker with overlapping delimiters.
     result = result.replace(/<!-->/g, '');
+    // Repeat the documented delimiter sanitization until no overlapping marker remains.
+    result = result.replace(/<!--|--!?>/g, '');
   } while (result !== previous);
   return result;
 }

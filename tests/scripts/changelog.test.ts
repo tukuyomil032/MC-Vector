@@ -90,7 +90,7 @@ describe('changelog generation', () => {
     expect(changelog).toContain('### Features\n- add beta setting');
   });
 
-  it('removes overlapping HTML comments from manual Swift release output', () => {
+  it('removes malformed and unterminated HTML comments from manual Swift release output', () => {
     const repository = createChangelogRepository();
     const nativeDirectory = join(repository, 'native');
     mkdirSync(nativeDirectory);
@@ -100,8 +100,10 @@ describe('changelog generation', () => {
         '# Changelog',
         '',
         '## Unreleased',
-        '<!<!--hidden comment-->-->- Preserve this release note.',
-        '<!--another hidden comment-->',
+        '<!<!--overlapping hidden comment-->-->- Preserve this release note.',
+        '<!--abruptly closed hidden comment--!>',
+        '<!--unterminated hidden comment',
+        '<!--normally closed hidden comment-->',
         '',
       ].join('\n'),
     );
@@ -113,7 +115,7 @@ describe('changelog generation', () => {
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('## v0.0.1\n- Preserve this release note.');
-    expect(result.stdout).not.toContain('<!--');
+    expect(result.stdout).not.toMatch(/<!--|--!?>/);
     expect(result.stdout).not.toContain('hidden comment');
   });
 });
