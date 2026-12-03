@@ -11,8 +11,8 @@ rust-version = "1.89"
 publish = false
 
 [dependencies]
-dirs = "6"
-rusqlite = { version = "0.41", features = ["bundled"] }
+dirs = "7"
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
 log = "0.4"
@@ -21,11 +21,11 @@ uuid = { version = "1", features = ["v4"] }
 # `download` streams into tokio::fs files with tokio::time timeouts.
 tokio = { version = "1", features = ["sync", "rt", "fs", "io-util", "time", "process", "macros"] }
 # `server_process` samples CPU and memory of server processes (same version as src-tauri).
-sysinfo = "0.33"
+sysinfo = "0.40"
 # Verified downloads (`download`, `server_jar`): same versions and features as src-tauri.
-reqwest = { version = "0.12", features = ["stream"] }
+reqwest = { version = "0.13", features = ["stream"] }
 futures-util = "0.3"
-sha2 = "0.10"
+sha2 = "0.11"
 zip = "9"
 # `java` extracts Temurin .tar.gz archives (same versions as src-tauri).
 tar = "0.4"
@@ -44,7 +44,7 @@ keyring = { version = "3.6.3", default-features = false, features = [
 pulldown-cmark = "0.13"
 ammonia = "4"
 regex = "1"
-base64 = "0.22"
+base64 = "0.23"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Reads the Keychain status code of a locked or refused item (the 3.x crate keyring already uses).
