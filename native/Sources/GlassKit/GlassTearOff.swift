@@ -21,6 +21,7 @@ public struct GlassTearOff<Field: View, Piece: View>: View {
 
     @Environment(\.glassMeltStyle) private var meltStyle
     @Environment(\.glassAppearance) private var appearance
+    @Environment(\.glassHaptics) private var haptics
     @State private var fieldSize = CGSize.zero
     @Namespace private var namespace
 
@@ -52,6 +53,7 @@ public struct GlassTearOff<Field: View, Piece: View>: View {
             .animation(motion.press, value: isSwollen)
             .onChange(of: isTorn) { _, torn in
                 GlassDebug.log("tearOff", "torn=\(torn) style=\(meltStyle.rawValue)")
+                GlassHaptics.tap(torn ? "tearOff" : "meltBack", enabled: haptics)
             }
         }
     }

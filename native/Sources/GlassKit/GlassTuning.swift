@@ -108,4 +108,6 @@ public enum GlassTuning {
 
     /// Maximum blur while a backup progresses.
     public static let progressBlur: CGFloat = 3
+    /// Haptic taps closer together than this (seconds) are merged into one.
+    public static let hapticInterval: Double = 0.15
 }

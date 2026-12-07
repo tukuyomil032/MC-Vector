@@ -41,6 +41,7 @@ struct GlassDropDent {
 private struct GlassDropDentModifier: ViewModifier {
     let isTargeted: Bool
     @State private var phase = GlassDropDentPhase.rest
+    @Environment(\.glassHaptics) private var haptics
 
     func body(content: Content) -> some View {
         GlassMotionReader { motion in
@@ -48,6 +49,7 @@ private struct GlassDropDentModifier: ViewModifier {
                 .scaleEffect(GlassDropDent.scale(for: phase))
                 .onChange(of: isTargeted) { _, targeted in
                     let next = GlassDropDent.phase(after: phase, targeted: targeted)
+                    if next == .dented, phase != .dented { GlassHaptics.tap("dropDent", enabled: haptics) }
                     guard let press = motion.press, let release = motion.release else {
                         phase = .rest
                         return

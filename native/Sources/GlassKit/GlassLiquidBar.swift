@@ -41,6 +41,7 @@ public struct GlassLiquidBar: View {
     let height: CGFloat
 
     @Environment(\.glassMeltStyle) private var meltStyle
+    @Environment(\.glassHaptics) private var haptics
     @Environment(\.glassPressStyle) private var pressStyle
     @Environment(\.glassAppearance) private var appearance
     @Namespace private var namespace
@@ -68,6 +69,10 @@ public struct GlassLiquidBar: View {
             }
             // A drag hovering onto a group holds it toward the pointer.
             .environment(\.glassScriptedPress, GlassBarDrag.shared.magnet ?? scripted)
+            // A tap as a dragged button catches on a group (the magnet).
+            .onChange(of: GlassBarDrag.shared.magnet != nil) { _, caught in
+                if caught { GlassHaptics.tap("magnet", enabled: haptics) }
+            }
             .animation(motion.liquid, value: layoutKey)
             // The whole bar blurs while the set of buttons changes (iOS's
             // screen switch). Not while customizing: there only the dropped
