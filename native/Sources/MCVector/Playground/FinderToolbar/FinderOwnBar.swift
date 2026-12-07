@@ -237,7 +237,7 @@
         // MARK: Editing and actions
 
         private var editing: GlassBarEditing {
-            GlassBarEditing(hover: { layout.hover = $0 }, drop: { layout.drop($0) })
+            layout.glassEditing
         }
 
         private func isEnabled(_ id: String) -> Bool {

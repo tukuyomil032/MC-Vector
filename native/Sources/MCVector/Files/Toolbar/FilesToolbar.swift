@@ -48,8 +48,7 @@ struct FilesToolbar: View {
     }
 
     private var editing: GlassBarEditing {
-        let layout = layout
-        return GlassBarEditing(hover: { layout.hover = $0 }, drop: { layout.drop($0) })
+        layout.glassEditing
     }
 
     // MARK: Layout
