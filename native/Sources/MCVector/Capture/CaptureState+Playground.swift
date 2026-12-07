@@ -56,6 +56,8 @@
                 if options.contains("click") { Task { await clickSegmentEnds(in: playground, id: id) } }
                 // "dentdrag": real drags onto a folder and a crumb (breadcrumbs page).
                 if options.contains("dentdrag") { Task { await dragOntoCrumbs(in: playground, id: id) } }
+                // "cardclick": opens the server card's popover (app-wide motion page).
+                if options.contains("cardclick") { Task { await clickServerCard(in: playground, id: id) } }
                 return
             }
             // The toolbar candidates are in their own windows.
