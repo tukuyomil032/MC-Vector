@@ -38,4 +38,11 @@ struct FilesPathBarTests {
     @Test func theLabelIsTranslated() {
         #expect(StringCatalog.entries["files.breadcrumb.label"]?.japanese != nil)
     }
+
+    @Test func droppedEntriesBecomePathsFromTheRoot() {
+        let payloads = [FileDrag.payload("a.txt"), "plain text", FileDrag.payload("logs")]
+        #expect(FilesPathBar.dropEntries(payloads, in: ["plugins", "x"]) == ["plugins/x/a.txt", "plugins/x/logs"])
+        #expect(FilesPathBar.dropEntries([FileDrag.payload("a")], in: []) == ["a"])
+        #expect(FilesPathBar.dropEntries(["text"], in: ["plugins"]).isEmpty)
+    }
 }
