@@ -502,6 +502,8 @@ private struct ActivityBar: View {
                     .truncationMode(.middle)
             }
         }
+        // A backup being made sharpens as it progresses; a restore stays sharp.
+        .glassProgressFocus(activity.kind == .restore ? 1 : activity.progress)
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
     }
