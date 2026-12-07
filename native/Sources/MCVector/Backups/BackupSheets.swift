@@ -107,6 +107,9 @@ struct CreateBackupSheet: View {
         }
         .frame(width: 480)
         .interactiveDismissDisabled(isCreating)
+        .onChange(of: model.activity?.hasStarted == true) { _, started in
+            if started { dismiss() }
+        }
         .navigationTitle(L10n.t("backups.modal.createTitle"))
         .task {
             let measured = await model.estimate()
@@ -160,14 +163,16 @@ struct CreateBackupSheet: View {
         withAnimation(Motion.standard) { failure = nil }
         isCreating = true
         defer { isCreating = false }
-        // The sheet stays up with a spinner while the backup runs (the view
-        // behind shows the progress bar), then closes.
+        // The sheet closes as soon as the backup starts (see onChange of
+        // hasStarted), so the row behind can be watched sharpening.
         let outcome = await model.create(
             name: name, compression: compression, stopServer: stopServer, feedback: feedback)
         switch outcome {
         case .needsStop: asksToStop = true
         case .done: dismiss()
-        case .failed(let error): withAnimation(Motion.standard) { failure = error }
+        // Nil: it failed after the sheet closed, and the model has said so.
+        case .failed(let error?): withAnimation(Motion.standard) { failure = error }
+        case .failed(nil): break
         }
     }
 

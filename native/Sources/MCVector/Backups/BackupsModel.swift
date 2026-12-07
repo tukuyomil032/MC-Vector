@@ -62,6 +62,10 @@ final class BackupsModel {
         let name: String
         var progress: Double = 0
         var currentFile = ""
+
+        /// Past the confirmation: the core reports progress or a file, so the
+        /// create sheet can close and the row's haze can be watched clearing.
+        var hasStarted: Bool { progress > 0 || !currentFile.isEmpty }
     }
 
     let serverID: String
@@ -178,6 +182,11 @@ final class BackupsModel {
                 return .done
             }
         } catch {
+            // The sheet has closed once the backup started, so say it here.
+            if activity?.hasStarted == true {
+                feedback.showError(L10n.t("backups.toast.createFailed"), message: error.uiText)
+                return .failed(nil)
+            }
             return .failed(error)
         }
     }
