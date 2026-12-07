@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import MCVectorCore
 import Testing
 
 @testable import MCVector
@@ -16,5 +17,13 @@ struct PluginsSearchBarTests {
         ] {
             #expect(StringCatalog.entries[key]?.japanese != nil, "\(key)")
         }
+    }
+
+    @Test func pickingAnotherSourceSwitchesToIt() {
+        #expect(PluginsSearchBar.switchTarget(.hangar, current: .modrinth) == .hangar)
+    }
+
+    @Test func pickingTheSameSourceStays() {
+        #expect(PluginsSearchBar.switchTarget(.modrinth, current: .modrinth) == nil)
     }
 }
