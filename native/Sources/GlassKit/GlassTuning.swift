@@ -95,4 +95,12 @@ public enum GlassTuning {
     /// Tucked into its field, the piece shrinks to this share of its size, so
     /// it sits wholly inside the field's glass.
     public static let tuckedShare: CGFloat = 0.5
+
+    // MARK: Drop targets
+
+    /// A folder under a dragged item sinks to this scale (a dent), and springs
+    /// back past 1 when it is let go.
+    public static let dropDentScale: CGFloat = 0.94
+    /// How far past its size the folder bounces back when the drag leaves or drops.
+    public static let dropReboundScale: CGFloat = 1.03
 }
