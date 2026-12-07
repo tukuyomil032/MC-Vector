@@ -20,6 +20,7 @@
             case .numbers: numbers
             case .glassMotion: GlassMotionSample(state: state)
             case .tearOff: TearOffSample(state: state)
+            case .breadcrumbs: BreadcrumbSample(state: state)
             case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)

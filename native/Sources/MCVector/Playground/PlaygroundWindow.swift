@@ -25,6 +25,7 @@
             var palette: PaletteVariant?
             var press: PressVariant?
             var melt: MeltVariant?
+            var crumbLook: CrumbLookVariant?
             /// Starts the Glass Motion autoplay (for recordings).
             var autoplay = false
             /// Holds this Files button (and the iOS sample's cast button)
@@ -77,6 +78,7 @@
                 }
                 if let press = preset.press { state.press = press }
                 if let melt = preset.melt { state.melt = melt }
+                if let look = preset.crumbLook { state.crumbLook = look }
                 if let hold = preset.hold { holdForCapture(hold) }
                 if preset.autoplay {
                     state.autoplayDelay = 1
