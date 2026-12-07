@@ -425,8 +425,33 @@ struct BackupsModelTests {
     }
 }
 
-/// An activity has started once the core reports progress or a file.
+/// Creating lists the new backup at once and only then says it is done.
 extension BackupsModelTests {
+    @Test func aCreatedBackupIsListedFirstWithoutAReload() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            let outcome = await create(model, "listed-first")
+            guard case .done = outcome else {
+                Issue.record("create did not finish: \(outcome)")
+                return
+            }
+            #expect(model.items.first?.name.hasPrefix("listed-first") == true)
+            #expect(model.activity == nil)
+        }
+    }
+
+    @Test func insertingPutsTheBackupFirstAndReplacesOneOfTheSameName() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            _ = await create(model, "older")
+            _ = await create(model, "newer")
+            let older = try item(model, named: model.items.first { $0.name.hasPrefix("older") }?.name ?? "")
+            let reordered = BackupsModel.inserting(older, into: model.items)
+            #expect(reordered.first?.name == older.name)
+            #expect(reordered.count == model.items.count)
+        }
+    }
+
     @Test func anActivityStartsOnceItReportsProgressOrAFile() {
         var activity = BackupsModel.Activity(kind: .create, name: "a")
         #expect(!activity.hasStarted)

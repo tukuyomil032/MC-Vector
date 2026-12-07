@@ -170,7 +170,17 @@ final class BackupsModel {
             switch try await operation.value() {
             case .confirmationRequired:
                 return .needsStop
-            case .created(_, _, let catalogWarning, let restart):
+            case .created(_, let record, let catalogWarning, let restart):
+                // The created backup goes straight into the list: reloading
+                // would hash every archive again before anything shows.
+                if let record {
+                    withAnimation(Motion.standard) { items = Self.inserting(BackupItem(record), into: items) }
+                } else {
+                    await reload()
+                }
+                watcher.cancel()
+                withAnimation(Motion.standard) { activity = nil }
+                // Only now, with the row sharp, is it really done.
                 feedback.toast(.success, L10n.t("backups.toast.created"))
                 if catalogWarning != nil {
                     feedback.toast(.warning, L10n.t("backups.toast.createMetadataSaveFailed"))
@@ -178,7 +188,6 @@ final class BackupsModel {
                 if case .failed = restart {
                     feedback.toast(.warning, L10n.t("backups.toast.serverRestartFailed"))
                 }
-                await reload()
                 return .done
             }
         } catch {
@@ -189,6 +198,11 @@ final class BackupsModel {
             }
             return .failed(error)
         }
+    }
+
+    /// `items` with `item` first, replacing one of the same name.
+    nonisolated static func inserting(_ item: BackupItem, into items: [BackupItem]) -> [BackupItem] {
+        [item] + items.filter { $0.name != item.name }
     }
 
     // MARK: Restore, delete, tags
