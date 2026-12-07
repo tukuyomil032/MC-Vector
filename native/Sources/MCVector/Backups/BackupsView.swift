@@ -436,12 +436,16 @@ private struct BackupCard: View {
             Spacer(minLength: 12)
             HStack(spacing: 6) {
                 Button(L10n.t("backups.actions.restore"), action: actions.restore)
+                    .glassButtonStyle()
                     .disabled(isBusy)
                 Button(L10n.t("backups.actions.tag"), action: actions.tags)
+                    .glassButtonStyle()
                 Button(role: .destructive, action: actions.delete) {
-                    Image(systemName: "trash")
+                    Image(systemName: "trash").foregroundStyle(.red)
                 }
+                .glassButtonStyle()
                 .help(L10n.t("common.delete"))
+                .accessibilityLabel(L10n.t("common.delete"))
                 .disabled(isBusy)
             }
             .controlSize(.regular)
