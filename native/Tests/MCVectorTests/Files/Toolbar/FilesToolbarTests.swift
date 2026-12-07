@@ -72,6 +72,15 @@ struct FilesToolbarTests {
         #expect(fit.groups.dropLast() == ArraySlice(ToolbarLayout.groups(of: right)))
     }
 
+    @Test func overflowSitsRightOfSearch() {
+        for width: CGFloat in [4_000, 600] {
+            let fit = FilesToolbar.fit(right: right, left: left, windowWidth: width, searchExpanded: false)
+            let shown = FilesToolbar.ordered(fit.groups)
+            #expect(shown.suffix(2) == [["search"], ["overflow"]])
+            #expect(shown.dropLast(2) == fit.groups.dropLast())
+        }
+    }
+
     @Test func atTheExactWidthNothingFolds() {
         let groups = ToolbarLayout.groups(of: right)
         let fit = FilesToolbar.fit(right: right, left: left, windowWidth: neededWidth(groups), searchExpanded: false)

@@ -7,7 +7,7 @@ import SwiftUI
 /// The Files toolbar, laid out like macOS 26 Finder (the Playground's
 /// FinderOwnBar): the left side of the flexible space (‹ ›) and the right
 /// side (views, menus, actions, search at the end) are two GlassKit liquid
-/// bars in the window's toolbar row, at Finder's sizes. As the window
+/// bars in the window's toolbar row, at Finder's sizes, with » after search. As the window
 /// narrows, the four views fold into one menu, then the last groups move
 /// into ». The server's actions (▶ ↻ ■ ⚙) live at the bottom of », so the
 /// row reads like Finder's. Its layout is the user's (ToolbarLayout.files);
@@ -66,7 +66,13 @@ struct FilesToolbar: View {
             return groups.map { $0.map(slot) }
         }
         guard side == .right else { return ToolbarLayout.groups(of: tokens).map { $0.map(slot) } }
-        return fitting.groups.map { $0.map(slot) } + [[searchSlot]]
+        return Self.ordered(fitting.groups).map { $0.map(slot) }
+    }
+
+    /// The fitted groups as the bar shows them: search, then » at the very
+    /// end, so the server's actions in » sit right of search.
+    static func ordered(_ fitted: [[String]]) -> [[String]] {
+        fitted.filter { $0 != ["overflow"] } + [["search"], ["overflow"]]
     }
 
     /// The right side as it fits: all of it, then the views folded into one
