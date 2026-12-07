@@ -56,8 +56,10 @@ struct ContentRouterTests {
         #expect(keys[1] == "loaded-none-dashboard")
     }
 
+    /// Files and Backups are built on a Table, so they only fade; the
+    /// others rise in.
     @Test(arguments: AppRoute.allCases)
-    func onlyFilesHostsATable(route: AppRoute) {
-        #expect(route.hostsTable == (route == .files))
+    func filesAndBackupsHostATable(route: AppRoute) {
+        #expect(route.hostsTable == (route == .files || route == .backups))
     }
 }
