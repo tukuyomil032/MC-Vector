@@ -86,4 +86,13 @@ public enum GlassTuning {
     /// Buttons put back together (the default set) clear one after another,
     /// left to right, this far apart in seconds.
     public static let landingWaveStep: Double = 0.03
+
+    // MARK: Tearing off
+
+    /// A piece torn off a field floats this far above it (its own gap, past
+    /// the melt radius, so no neck is left between them).
+    public static let tearGap: CGFloat = 10
+    /// Tucked into its field, the piece shrinks to this share of its size, so
+    /// it sits wholly inside the field's glass.
+    public static let tuckedShare: CGFloat = 0.5
 }
