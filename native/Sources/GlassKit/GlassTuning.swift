@@ -103,4 +103,9 @@ public enum GlassTuning {
     public static let dropDentScale: CGFloat = 0.94
     /// How far past its size the folder bounces back when the drag leaves or drops.
     public static let dropReboundScale: CGFloat = 1.03
+
+    // MARK: App-wide
+
+    /// Maximum blur while a backup progresses.
+    public static let progressBlur: CGFloat = 3
 }
