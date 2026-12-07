@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.0.2-beta.1
+
+### Features
+- polish GlassKit motion across the Native edition (#301)
+
 ## v0.0.1
 
 ### Features
