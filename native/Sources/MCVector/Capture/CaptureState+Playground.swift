@@ -18,6 +18,11 @@
                 return
             }
             let options = Set(words.dropFirst())
+            // Every capture starts from the default toolbars: a drag capture
+            // saves its layout, and the next one would start from it.
+            for key in ["playground.finderToolbar.own", "playground.files.ownBar"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
             var preset = PlaygroundWindow.CapturePreset(
                 part: part, fallback: options.contains("macos15"), selection: .many,
                 isDark: !options.contains("light"))
@@ -104,7 +109,7 @@
                 if GlassDebug.sink != nil, part == .finderToolbar || part == .filesWindow,
                     let action = [
                         "clickmenu", "rightclick", "dragedit", "menuedit", "presshold", "editpress", "sheetdrag",
-                        "edgedrop",
+                        "edgedrop", "editmotion",
                     ]
                     .first(where: options.contains)
                 {
