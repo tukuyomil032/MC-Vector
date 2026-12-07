@@ -54,6 +54,8 @@
                 playground.makeKeyAndOrderFront(nil)
                 // "click": real mouse clicks while capture.sh records (CAPTURE_RECORD).
                 if options.contains("click") { Task { await clickSegmentEnds(in: playground, id: id) } }
+                // "dentdrag": real drags onto a folder and a crumb (breadcrumbs page).
+                if options.contains("dentdrag") { Task { await dragOntoCrumbs(in: playground, id: id) } }
                 return
             }
             // The toolbar candidates are in their own windows.
@@ -138,6 +140,7 @@
                 if let variant = PaletteVariant(rawValue: word) { preset.palette = variant }
                 if let variant = PressVariant(rawValue: word) { preset.press = variant }
                 if let variant = MeltVariant(rawValue: word) { preset.melt = variant }
+                if let variant = CrumbLookVariant(rawValue: word) { preset.crumbLook = variant }
                 applyMotion(word, to: &preset)
             }
         }
