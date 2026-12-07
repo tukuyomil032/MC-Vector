@@ -346,32 +346,20 @@ struct SettingsServerCard: View {
         .buttonStyle(.plain)
         .disabled(servers.isEmpty)
         .onHover { isHovering = $0 }
-        // The same popover as the Plugins filter: a grouped form with a picker.
+        // The list the console's level filter uses (GlassChoiceList).
         .popover(isPresented: $showsServers, arrowEdge: .bottom) { serverList }
         .accessibilityLabel(L10n.t("native.settings.serverCard"))
         .accessibilityValue(server?.name ?? "")
     }
 
     private var serverList: some View {
-        Form {
-            Picker(
-                L10n.t("native.settings.serverCard"),
-                selection: Binding(
-                    get: { server?.id },
-                    set: { picked in
-                        showsServers = false
-                        if let id = Self.switchTarget(picked, current: server?.id) { select(id) }
-                    })
-            ) {
-                ForEach(servers, id: \.id) { candidate in
-                    Text(candidate.name).tag(String?.some(candidate.id))
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        }
-        .formStyle(.grouped)
-        .frame(width: 300)
+        GlassChoiceList(
+            options: servers.map(\.id), selection: server?.id ?? "",
+            title: { id in servers.first { $0.id == id }?.name ?? id },
+            pick: { picked in
+                showsServers = false
+                if let id = Self.switchTarget(picked, current: server?.id) { select(id) }
+            })
     }
 
     /// The server to switch to when one is picked: none when it is the one

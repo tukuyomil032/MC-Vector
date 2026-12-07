@@ -6,7 +6,7 @@
 
     /// The app-wide pieces of phase D: a backup sharpening as it is made
     /// (glassProgressFocus, 3 pt) and the Settings server card opening its
-    /// server list in a popover, as the Plugins filter does.
+    /// server list in a GlassChoiceList popover.
     struct AppMotionSample: View {
         @Bindable var state: PlaygroundState
         @State private var progress = 0.0
@@ -58,16 +58,13 @@
                 }
                 .buttonStyle(.plain)
                 .popover(isPresented: $showsServers, arrowEdge: .bottom) {
-                    Form {
-                        Picker(playgroundText("サーバー", "Server"), selection: $server) {
-                            ForEach(Self.servers, id: \.0) { Text($0.1).tag($0.0) }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    }
-                    .formStyle(.grouped)
-                    .frame(width: 300)
-                    .onChange(of: server) { showsServers = false }
+                    GlassChoiceList(
+                        options: Self.servers.map(\.0), selection: server,
+                        title: { id in Self.servers.first { $0.0 == id }?.1 ?? id },
+                        pick: { picked in
+                            server = picked
+                            showsServers = false
+                        })
                 }
                 .frame(width: 240)
                 .onGeometryChange(for: CGRect.self) {
