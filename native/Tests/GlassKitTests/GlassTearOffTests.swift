@@ -23,6 +23,18 @@ struct GlassTearOffTests {
         #expect(rect.midX == layout.pieceRect(torn: true).midX)
     }
 
+    @Test func tuckedPieceStaysInsideTheCapsulesRoundedEnd() {
+        // The custom mask cuts the field's capsule out, so a tucked piece
+        // wholly inside it draws nothing over the field's own glass at rest.
+        let rect = layout.pieceRect(torn: false)
+        let center = CGPoint(x: layout.field.width - layout.field.height / 2, y: layout.field.height / 2)
+        let corners = [
+            CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+            CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY),
+        ]
+        #expect(corners.allSatisfy { hypot($0.x - center.x, $0.y - center.y) <= layout.field.height / 2 })
+    }
+
     @Test func tornPieceIsFartherThanTheMeltRadius() {
         // A gap wider than the blur leaves no neck once torn.
         #expect(GlassTuning.tearGap > GlassTuning.meltRadius)

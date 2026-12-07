@@ -93,28 +93,36 @@ public struct GlassTearOff<Field: View, Piece: View>: View {
 
     // MARK: Custom
 
-    /// GlassKit's melting: one metaball mask over the field and the piece.
+    /// GlassKit's melting: the field is real capsule glass, as Apple's, so it
+    /// keeps its lit rim; one metaball mask draws only the piece and the neck
+    /// outside it.
     private var customBody: some View {
         let layout = layout
         let piece = layout.pieceRect(torn: isTorn)
+        let swell = layout.swell
         return
             sizedField
+            .padding(swell)
+            .glassSurface(Capsule(), interactive: true)
+            .padding(-swell)
             .background(alignment: .topLeading) {
                 let canvas = layout.canvas
                 // Clear content: the glass alone, as dark as Apple's at rest.
                 Color.clear
                     .glassSurface(Rectangle())
                     .mask {
-                        // The field keeps Apple's exact capsule; the blur only
-                        // adds the piece and the neck between them (it pulls
-                        // the field's rounded ends inward on its own).
+                        // The field's capsule is cut out: its own glass draws
+                        // it. A tucked piece lies inside it, so at rest the
+                        // mask leaves nothing.
                         ZStack(alignment: .topLeading) {
                             GlassBlobMask(rects: BlobRects(layout.meltRects(torn: isTorn)))
                             let field = layout.fieldMaskRect
                             Capsule()
                                 .frame(width: field.width, height: field.height)
                                 .offset(x: field.minX, y: field.minY)
+                                .blendMode(.destinationOut)
                         }
+                        .compositingGroup()
                     }
                     .frame(width: canvas.width, height: canvas.height)
                     .offset(x: canvas.minX, y: canvas.minY)
