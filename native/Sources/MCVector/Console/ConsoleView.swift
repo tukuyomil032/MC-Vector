@@ -28,6 +28,8 @@ struct ConsoleView: View {
     @FocusState private var searchFocused: Bool
     /// Bumped to move typing back to the command line.
     @State private var commandFocusRequest = 0
+    /// Bumped by "jump to latest" on the command line.
+    @State private var jumpRequest = 0
     /// Jumps to the bottom edge: scrollTo(id) misses lazy rows not laid out yet.
     @State private var logPosition = ScrollPosition(idType: Int.self)
 
@@ -46,7 +48,11 @@ struct ConsoleView: View {
             Divider()
             logArea
             Divider()
-            CommandLine(serverID: serverID, isOnline: status == "online", focusRequest: commandFocusRequest)
+            // Scrolled up, "jump to latest" tears off the command line's glass
+            // and floats above it; back at the bottom it melts in again.
+            CommandLine(
+                serverID: serverID, isOnline: status == "online", focusRequest: commandFocusRequest,
+                showsJump: !isAtBottom && !visibleEntries.isEmpty, jump: { jumpRequest += 1 })
         }
         .background(.background)
         .animation(Motion.standard, value: isSearching)
@@ -380,20 +386,9 @@ struct ConsoleView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if !isAtBottom, !visible.isEmpty {
-                    Button {
-                        withAnimation { logPosition.scrollTo(edge: .bottom) }
-                    } label: {
-                        Label(L10n.t("console.actions.jumpLatest"), systemImage: "arrow.down.to.line")
-                    }
-                    .controlSize(.regular)
-                    .buttonStyle(.borderedProminent)
-                    .padding(12)
-                    .transition(.motionPop)
-                }
+            .onChange(of: jumpRequest) {
+                withAnimation { logPosition.scrollTo(edge: .bottom) }
             }
-            .animation(Motion.spring, value: isAtBottom)
         }
     }
 }
@@ -439,6 +434,9 @@ private struct CommandLine: View {
     let serverID: String
     let isOnline: Bool
     let focusRequest: Int
+    /// Scrolled up: "jump to latest" floats above the field.
+    var showsJump = false
+    var jump: () -> Void = {}
     @Environment(ServerRuntime.self) private var runtime
     @FocusState private var isFocused: Bool
     @Environment(FeedbackCenter.self) private var feedback
@@ -449,6 +447,33 @@ private struct CommandLine: View {
     private var historyKey: String { "console-history:\(serverID)" }
 
     var body: some View {
+        GlassTearOff(isTorn: showsJump, isSwollen: isFocused && isOnline) {
+            field
+        } piece: {
+            Button(action: jump) {
+                Image(systemName: "arrow.down.to.line")
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(L10n.t("console.actions.jumpLatest"))
+            .accessibilityLabel(L10n.t("console.actions.jumpLatest"))
+        }
+        // GlassKit's own melt (the metaball mask), picked in the Playground.
+        .environment(\.glassMeltStyle, .custom)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .onAppear {
+            history = CommandHistory(items: UserDefaults.standard.stringArray(forKey: historyKey) ?? [])
+            if isOnline { isFocused = true }
+        }
+        .onChange(of: focusRequest) { if isOnline { isFocused = true } }
+        .onChange(of: isOnline) { _, online in if online { isFocused = true } }
+    }
+
+    /// `>`, the input and Send, without glass (GlassTearOff draws it).
+    private var field: some View {
         HStack(spacing: 8) {
             Text(">")
                 .font(.system(.body, design: .monospaced))
@@ -477,15 +502,6 @@ private struct CommandLine: View {
         .padding(.leading, 14)
         .padding(.trailing, 4)
         .padding(.vertical, 4)
-        .glassSurface(Capsule(), interactive: true)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .onAppear {
-            history = CommandHistory(items: UserDefaults.standard.stringArray(forKey: historyKey) ?? [])
-            if isOnline { isFocused = true }
-        }
-        .onChange(of: focusRequest) { if isOnline { isFocused = true } }
-        .onChange(of: isOnline) { _, online in if online { isFocused = true } }
     }
 
     private func send() async {
