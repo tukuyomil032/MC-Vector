@@ -25,4 +25,9 @@ struct ConsoleViewTests {
         #expect(LogLevel.error.color == .red)
         #expect(LogLevel.fatal.color == .red)
     }
+
+    @Test func stepButtonsWorkOnlyWithMatches() {
+        #expect(!ConsoleView.canStep([]))
+        #expect(ConsoleView.canStep([3]))
+    }
 }

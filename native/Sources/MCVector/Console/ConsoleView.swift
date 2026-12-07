@@ -275,38 +275,57 @@ struct ConsoleView: View {
                     .contentTransition(.numericText(value: Double(currentMatch)))
                     .animation(Motion.value, value: currentMatch)
             }
-            Toggle(L10n.t("console.search.regex"), isOn: $useRegex)
-                .toggleStyle(.button)
-            ControlGroup {
-                Button {
-                    step(-1, in: matches)
-                } label: {
-                    Image(systemName: "chevron.up")
-                }
-                .help(L10n.t("console.search.prev"))
-                Button {
-                    step(1, in: matches)
-                } label: {
-                    Image(systemName: "chevron.down")
-                }
-                .help(L10n.t("console.search.next"))
-            }
-            .disabled(matches.isEmpty)
-            .fixedSize()
+            // Glass like the rest of the row: blue glass while regex is on.
+            Button(L10n.t("console.search.regex")) { useRegex.toggle() }
+                .glassButtonStyle(prominent: useRegex)
+                .accessibilityAddTraits(useRegex ? .isSelected : [])
+                .animation(Motion.snappy, value: useRegex)
+            stepButtons(matches)
             Button {
                 isSearching = false
                 query = ""
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: "xmark").font(.body.weight(.semibold))
             }
-            .buttonStyle(.borderless)
+            .glassButtonStyle()
             .keyboardShortcut(.cancelAction)
             .help(L10n.t("common.close"))
+            .accessibilityLabel(L10n.t("common.close"))
         }
         .controlSize(.regular)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
+
+    /// ↑ and ↓ as one glass capsule split by a hairline, like a two-button
+    /// group on the toolbar.
+    private func stepButtons(_ matches: [Int]) -> some View {
+        let enabled = Self.canStep(matches)
+        return HStack(spacing: 0) {
+            stepButton("chevron.up", help: "console.search.prev") { step(-1, in: matches) }
+            Divider().frame(height: 14)
+            stepButton("chevron.down", help: "console.search.next") { step(1, in: matches) }
+        }
+        .glassSurface(Capsule(), interactive: enabled)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+        .fixedSize()
+    }
+
+    private func stepButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 34, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(L10n.t(help))
+        .accessibilityLabel(L10n.t(help))
+    }
+
+    /// ↑ and ↓ step through matches only when there are some.
+    nonisolated static func canStep(_ matches: [Int]) -> Bool { !matches.isEmpty }
 
     @State private var scrollTarget: Int?
 
