@@ -73,4 +73,17 @@ public enum GlassTuning {
     public static let toolbarEdgeInset: CGFloat = 8
     /// While contents change, they blur this much at the midpoint.
     public static let morphBlur: CGFloat = 9
+
+    // MARK: Customizing
+
+    /// A bar being customized lifts this much, so it reads as something to
+    /// pick up rather than press.
+    public static let editLift: CGFloat = 1.02
+    /// A button taken off the bar melts away: it blurs this much and shrinks
+    /// to this share of its size.
+    public static let removeBlur: CGFloat = 12
+    public static let removeScale: CGFloat = 0.2
+    /// Buttons put back together (the default set) clear one after another,
+    /// left to right, this far apart in seconds.
+    public static let landingWaveStep: Double = 0.03
 }

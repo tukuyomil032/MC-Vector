@@ -61,13 +61,31 @@ public final class GlassBarDrag {
     /// The id being dragged, nil when no drag is running.
     public private(set) var id: String?
     @ObservationIgnored private var timer: Timer?
-    /// The button that landed last, and a count that goes up with each
-    /// landing, so it clears out of a blur where it was dropped.
-    public private(set) var landing: (id: String, count: Int, at: Date) = ("", 0, .distantPast)
+    /// The buttons that landed last, so they clear out of a blur where they
+    /// were dropped.
+    public private(set) var landing = GlassBarLandingEvent(ids: [], count: 0, time: .distantPast)
+    /// While a drag hovers onto a button (joining its group), that group is
+    /// held toward the pointer, as if it reached for the button coming in.
+    public private(set) var magnet: GlassScriptedPress?
 
     /// `id` was dropped onto a bar.
     public func landed(_ id: String) {
-        landing = (id, landing.count + 1, Date())
+        landed([id])
+    }
+
+    /// Several buttons landed at once (the default set put back): they clear
+    /// one after another in this order.
+    public func landed(_ ids: [String]) {
+        landing = GlassBarLandingEvent(ids: ids, count: landing.count + 1, time: Date())
+    }
+
+    /// Holds the group under a drag toward the pointer, or lets it go (nil).
+    func attract(_ press: GlassScriptedPress?) {
+        guard magnet != press else { return }
+        if (magnet == nil) != (press == nil) {
+            GlassDebug.log("bar.magnet", press.map { "on target=\($0.id)" } ?? "off")
+        }
+        magnet = press
     }
 
     /// Starts a drag of `id`; returns the item provider for `onDrag`.
@@ -97,6 +115,7 @@ public final class GlassBarDrag {
     public func end() {
         timer?.invalidate()
         timer = nil
+        magnet = nil
         guard id != nil else { return }
         GlassDebug.log("bar.drag", "end id=\(id ?? "")")
         id = nil
@@ -193,59 +212,6 @@ struct GlassBarEditable: ViewModifier {
     }
 }
 
-/// The dropped button clears out of a blur, from the faded preview it was
-/// shown as while dragged to full strength.
-private struct GlassBarLanding: ViewModifier {
-    let id: String
-    @Environment(\.glassAppearance) private var appearance
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private struct Look {
-        var blur: CGFloat = 0
-        var opacity: Double = 1
-    }
-
-    /// How blurred a dropped button starts: enough to read as a haze around
-    /// a 16 pt icon without hiding it.
-    private static let landingBlur: CGFloat = 4
-
-    /// Only this button's own landings, so another landing leaves it alone.
-    @State private var landings = 0
-
-    func body(content: Content) -> some View {
-        if GlassMotion(appearance: appearance, systemReducesMotion: reduceMotion).morph == nil {
-            content
-        } else {
-            content.keyframeAnimator(initialValue: Look(), trigger: landings) { content, look in
-                content.blur(radius: look.blur).opacity(look.opacity)
-            } keyframes: { _ in
-                // Starts clearing at once: the bar's 9 pt, held, hid a lone
-                // icon for 0.15 s in a recording, so it looked gone, not blurred.
-                KeyframeTrack(\.blur) {
-                    LinearKeyframe(Self.landingBlur, duration: 0.01)
-                    CubicKeyframe(0, duration: 0.32 * appearance.slowdown)
-                }
-                KeyframeTrack(\.opacity) {
-                    LinearKeyframe(0.45, duration: 0.01)
-                    CubicKeyframe(1, duration: 0.3 * appearance.slowdown)
-                }
-            }
-            .onChange(of: GlassBarDrag.shared.landing.count) { clear() }
-            // A drop that starts a group draws the button anew.
-            .onAppear {
-                if -GlassBarDrag.shared.landing.at.timeIntervalSinceNow < 0.3 { clear() }
-            }
-        }
-    }
-
-    private func clear() {
-        let landing = GlassBarDrag.shared.landing
-        guard landing.id == id, landings != landing.count else { return }
-        GlassDebug.log("bar.drop", "landed blur id=\(id)")
-        landings = landing.count
-    }
-}
-
 /// A space in the bar while customizing: a thin upright line, as Finder
 /// draws one, in a slot as wide as `width`.
 public struct GlassBarSpacer: View {
@@ -310,6 +276,7 @@ struct GlassBarDrop: ViewModifier {
         }
 
         func dropExited(info: DropInfo) {
+            MainActor.assumeIsolated { GlassBarDrag.shared.attract(nil) }
             guard hover != nil else { return }
             GlassDebug.log("bar.drop", "exited")
             hover = nil
@@ -326,9 +293,12 @@ struct GlassBarDrop: ViewModifier {
                 "bar.drop", "drop dragged=\(landing.dragged) target=\(landing.target) at=\(landing.placement)")
             hover = nil
             MainActor.assumeIsolated {
+                GlassBarDrag.shared.attract(nil)
+                // The owner may report what landed itself (a whole set).
+                let before = GlassBarDrag.shared.landing.count
                 drop(landing)
                 report(nil)
-                GlassBarDrag.shared.landed(landing.dragged)
+                if GlassBarDrag.shared.landing.count == before { GlassBarDrag.shared.landed(landing.dragged) }
                 GlassBarDrag.shared.end()
             }
             return true
@@ -344,13 +314,31 @@ struct GlassBarDrop: ViewModifier {
         /// part around it.
         private func update(_ info: DropInfo) {
             guard let dragged = MainActor.assumeIsolated({ GlassBarDrag.shared.id }) else { return }
-            guard let next = Self.resolveHover(dragged: dragged, pointerX: info.location.x, frames: frames) else {
-                return
-            }
-            guard next != hover else { return }
+            let next = Self.resolveHover(dragged: dragged, pointerX: info.location.x, frames: frames)
+            // Over the dragged button itself the hover stays, and so does the pull.
+            let pull = Self.magnet(for: next ?? hover, pointer: info.location, frames: frames)
+            MainActor.assumeIsolated { GlassBarDrag.shared.attract(pull) }
+            guard let next, next != hover else { return }
             GlassDebug.log("bar.drop", "hover dragged=\(dragged) target=\(next.target) at=\(next.placement)")
             hover = next
             MainActor.assumeIsolated { report(next) }
+        }
+
+        /// Onto a button, its group is held and reaches toward the pointer
+        /// (the press's own swell and rubber-band stretch); elsewhere, nothing.
+        /// Only for a button the bar shows where it would land: something
+        /// that replaces the bar (a default set) joins no group.
+        static func magnet(for hover: GlassBarHover?, pointer: CGPoint, frames: [String: GlassBarFrame])
+            -> GlassScriptedPress?
+        {
+            guard let hover, hover.placement == .onto, frames[hover.dragged] != nil,
+                let frame = frames[hover.target], !frame.isSpacer
+            else {
+                return nil
+            }
+            return GlassScriptedPress(
+                id: hover.target,
+                drag: CGSize(width: pointer.x - frame.rect.midX, height: pointer.y - frame.rect.midY))
         }
 
         static func resolveHover(dragged: String, pointerX: CGFloat, frames: [String: GlassBarFrame]) -> GlassBarHover?
