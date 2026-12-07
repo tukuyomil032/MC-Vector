@@ -14959,23 +14959,6 @@
         }
       }
     },
-    "native.settings.glassHaptics": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap the Trackpad When Glass Splits or Joins"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ガラスが分かれる・くっつくときにトラックパッドを振動させる"
-          }
-        }
-      }
-    },
     "native.settings.general": {
       "extractionState": "manual",
       "localizations": {
@@ -14989,6 +14972,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "一般"
+          }
+        }
+      }
+    },
+    "native.settings.glassHaptics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the Trackpad When Glass Splits or Joins"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガラスが分かれる・くっつくときにトラックパッドを振動させる"
           }
         }
       }
