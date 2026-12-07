@@ -185,6 +185,27 @@
                     resizeMainWindow(to: CGSize(width: 820, height: 800))
                     try? await Task.sleep(for: .milliseconds(400))
                 }
+            case "MOTION-tearoff":
+                // Scrolls the Console up and back (CAPTURE_RECORD): the jump
+                // button tears off the command line, then melts back into it.
+                await startStandIn(runtime: runtime, serverID: "server-1")
+                // Enough lines to scroll well past 120 pt above the bottom.
+                // The stand-in answers one command at a time.
+                for _ in 0..<70 {
+                    let count = runtime.logs["server-1"]?.count ?? 0
+                    try? await runtime.send("list", to: "server-1")
+                    for _ in 0..<20 where (runtime.logs["server-1"]?.count ?? 0) == count {
+                        try? await Task.sleep(for: .milliseconds(15))
+                    }
+                }
+                GlassDebug.log("capture", "console lines=\(runtime.logs["server-1"]?.count ?? 0)")
+                app.navigate(to: .console)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2.0))
+                    ConsoleView.captureAction = .scrollToTop
+                    try? await Task.sleep(for: .seconds(2.0))
+                    ConsoleView.captureAction = .jumpLatest
+                }
             case "MOTION-tour", "MOTION-tour-reduced":
                 // A scripted walk through the app's motion, recorded by capture.sh
                 // (CAPTURE_RECORD). It starts after the ready signal and the settle delay.

@@ -79,6 +79,10 @@ struct ConsoleView: View {
             case openSearch(String)
             case closeSearch
             case pinFirstWarning
+            /// Scrolls to the first line, so the jump button tears off the field.
+            case scrollToTop
+            /// Presses the jump button.
+            case jumpLatest
         }
 
         static var captureAction: CaptureAction? {
@@ -97,6 +101,10 @@ struct ConsoleView: View {
                 query = ""
             case .pinFirstWarning:
                 if let warning = entries.first(where: { $0.level != .info }) { pinnedIDs = [warning.id] }
+            case .scrollToTop:
+                scrollTarget = visibleEntries.first?.id
+            case .jumpLatest:
+                jumpRequest += 1
             }
         }
 
