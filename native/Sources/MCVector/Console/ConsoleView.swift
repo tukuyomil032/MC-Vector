@@ -28,6 +28,8 @@ struct ConsoleView: View {
     @FocusState private var searchFocused: Bool
     /// Bumped to move typing back to the command line.
     @State private var commandFocusRequest = 0
+    /// Jumps to the bottom edge: scrollTo(id) misses lazy rows not laid out yet.
+    @State private var logPosition = ScrollPosition(idType: Int.self)
 
     static let maxPins = ConsoleFilter.maxPins
 
@@ -352,6 +354,7 @@ struct ConsoleView: View {
             // opens at the newest line and stays there as lines arrive.
             // A click on the log (not a drag that selects text) sends typing back to
             // the command line; selectable log text would otherwise keep the focus.
+            .scrollPosition($logPosition)
             .simultaneousGesture(TapGesture().onEnded { commandFocusRequest += 1 })
             .defaultScrollAnchor(.top, for: .alignment)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -378,9 +381,9 @@ struct ConsoleView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if !isAtBottom, let last = visible.last {
+                if !isAtBottom, !visible.isEmpty {
                     Button {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        withAnimation { logPosition.scrollTo(edge: .bottom) }
                     } label: {
                         Label(L10n.t("console.actions.jumpLatest"), systemImage: "arrow.down.to.line")
                     }
