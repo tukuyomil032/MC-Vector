@@ -56,7 +56,9 @@ struct FilesToolbarEditor: View {
             GlassDebug.log("editor.palette", "drop id=\(id ?? "nil")")
             GlassBarDrag.shared.end()
             guard let id, layout.tokens.contains(id) else { return false }
-            layout.remove(id)
+            // On the next turn, once the bar has redrawn with the drag over:
+            // a button leaving then melts away (GlassKit's glassDissolve).
+            Task { @MainActor in layout.remove(id) }
             return true
         }
         .onChange(of: isPaletteTargeted) { _, targeted in
@@ -156,6 +158,9 @@ struct FilesToolbarEditor: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .contentShape(Rectangle())
+        #if DEBUG
+            .glassDebugProbe("palette.defaults")
+        #endif
         .glassBarDraggable(ToolbarLayout.defaultSetToken) {
             Text(L10n.t("native.files.toolbarEditor.restoreDefaults"))
                 .font(.callout)

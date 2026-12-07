@@ -21,4 +21,20 @@ struct FilesIconGridViewTests {
         let large = FilesIconGridView.columnCount(width: 900, iconSize: 128)
         #expect(small > large)
     }
+
+    private func row(_ name: String, folder: Bool) -> FileRow {
+        Fixtures.row(name, directory: folder)
+    }
+
+    @Test func onlyAFolderUnderTheDragDents() {
+        #expect(FilesIconGridView.dentedFolder(nil, row: row("world", folder: true), isTargeted: true) == "world")
+        #expect(FilesIconGridView.dentedFolder(nil, row: row("a.txt", folder: false), isTargeted: true) == nil)
+        #expect(FilesIconGridView.dentedFolder("world", row: row("world", folder: true), isTargeted: false) == nil)
+    }
+
+    @Test func leavingOneFolderKeepsTheNextOnesDent() {
+        // Entering "logs" can arrive before leaving "world".
+        let next = FilesIconGridView.dentedFolder("world", row: row("logs", folder: true), isTargeted: true)
+        #expect(FilesIconGridView.dentedFolder(next, row: row("world", folder: true), isTargeted: false) == "logs")
+    }
 }

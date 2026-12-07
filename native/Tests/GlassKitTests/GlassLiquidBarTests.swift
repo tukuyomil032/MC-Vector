@@ -68,4 +68,15 @@ struct GlassLiquidBarTests {
     func blurOnlyRunsOutsideEditingAndDragging(editing: Bool, dragging: Bool, expected: Bool) {
         #expect(GlassLiquidBarLayout.shouldBlur(editing: editing, dragging: dragging) == expected)
     }
+
+    @Test(arguments: [(false, false, false), (true, false, true), (false, true, false), (true, true, false)])
+    func dissolveOnlyWhenTakenOffWhileCustomizing(editing: Bool, dragging: Bool, expected: Bool) {
+        #expect(GlassLiquidBarLayout.dissolves(editing: editing, dragging: dragging) == expected)
+    }
+
+    @Test func liftOnlyWhileCustomizingWithMotion() {
+        #expect(GlassLiquidBarLayout.lift(editing: true, animates: true) == GlassTuning.editLift)
+        #expect(GlassLiquidBarLayout.lift(editing: true, animates: false) == 1)
+        #expect(GlassLiquidBarLayout.lift(editing: false, animates: true) == 1)
+    }
 }

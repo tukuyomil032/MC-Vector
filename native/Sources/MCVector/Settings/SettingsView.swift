@@ -28,6 +28,7 @@ struct AppGeneralPane: View {
     @AppStorage(FileIconStyle.foldersKey) private var folderIconStyle = FileIconStyle.color
     @AppStorage(FilesViewMode.defaultKey) private var filesViewMode = FilesViewMode.list
     @AppStorage(FilesModel.hiddenKey) private var showsHiddenFiles = false
+    @AppStorage(MCVectorApp.glassHapticsKey) private var glassHaptics = false
     @AppStorage(PluginsHeaderLayout.storageKey) private var pluginsHeader = PluginsHeaderLayout.fallback
     /// The screen the preview shows: the one whose look was last pointed at or changed.
     @State private var previewScreen = PreviewScreen.backups
@@ -99,6 +100,12 @@ struct AppGeneralPane: View {
             Section {
                 SettingsRow(key: "native.files.showHidden") {
                     Toggle(L10n.t("native.files.showHidden"), isOn: $showsHiddenFiles)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                // Off by default: only Force Touch trackpads feel it.
+                SettingsRow(key: "native.settings.glassHaptics") {
+                    Toggle(L10n.t("native.settings.glassHaptics"), isOn: $glassHaptics)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }

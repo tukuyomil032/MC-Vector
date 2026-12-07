@@ -18,6 +18,11 @@
                 return
             }
             let options = Set(words.dropFirst())
+            // Every capture starts from the default toolbars: a drag capture
+            // saves its layout, and the next one would start from it.
+            for key in ["playground.finderToolbar.own", "playground.files.ownBar"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
             var preset = PlaygroundWindow.CapturePreset(
                 part: part, fallback: options.contains("macos15"), selection: .many,
                 isDark: !options.contains("light"))
@@ -49,6 +54,10 @@
                 playground.makeKeyAndOrderFront(nil)
                 // "click": real mouse clicks while capture.sh records (CAPTURE_RECORD).
                 if options.contains("click") { Task { await clickSegmentEnds(in: playground, id: id) } }
+                // "dentdrag": real drags onto a folder and a crumb (breadcrumbs page).
+                if options.contains("dentdrag") { Task { await dragOntoCrumbs(in: playground, id: id) } }
+                // "cardclick": opens the server card's popover (app-wide motion page).
+                if options.contains("cardclick") { Task { await clickServerCard(in: playground, id: id) } }
                 return
             }
             // The toolbar candidates are in their own windows.
@@ -104,7 +113,7 @@
                 if GlassDebug.sink != nil, part == .finderToolbar || part == .filesWindow,
                     let action = [
                         "clickmenu", "rightclick", "dragedit", "menuedit", "presshold", "editpress", "sheetdrag",
-                        "edgedrop",
+                        "edgedrop", "editmotion",
                     ]
                     .first(where: options.contains)
                 {
@@ -133,6 +142,7 @@
                 if let variant = PaletteVariant(rawValue: word) { preset.palette = variant }
                 if let variant = PressVariant(rawValue: word) { preset.press = variant }
                 if let variant = MeltVariant(rawValue: word) { preset.melt = variant }
+                if let variant = CrumbLookVariant(rawValue: word) { preset.crumbLook = variant }
                 applyMotion(word, to: &preset)
             }
         }

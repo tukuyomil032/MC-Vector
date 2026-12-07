@@ -39,4 +39,14 @@ struct SettingsSidebarTests {
     func changingServersAreOrange(status: String) {
         #expect(SettingsServerCard.dotColor(status) == .orange)
     }
+
+    @Test func pickingAnotherServerSwitchesToIt() {
+        #expect(SettingsServerCard.switchTarget("b", current: "a") == "b")
+        #expect(SettingsServerCard.switchTarget("b", current: nil) == "b")
+    }
+
+    @Test func pickingTheSameServerOrNothingStays() {
+        #expect(SettingsServerCard.switchTarget("a", current: "a") == nil)
+        #expect(SettingsServerCard.switchTarget(nil, current: "a") == nil)
+    }
 }

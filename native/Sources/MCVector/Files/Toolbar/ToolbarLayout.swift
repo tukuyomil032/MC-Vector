@@ -134,6 +134,26 @@ final class ToolbarLayout {
 
     func reset() { tokens = defaults }
 
+    /// The buttons in bar order, left side then right, for a landing that
+    /// clears as a wave (spaces have nothing to clear).
+    var landingWave: [String] {
+        (sides.left + sides.right).filter { !Self.isSpace($0) && $0 != Self.flexToken }
+    }
+
+    /// What a liquid bar showing this layout does while customized: draws a
+    /// hovering drop, makes it, and clears the default set as a wave.
+    var glassEditing: GlassBarEditing {
+        let layout = self
+        return GlassBarEditing(
+            hover: { layout.hover = $0 },
+            drop: { landing in
+                layout.drop(landing)
+                if landing.dragged == Self.defaultSetToken {
+                    GlassBarDrag.shared.landed(layout.landingWave)
+                }
+            })
+    }
+
     func remove(_ token: String) {
         tokens.removeAll { $0 == token }
         tidy()

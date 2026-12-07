@@ -39,6 +39,7 @@ enum SettingsSearch {
                         "settings.language.label", "native.settings.backupsLayout", "native.settings.pluginsHeader",
                         "native.settings.pluginsPaging", "native.settings.fileIcons.files",
                         "native.settings.fileIcons.folders", "native.settings.filesView", "native.files.showHidden",
+                        "native.settings.glassHaptics",
                     ]
                 ),
                 ("settings.security.title", ["settings.security.label"]),

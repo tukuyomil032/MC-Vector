@@ -19,6 +19,9 @@
             case .textField: textField
             case .numbers: numbers
             case .glassMotion: GlassMotionSample(state: state)
+            case .tearOff: TearOffSample(state: state)
+            case .breadcrumbs: BreadcrumbSample(state: state)
+            case .appMotion: AppMotionSample(state: state)
             case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)

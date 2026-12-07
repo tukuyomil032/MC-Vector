@@ -149,6 +149,8 @@
                 await sheetDrag(in: window, id: id)
             case "edgedrop":
                 await edgeDrop(in: window, id: id)
+            case "editmotion":
+                await editMotion(in: window, id: id)
             default:
                 GlassDebug.log("capture", "id=\(id) unknown Finder toolbar action=\(action)")
             }
@@ -276,6 +278,54 @@
             await captureWait(900, step: "editor closed by outside click", id: id)
             PlaygroundFilesState.shared.ownCustomizeRequest += 1
             await captureWait(1_200, step: "editor reopened", id: id)
+        }
+
+        /// The customizing motion: the bar lifts as the editor opens; Trash
+        /// goes back to the palette (it melts away); Get Info hovers onto the
+        /// middle of Rename (its group reaches toward the pointer) and drops
+        /// there; then the default set is dropped on the bar (a wave).
+        /// Trash goes first: after a drop onto the middle of a button, the
+        /// next drag from the bar did not start (3 of 3 runs, 2026-12-07).
+        @MainActor
+        private static func editMotion(in window: NSWindow, id: String) async {
+            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            await captureWait(1_200, step: "editor open, bar lifted", id: id)
+            let sheet =
+                NSApp.windows.first { $0.isVisible && GlassDebug.slotScreenRect(for: "palette.info", in: $0) != nil }
+                ?? window
+            guard
+                let trash = GlassDebug.slotScreenRect(for: "trash", in: window),
+                let palette = GlassDebug.slotScreenRect(for: "palette.space", in: sheet)
+            else {
+                GlassDebug.log("capture", "id=\(id) missing trash or palette frame")
+                return
+            }
+            await postDrag(
+                from: CGPoint(x: trash.midX, y: trash.midY), to: CGPoint(x: palette.midX + 120, y: palette.midY),
+                label: "trash to palette (dissolve)", id: id, pause: 400)
+            await captureWait(1_200, step: "trash dissolved", id: id)
+            guard
+                let info = GlassDebug.slotScreenRect(for: "palette.info", in: sheet),
+                let rename = GlassDebug.slotScreenRect(for: "rename", in: window)
+            else {
+                GlassDebug.log("capture", "id=\(id) missing palette.info or rename frame")
+                return
+            }
+            await postDrag(
+                from: CGPoint(x: info.midX, y: info.midY - 10), to: CGPoint(x: rename.midX + 4, y: rename.midY + 4),
+                label: "info onto rename (magnet)", id: id, pause: 1_200)
+            await captureWait(1_200, step: "info dropped onto rename", id: id)
+            guard
+                let defaults = GlassDebug.slotScreenRect(for: "palette.defaults", in: sheet),
+                let back = GlassDebug.slotScreenRect(for: "back", in: window)
+            else {
+                GlassDebug.log("capture", "id=\(id) missing palette.defaults or back frame")
+                return
+            }
+            await postDrag(
+                from: CGPoint(x: defaults.minX + 40, y: defaults.midY), to: CGPoint(x: back.midX, y: back.midY),
+                label: "default set onto bar (wave)", id: id, pause: 400)
+            await captureWait(1_500, step: "default set landed", id: id)
         }
 
         /// With the editor open: drops palette buttons just inside the outer

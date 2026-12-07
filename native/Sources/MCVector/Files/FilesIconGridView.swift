@@ -13,6 +13,8 @@ struct FilesIconGridView: View {
     @State private var bandBase: Set<String> = []
     @State private var viewport = CGSize.zero
     @State private var isDropTargeted = false
+    /// The folder a dragged item is over; it dents (glassDropDent).
+    @State private var dentedFolder: String?
     @FocusState private var isFocused: Bool
 
     // Read from onGeometryChange's Sendable transform.
@@ -142,10 +144,13 @@ struct FilesIconGridView: View {
             FilesContextMenu(model: model, names: FilesContextMenu.names(for: row.name, selection: model.selection))
         }
         .draggable(FileDrag.payload(row.name))
+        .glassDropDent(isTargeted: dentedFolder == row.name)
         .dropDestination(for: String.self) { dragged, _ in
             guard row.isDirectory else { return false }
             Task { await model.drop(dragged.compactMap(FileDrag.name(from:)), onto: row.name) }
             return true
+        } isTargeted: { over in
+            dentedFolder = Self.dentedFolder(dentedFolder, row: row, isTargeted: over)
         }
         .popover(isPresented: model.isShowingActivity(on: row.name), arrowEdge: .bottom) {
             if let activity = model.activity { FileActivityBubble(activity: activity) }
@@ -153,6 +158,13 @@ struct FilesIconGridView: View {
         .fileInfoPopover(model, row: row, edge: .bottom)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+    }
+
+    /// The folder that dents after a drag enters or leaves `row`: only folders
+    /// take drops, and leaving one keeps a dent another folder already took.
+    nonisolated static func dentedFolder(_ current: String?, row: FileRow, isTargeted: Bool) -> String? {
+        if isTargeted { return row.isDirectory ? row.name : current }
+        return current == row.name ? nil : current
     }
 
     private func move(_ offset: Int) -> KeyPress.Result {

@@ -65,6 +65,9 @@ struct MCVectorApp: App {
     /// it while spring and shader are being compared.
     @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
     nonisolated static let pressStyleKey = "glass.pressStyle"
+    /// Haptic taps when glass splits or joins (Settings > General, off by default).
+    @AppStorage(Self.glassHapticsKey) private var glassHaptics = false
+    nonisolated static let glassHapticsKey = "glass.haptics"
 
     init() {
         #if DEBUG
@@ -132,6 +135,7 @@ struct MCVectorApp: App {
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
                 .environment(\.glassPressStyle, pressStyle)
+                .environment(\.glassHaptics, glassHaptics)
                 .onAppear { appDelegate.attach(app: app, feedback: feedback, runtime: runtime) }
         }
         .defaultSize(width: 1200, height: 800)
@@ -155,6 +159,7 @@ struct MCVectorApp: App {
                 .environment(updater)
                 .environment(\.locale, Locale(identifier: L10n.language))
                 .environment(\.glassPressStyle, pressStyle)
+                .environment(\.glassHaptics, glassHaptics)
         }
         .defaultSize(width: 900, height: 680)
         .windowToolbarStyle(.unified)
@@ -167,6 +172,7 @@ struct MCVectorApp: App {
                 PlaygroundWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .environment(\.glassPressStyle, pressStyle)
+                    .environment(\.glassHaptics, glassHaptics)
             }
             .defaultSize(width: 1180, height: 760)
             .restorationBehavior(.disabled)
@@ -176,6 +182,7 @@ struct MCVectorApp: App {
                 FilesSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .environment(\.glassPressStyle, pressStyle)
+                    .environment(\.glassHaptics, glassHaptics)
             }
             .defaultSize(width: 1100, height: 720)
             .restorationBehavior(.disabled)
@@ -185,6 +192,7 @@ struct MCVectorApp: App {
                 FinderToolbarSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .environment(\.glassPressStyle, pressStyle)
+                    .environment(\.glassHaptics, glassHaptics)
             }
             .defaultSize(width: 1100, height: 720)
             .restorationBehavior(.disabled)

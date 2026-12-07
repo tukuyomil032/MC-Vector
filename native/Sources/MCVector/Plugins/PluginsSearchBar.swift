@@ -5,12 +5,13 @@ import MCVectorCore
 import SwiftUI
 
 /// The "In the Field" header (PluginsHeaderLayout.field): one wide search
-/// field on glass with the source menu at its left and a Filter button at its
-/// right; Filter opens the category and sort choices in a popover and shows
-/// how many differ from their defaults.
+/// field on glass with the source at its left and a Filter button at its
+/// right. The source opens a compact list of the sites (GlassChoiceList); Filter
+/// opens the category and sort and shows how many differ from their defaults.
 struct PluginsSearchBar: View {
     @Bindable var model: PluginsModel
     @State private var showsFilters = false
+    @State private var showsSources = false
 
     private var filterCount: Int {
         PluginsHeaderLayout.activeFilterCount(category: model.category, sort: model.sort)
@@ -19,20 +20,16 @@ struct PluginsSearchBar: View {
     var body: some View {
         HStack(spacing: 8) {
             if model.support.sources.count > 1 {
-                Menu {
-                    Picker(
-                        L10n.t("plugins.browser.platformLabel"),
-                        selection: Binding(get: { model.source }, set: { model.changeSource($0) })
-                    ) {
-                        ForEach(model.support.sources, id: \.self) { Text(L10n.t($0.titleKey)).tag($0) }
-                    }
-                    .pickerStyle(.inline)
+                Button {
+                    showsSources.toggle()
                 } label: {
                     Label(L10n.t(model.source.titleKey), systemImage: "shippingbox")
+                        .foregroundStyle(.secondary)
                 }
-                .menuStyle(.borderlessButton)
+                .buttonStyle(.borderless)
                 .fixedSize()
                 .accessibilityLabel(L10n.t("plugins.browser.platformLabel"))
+                .popover(isPresented: $showsSources, arrowEdge: .bottom) { sources }
                 Divider().frame(height: 18)
             }
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -74,6 +71,21 @@ struct PluginsSearchBar: View {
     private var filterTitle: String {
         let title = L10n.t("native.plugins.filter")
         return filterCount > 0 ? "\(title) (\(filterCount))" : title
+    }
+
+    /// The sites, in the list the console's level filter uses.
+    private var sources: some View {
+        GlassChoiceList(
+            options: model.support.sources, selection: model.source, title: { L10n.t($0.titleKey) },
+            pick: { picked in
+                showsSources = false
+                if let source = Self.switchTarget(picked, current: model.source) { model.changeSource(source) }
+            })
+    }
+
+    /// The source to switch to, or nil when the current one is picked again.
+    nonisolated static func switchTarget(_ picked: PluginSource, current: PluginSource) -> PluginSource? {
+        picked == current ? nil : picked
     }
 
     private var filters: some View {

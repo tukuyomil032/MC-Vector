@@ -73,4 +73,41 @@ public enum GlassTuning {
     public static let toolbarEdgeInset: CGFloat = 8
     /// While contents change, they blur this much at the midpoint.
     public static let morphBlur: CGFloat = 9
+
+    // MARK: Customizing
+
+    /// A bar being customized lifts this much, so it reads as something to
+    /// pick up rather than press.
+    public static let editLift: CGFloat = 1.02
+    /// A button taken off the bar melts away: it blurs this much and shrinks
+    /// to this share of its size.
+    public static let removeBlur: CGFloat = 12
+    public static let removeScale: CGFloat = 0.2
+    /// Buttons put back together (the default set) clear one after another,
+    /// left to right, this far apart in seconds.
+    public static let landingWaveStep: Double = 0.03
+
+    // MARK: Tearing off
+
+    /// A piece torn off a field floats this far above it (its own gap, past
+    /// the melt radius, so no neck is left between them).
+    public static let tearGap: CGFloat = 10
+    /// Tucked into its field, the piece shrinks to this share of its size, so
+    /// it sits wholly inside the field's glass.
+    public static let tuckedShare: CGFloat = 0.5
+
+    // MARK: Drop targets
+
+    /// A folder under a dragged item sinks to this scale (a dent), and springs
+    /// back past 1 when it is let go.
+    public static let dropDentScale: CGFloat = 0.94
+    /// How far past its size the folder bounces back when the drag leaves or drops.
+    public static let dropReboundScale: CGFloat = 1.03
+
+    // MARK: App-wide
+
+    /// Maximum blur while a backup progresses.
+    public static let progressBlur: CGFloat = 3
+    /// Haptic taps closer together than this (seconds) are merged into one.
+    public static let hapticInterval: Double = 0.15
 }

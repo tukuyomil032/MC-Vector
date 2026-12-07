@@ -107,6 +107,21 @@ struct ToolbarLayoutTests {
         #expect(stored.saved == ToolbarLayout.defaults)
     }
 
+    @Test func landingWaveListsButtonsInBarOrderWithoutSpaces() {
+        let stored = StoredLayout(["back", "space-1", "icons", "flex", "trash"])
+        #expect(stored.layout.landingWave == ["back", "icons", "trash"])
+    }
+
+    @Test func droppingTheDefaultSetLandsItAsAWave() {
+        let stored = StoredLayout(["icons"])
+        let before = GlassBarDrag.shared.landing.count
+        stored.layout.glassEditing.drop(
+            GlassBarHover(dragged: ToolbarLayout.defaultSetToken, target: "icons", placement: .onto))
+        #expect(stored.layout.isDefault)
+        #expect(GlassBarDrag.shared.landing.count == before + 1)
+        #expect(GlassBarDrag.shared.landing.ids == stored.layout.landingWave)
+    }
+
     // MARK: Groups, spaces and sides
 
     @Test func isSpaceMatchesEverySpaceToken() {

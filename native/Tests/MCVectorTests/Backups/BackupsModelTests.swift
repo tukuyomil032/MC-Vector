@@ -175,13 +175,16 @@ struct BackupsModelTests {
     @Test func aNameAlreadyUsedFailsAndKeepsTheFirstBackup() async throws {
         try await withServer { server in
             let model = BackupsModel(serverID: server.id)
+            let feedback = FeedbackCenter()
             _ = await create(model, "dup")
-            let again = await create(model, "dup")
-            guard case .failed(let error?) = again else {
-                Issue.record("expected a failure, got \(again)")
+            let again = await create(model, "dup", feedback: feedback)
+            // The core finds the clash after the backup has started, when the
+            // sheet has closed: the model shows the error itself.
+            guard case .failed(nil) = again else {
+                Issue.record("expected a failure shown by the model, got \(again)")
                 return
             }
-            #expect(!error.code.isEmpty)
+            #expect(feedback.modal != nil)
             #expect(model.items.count == 1)
             #expect(!model.isBusy)
         }
@@ -419,5 +422,42 @@ struct BackupsModelTests {
             #expect(model.sort == .date)
             #expect(model.ascending)
         }
+    }
+}
+
+/// Creating lists the new backup at once and only then says it is done.
+extension BackupsModelTests {
+    @Test func aCreatedBackupIsListedFirstWithoutAReload() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            let outcome = await create(model, "listed-first")
+            guard case .done = outcome else {
+                Issue.record("create did not finish: \(outcome)")
+                return
+            }
+            #expect(model.items.first?.name.hasPrefix("listed-first") == true)
+            #expect(model.activity == nil)
+        }
+    }
+
+    @Test func insertingPutsTheBackupFirstAndReplacesOneOfTheSameName() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            _ = await create(model, "older")
+            _ = await create(model, "newer")
+            let older = try item(model, named: model.items.first { $0.name.hasPrefix("older") }?.name ?? "")
+            let reordered = BackupsModel.inserting(older, into: model.items)
+            #expect(reordered.first?.name == older.name)
+            #expect(reordered.count == model.items.count)
+        }
+    }
+
+    @Test func anActivityStartsOnceItReportsProgressOrAFile() {
+        var activity = BackupsModel.Activity(kind: .create, name: "a")
+        #expect(!activity.hasStarted)
+        activity.currentFile = "world/level.dat"
+        #expect(activity.hasStarted)
+        activity = BackupsModel.Activity(kind: .create, name: "a", progress: 0.01)
+        #expect(activity.hasStarted)
     }
 }

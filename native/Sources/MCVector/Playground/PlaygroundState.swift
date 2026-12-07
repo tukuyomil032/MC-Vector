@@ -18,7 +18,7 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case glassMotion, finderToolbar, filesWindow, palette
+        case glassMotion, tearOff, breadcrumbs, appMotion, finderToolbar, filesWindow, palette
         case morphingBar, segmented, search, choice, buttons, textField, numbers, icons, iconsList
 
         var id: String { rawValue }
@@ -26,6 +26,9 @@
         var title: String {
             switch self {
             case .glassMotion: playgroundText("ガラスの動き", "Glass Motion")
+            case .tearOff: playgroundText("ちぎれるボタン", "Tear-Off Button")
+            case .breadcrumbs: playgroundText("パンくずとへこみ", "Breadcrumbs and Dents")
+            case .appMotion: playgroundText("全体の動き", "App-Wide Motion")
             case .finderToolbar: playgroundText("Finder 風ツールバー", "Finder-Style Toolbar")
             case .filesWindow: playgroundText("ファイル画面のツールバー", "Files Toolbar")
             case .palette: playgroundText("⌘K パレット", "⌘K Palette")
@@ -44,6 +47,9 @@
         var symbol: String {
             switch self {
             case .glassMotion: "drop"
+            case .tearOff: "drop.degreesign"
+            case .breadcrumbs: "chevron.forward.2"
+            case .appMotion: "rectangle.stack"
             case .finderToolbar: "menubar.rectangle"
             case .filesWindow: "macwindow"
             case .palette: "command"
@@ -71,6 +77,8 @@
             didSet { UserDefaults.standard.set(press.style.rawValue, forKey: MCVectorApp.pressStyleKey) }
         }
         var melt: MeltVariant = .apple
+        var crumbLook: CrumbLookVariant = .glass
+        var dropDent = true
         var isSearchScreen = false
         var isEditorScreen = false
         var splitsTrash = false

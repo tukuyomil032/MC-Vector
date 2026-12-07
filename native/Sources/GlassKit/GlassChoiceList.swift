@@ -2,9 +2,10 @@
 
 import SwiftUI
 
-/// The options inside a GlassChoiceButton's popover. The pointer or ↑↓ light
-/// a row, Return or a click picks it, Escape closes the popover.
-struct GlassChoiceList<Value: Hashable>: View {
+/// The options inside a GlassChoiceButton's popover, or any popover that
+/// picks one of a few. The pointer or ↑↓ light a row, Return or a click picks
+/// it, Escape closes the popover.
+public struct GlassChoiceList<Value: Hashable>: View {
     let options: [Value]
     let selection: Value
     let title: (Value) -> String
@@ -13,7 +14,28 @@ struct GlassChoiceList<Value: Hashable>: View {
     @State var highlighted: Value?
     @FocusState private var focused: Bool
 
-    var body: some View {
+    /// For a popover of its own: the current value is checked, and `pick`
+    /// gets the row clicked or chosen with Return.
+    public init(
+        options: [Value], selection: Value, title: @escaping (Value) -> String,
+        pick: @escaping (Value) -> Void
+    ) {
+        self.init(options: options, selection: selection, title: title, section: nil, pick: pick)
+    }
+
+    init(
+        options: [Value], selection: Value, title: @escaping (Value) -> String, section: ((Value) -> String?)?,
+        pick: @escaping (Value) -> Void
+    ) {
+        self.options = options
+        self.selection = selection
+        self.title = title
+        self.section = section
+        self.pick = pick
+        self._highlighted = State(initialValue: nil)
+    }
+
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(Array(options.enumerated()), id: \.element) { index, option in

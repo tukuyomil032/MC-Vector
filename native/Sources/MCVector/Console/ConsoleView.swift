@@ -28,6 +28,10 @@ struct ConsoleView: View {
     @FocusState private var searchFocused: Bool
     /// Bumped to move typing back to the command line.
     @State private var commandFocusRequest = 0
+    /// Bumped by "jump to latest" on the command line.
+    @State private var jumpRequest = 0
+    /// Jumps to the bottom edge: scrollTo(id) misses lazy rows not laid out yet.
+    @State private var logPosition = ScrollPosition(idType: Int.self)
 
     static let maxPins = ConsoleFilter.maxPins
 
@@ -44,7 +48,11 @@ struct ConsoleView: View {
             Divider()
             logArea
             Divider()
-            CommandLine(serverID: serverID, isOnline: status == "online", focusRequest: commandFocusRequest)
+            // Scrolled up, "jump to latest" tears off the command line's glass
+            // and floats above it; back at the bottom it melts in again.
+            CommandLine(
+                serverID: serverID, isOnline: status == "online", focusRequest: commandFocusRequest,
+                showsJump: !isAtBottom && !visibleEntries.isEmpty, jump: { jumpRequest += 1 })
         }
         .background(.background)
         .animation(Motion.standard, value: isSearching)
@@ -71,6 +79,10 @@ struct ConsoleView: View {
             case openSearch(String)
             case closeSearch
             case pinFirstWarning
+            /// Scrolls to the first line, so the jump button tears off the field.
+            case scrollToTop
+            /// Presses the jump button.
+            case jumpLatest
         }
 
         static var captureAction: CaptureAction? {
@@ -89,6 +101,10 @@ struct ConsoleView: View {
                 query = ""
             case .pinFirstWarning:
                 if let warning = entries.first(where: { $0.level != .info }) { pinnedIDs = [warning.id] }
+            case .scrollToTop:
+                scrollTarget = visibleEntries.first?.id
+            case .jumpLatest:
+                jumpRequest += 1
             }
         }
 
@@ -259,38 +275,57 @@ struct ConsoleView: View {
                     .contentTransition(.numericText(value: Double(currentMatch)))
                     .animation(Motion.value, value: currentMatch)
             }
-            Toggle(L10n.t("console.search.regex"), isOn: $useRegex)
-                .toggleStyle(.button)
-            ControlGroup {
-                Button {
-                    step(-1, in: matches)
-                } label: {
-                    Image(systemName: "chevron.up")
-                }
-                .help(L10n.t("console.search.prev"))
-                Button {
-                    step(1, in: matches)
-                } label: {
-                    Image(systemName: "chevron.down")
-                }
-                .help(L10n.t("console.search.next"))
-            }
-            .disabled(matches.isEmpty)
-            .fixedSize()
+            // Glass like the rest of the row: blue glass while regex is on.
+            Button(L10n.t("console.search.regex")) { useRegex.toggle() }
+                .glassButtonStyle(prominent: useRegex)
+                .accessibilityAddTraits(useRegex ? .isSelected : [])
+                .animation(Motion.snappy, value: useRegex)
+            stepButtons(matches)
             Button {
                 isSearching = false
                 query = ""
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: "xmark").font(.body.weight(.semibold))
             }
-            .buttonStyle(.borderless)
+            .glassButtonStyle()
             .keyboardShortcut(.cancelAction)
             .help(L10n.t("common.close"))
+            .accessibilityLabel(L10n.t("common.close"))
         }
         .controlSize(.regular)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }
+
+    /// ↑ and ↓ as one glass capsule split by a hairline, like a two-button
+    /// group on the toolbar.
+    private func stepButtons(_ matches: [Int]) -> some View {
+        let enabled = Self.canStep(matches)
+        return HStack(spacing: 0) {
+            stepButton("chevron.up", help: "console.search.prev") { step(-1, in: matches) }
+            Divider().frame(height: 14)
+            stepButton("chevron.down", help: "console.search.next") { step(1, in: matches) }
+        }
+        .glassSurface(Capsule(), interactive: enabled)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+        .fixedSize()
+    }
+
+    private func stepButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .frame(width: 34, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(L10n.t(help))
+        .accessibilityLabel(L10n.t(help))
+    }
+
+    /// ↑ and ↓ step through matches only when there are some.
+    nonisolated static func canStep(_ matches: [Int]) -> Bool { !matches.isEmpty }
 
     @State private var scrollTarget: Int?
 
@@ -352,6 +387,7 @@ struct ConsoleView: View {
             // opens at the newest line and stays there as lines arrive.
             // A click on the log (not a drag that selects text) sends typing back to
             // the command line; selectable log text would otherwise keep the focus.
+            .scrollPosition($logPosition)
             .simultaneousGesture(TapGesture().onEnded { commandFocusRequest += 1 })
             .defaultScrollAnchor(.top, for: .alignment)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -377,20 +413,9 @@ struct ConsoleView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if !isAtBottom, let last = visible.last {
-                    Button {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
-                    } label: {
-                        Label(L10n.t("console.actions.jumpLatest"), systemImage: "arrow.down.to.line")
-                    }
-                    .controlSize(.regular)
-                    .buttonStyle(.borderedProminent)
-                    .padding(12)
-                    .transition(.motionPop)
-                }
+            .onChange(of: jumpRequest) {
+                withAnimation { logPosition.scrollTo(edge: .bottom) }
             }
-            .animation(Motion.spring, value: isAtBottom)
         }
     }
 }
@@ -436,6 +461,9 @@ private struct CommandLine: View {
     let serverID: String
     let isOnline: Bool
     let focusRequest: Int
+    /// Scrolled up: "jump to latest" floats above the field.
+    var showsJump = false
+    var jump: () -> Void = {}
     @Environment(ServerRuntime.self) private var runtime
     @FocusState private var isFocused: Bool
     @Environment(FeedbackCenter.self) private var feedback
@@ -446,6 +474,33 @@ private struct CommandLine: View {
     private var historyKey: String { "console-history:\(serverID)" }
 
     var body: some View {
+        GlassTearOff(isTorn: showsJump, isSwollen: isFocused && isOnline) {
+            field
+        } piece: {
+            Button(action: jump) {
+                Image(systemName: "arrow.down.to.line")
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(L10n.t("console.actions.jumpLatest"))
+            .accessibilityLabel(L10n.t("console.actions.jumpLatest"))
+        }
+        // GlassKit's own melt (the metaball mask), picked in the Playground.
+        .environment(\.glassMeltStyle, .custom)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .onAppear {
+            history = CommandHistory(items: UserDefaults.standard.stringArray(forKey: historyKey) ?? [])
+            if isOnline { isFocused = true }
+        }
+        .onChange(of: focusRequest) { if isOnline { isFocused = true } }
+        .onChange(of: isOnline) { _, online in if online { isFocused = true } }
+    }
+
+    /// `>`, the input and Send, without glass (GlassTearOff draws it).
+    private var field: some View {
         HStack(spacing: 8) {
             Text(">")
                 .font(.system(.body, design: .monospaced))
@@ -474,15 +529,6 @@ private struct CommandLine: View {
         .padding(.leading, 14)
         .padding(.trailing, 4)
         .padding(.vertical, 4)
-        .glassSurface(Capsule(), interactive: true)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .onAppear {
-            history = CommandHistory(items: UserDefaults.standard.stringArray(forKey: historyKey) ?? [])
-            if isOnline { isFocused = true }
-        }
-        .onChange(of: focusRequest) { if isOnline { isFocused = true } }
-        .onChange(of: isOnline) { _, online in if online { isFocused = true } }
     }
 
     private func send() async {

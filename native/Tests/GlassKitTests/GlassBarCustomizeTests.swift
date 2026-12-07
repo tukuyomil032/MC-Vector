@@ -32,6 +32,38 @@ struct GlassBarCustomizeTests {
         #expect(endings == 1)
     }
 
+    @Test func setLandingRecordsEveryButtonInOrder() {
+        let drag = GlassBarDrag.shared
+        let before = drag.landing.count
+        drag.landed(["a", "b", "c"])
+        #expect(drag.landing.count == before + 1)
+        #expect(drag.landing.ids == ["a", "b", "c"])
+    }
+
+    @Test func magnetHoldsTargetTowardPointerOnlyWhenOnto() {
+        let frames = ["target": frame(10, 100), "gap": frame(120, 8, spacer: true), "drag": frame(110, 38)]
+        let onto = GlassBarHover(dragged: "drag", target: "target", placement: .onto)
+        let pull = GlassBarDrop.Delegate.magnet(for: onto, pointer: CGPoint(x: 70, y: 20), frames: frames)
+        #expect(pull == GlassScriptedPress(id: "target", drag: CGSize(width: 10, height: 5)))
+        // Something the bar does not show (a default set) pulls nothing.
+        let set = GlassBarHover(dragged: "set", target: "target", placement: .onto)
+        #expect(GlassBarDrop.Delegate.magnet(for: set, pointer: .zero, frames: frames) == nil)
+        let before = GlassBarHover(dragged: "drag", target: "target", placement: .before)
+        #expect(GlassBarDrop.Delegate.magnet(for: before, pointer: .zero, frames: frames) == nil)
+        let spacer = GlassBarHover(dragged: "drag", target: "gap", placement: .onto)
+        #expect(GlassBarDrop.Delegate.magnet(for: spacer, pointer: .zero, frames: frames) == nil)
+        #expect(GlassBarDrop.Delegate.magnet(for: nil, pointer: .zero, frames: frames) == nil)
+    }
+
+    @Test func endingDragReleasesMagnet() {
+        let drag = GlassBarDrag.shared
+        _ = drag.begin("x")
+        drag.attract(GlassScriptedPress(id: "target"))
+        #expect(drag.magnet?.id == "target")
+        drag.end()
+        #expect(drag.magnet == nil)
+    }
+
     @Test func buttonZonesResolveBeforeOntoAndAfter() {
         let frames = ["target": frame(10, 100)]
         #expect(GlassBarDrop.Delegate.resolveHover(dragged: "drag", pointerX: 39, frames: frames)?.placement == .before)

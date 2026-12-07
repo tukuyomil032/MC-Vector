@@ -307,21 +307,12 @@ struct SettingsServerCard: View {
     let select: (String) -> Void
 
     @State private var isHovering = false
+    @State private var showsServers = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        Menu {
-            ForEach(servers, id: \.id) { candidate in
-                Button {
-                    select(candidate.id)
-                } label: {
-                    if candidate.id == server?.id {
-                        Label(candidate.name, systemImage: "checkmark")
-                    } else {
-                        Text(candidate.name)
-                    }
-                }
-            }
+        Button {
+            showsServers.toggle()
         } label: {
             HStack(spacing: 10) {
                 SettingsIconTile(symbol: "server.rack", tint: .green, size: 40)
@@ -352,13 +343,30 @@ struct SettingsServerCard: View {
             .background(shape.fill(Color.primary.opacity(isHovering ? 0.07 : 0.045)))
             .contentShape(shape)
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
-        .menuIndicator(.hidden)
         .disabled(servers.isEmpty)
         .onHover { isHovering = $0 }
+        // The list the console's level filter uses (GlassChoiceList).
+        .popover(isPresented: $showsServers, arrowEdge: .bottom) { serverList }
         .accessibilityLabel(L10n.t("native.settings.serverCard"))
         .accessibilityValue(server?.name ?? "")
+    }
+
+    private var serverList: some View {
+        GlassChoiceList(
+            options: servers.map(\.id), selection: server?.id ?? "",
+            title: { id in servers.first { $0.id == id }?.name ?? id },
+            pick: { picked in
+                showsServers = false
+                if let id = Self.switchTarget(picked, current: server?.id) { select(id) }
+            })
+    }
+
+    /// The server to switch to when one is picked: none when it is the one
+    /// already edited (or nothing was picked).
+    nonisolated static func switchTarget(_ picked: String?, current: String?) -> String? {
+        guard let picked, picked != current else { return nil }
+        return picked
     }
 
     private func dotColor(_ status: String) -> Color { Self.dotColor(status) }

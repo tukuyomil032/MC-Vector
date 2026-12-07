@@ -168,5 +168,5 @@ struct NotPortedView: View {
 
 extension AppRoute {
     /// Routes whose screen is a SwiftUI Table (NSTableView underneath).
-    var hostsTable: Bool { self == .files }
+    var hostsTable: Bool { self == .files || self == .backups }
 }

@@ -240,6 +240,27 @@
         var style: GlassMeltStyle { self == .apple ? .system : .custom }
     }
 
+    /// How the Files breadcrumb draws its crumbs (GlassBreadcrumbBar).
+    enum CrumbLookVariant: String, PlaygroundVariant {
+        case glass, plain
+
+        var title: String {
+            switch self {
+            case .glass: playgroundText("ガラス", "Glass")
+            case .plain: playgroundText("文字だけ", "Plain")
+            }
+        }
+
+        var summary: String {
+            switch self {
+            case .glass: playgroundText("階層ごとに小さなガラス。隣同士はくっつく", "A small glass capsule per crumb; neighbors melt")
+            case .plain: playgroundText("今の帯の見た目のまま、動きとドロップだけ足す", "Today's path bar look, with the motion and drops")
+            }
+        }
+
+        var look: GlassBreadcrumbLook { self == .glass ? .glass : .plain }
+    }
+
     /// The Files sample window's state, shared with the Playground's controls.
     @MainActor
     @Observable
