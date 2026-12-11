@@ -162,7 +162,7 @@ struct SettingsSidebar: View {
                         ForEach(group, id: \.self) { candidate in
                             SettingsSidebarRow(
                                 title: candidate.title, symbol: candidate.symbol, tint: candidate.tint,
-                                isSelected: page == candidate
+                                isSelected: page.sidebarPage == candidate
                             ) {
                                 page = candidate
                             }

@@ -61,6 +61,8 @@ enum SettingsSearch {
                     ["native.settings.editor.suggestWhileTyping", "native.settings.editor.inlineSuggestions"]
                 ),
             ]
+        // The assistant's pages are Droppy Code's own, titled in their own catalog keys.
+        case .assistant, .assistantGeneral, .assistantModels, .assistantTools: []
         case .about: [("settings.update.title", ["settings.update.checkButton", "settings.update.channelLabel"])]
         }
     }

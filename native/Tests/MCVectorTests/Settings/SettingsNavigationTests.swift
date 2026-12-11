@@ -11,8 +11,10 @@ struct SettingsNavigationTests {
 
     // MARK: Sections and pages
 
+    /// The AI assistant's General, Models and Permissions open from its hub page, not the sidebar.
     @Test func theAppSectionListsItsPanesInOneGroup() {
-        #expect(SettingsSection.app.pageGroups == [AppPane.allCases.map(SettingsPage.app)])
+        #expect(
+            SettingsSection.app.pageGroups == [[.general, .java, .editor, .assistant, .about].map(SettingsPage.app)])
         #expect(SettingsSection.app.firstPage == .app(.general))
     }
 
