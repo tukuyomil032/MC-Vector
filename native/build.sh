@@ -5,7 +5,7 @@
 # Steps: [1/5] toolchain check, [2/5] Rust core, [3/5] UniFFI bindings,
 # [4/5] Swift build, [5/5] app bundle assembly.
 #
-# Usage: native/build.sh [--release] [--universal] [--clean] [--verbose] [-h|--help]
+# Usage: native/build.sh [--release] [--universal] [--clean] [--no-shaders] [--verbose] [-h|--help]
 set -euo pipefail
 
 NATIVE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -25,6 +25,7 @@ Options:
   --release     Build the release profile (default: debug)
   --universal   Build arm64 and x86_64 and combine them into one binary
   --clean       Delete native/.build before building (clean build)
+  --no-shaders  Skip compiling GlassKit Metal shaders
   --verbose     Stream tool output instead of writing it to native/.build/logs
   -h, --help    Show this help and exit
 EOF
@@ -33,6 +34,7 @@ EOF
 PROFILE="debug"
 UNIVERSAL=0
 CLEAN=0
+COMPILE_SHADERS=1
 ARCH_LABEL=""
 HOST_TRIPLE=""
 HOST_SWIFT_TRIPLE=""
@@ -51,6 +53,7 @@ parse_args() {
       --release) PROFILE="release" ;;
       --universal) UNIVERSAL=1 ;;
       --clean) CLEAN=1 ;;
+      --no-shaders) COMPILE_SHADERS=0 ;;
       --verbose) VERBOSE=1 ;;
       -h|--help)
         usage
@@ -267,10 +270,6 @@ build_swift() {
 compile_glass_shaders() {
   local dest="$1" work="$BUILD_DIR/shaders" source air
   local -a airs=()
-  if ! xcrun -f metal >/dev/null 2>&1; then
-    log_warn "Metal toolchain not found: GlassKit shader effects are left out (xcodebuild -downloadComponent MetalToolchain)"
-    return 0
-  fi
   ensure_inside_build "$work"
   rm -rf "$work" && mkdir -p "$work" || return 1
   for source in "$NATIVE_DIR/Sources/GlassKit/Shaders/"*.metal; do
@@ -314,6 +313,7 @@ copy_highlight_queries() {
 assemble_app() {
   local t0 version build_number template crate_toml catalog versions stamp app staging staged_app
   local sparkle_framework sparkle_public_key sparkle_auto_checks sparkle_config sparkle_config_stamp
+  local shader_mode shader_mode_stamp previous_shader_mode
   t0="$(timer_start)"
   log_step 5 5 "Assemble app"
 
@@ -327,6 +327,16 @@ assemble_app() {
   staged_app="$staging/MC-Vector Native.app"
   APP_DIR="$app"
   sparkle_config_stamp="$BUILD_DIR/stamps/sparkle-config.stamp"
+  shader_mode_stamp="$BUILD_DIR/stamps/shader-mode.stamp"
+  if [ "$COMPILE_SHADERS" -eq 1 ]; then
+    if xcrun -f metal >/dev/null 2>&1; then
+      shader_mode="enabled"
+    else
+      shader_mode="unavailable"
+    fi
+  else
+    shader_mode="disabled"
+  fi
 
   if [ ! -f "$template" ]; then
     log_fail "Info.plist template not found: $template"
@@ -377,6 +387,13 @@ assemble_app() {
     IFS= read -r previous_sparkle_config < "$sparkle_config_stamp" || true
   fi
   if [ "$previous_sparkle_config" != "$sparkle_config" ]; then
+    rm -f "$stamp"
+  fi
+  previous_shader_mode=""
+  if [ -f "$shader_mode_stamp" ]; then
+    IFS= read -r previous_shader_mode < "$shader_mode_stamp" || true
+  fi
+  if [ "$previous_shader_mode" != "$shader_mode" ]; then
     rm -f "$stamp"
   fi
   local identity identity_file="$BUILD_DIR/stamps/sign-identity"
@@ -480,7 +497,17 @@ assemble_app() {
   # Material Icon Theme SVGs (MIT, see ThirdPartyNotices.txt) for the Files view.
   mkdir -p "$staged_app/Contents/Resources/MaterialIcons" || return 1
   cp "$NATIVE_DIR/Resources/MaterialIcons/"*.svg "$staged_app/Contents/Resources/MaterialIcons/" || return 1
-  compile_glass_shaders "$staged_app/Contents/Resources" || return 1
+  case "$shader_mode" in
+    enabled)
+      compile_glass_shaders "$staged_app/Contents/Resources" || return 1
+      ;;
+    unavailable)
+      log_warn "Metal toolchain not found: GlassKit shader effects are left out (xcodebuild -downloadComponent MetalToolchain)"
+      ;;
+    disabled)
+      log_info "Skipping GlassKit Metal shaders (--no-shaders)"
+      ;;
+  esac
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi
@@ -497,6 +524,7 @@ assemble_app() {
   STAGING_DIR=""
   ensure_inside_build "$BUILD_DIR/stamps"
   mkdir -p "$BUILD_DIR/stamps" || return 1
+  printf '%s\n' "$shader_mode" > "$shader_mode_stamp" || return 1
   touch "$stamp" || return 1
   printf '%s' "$identity" > "$identity_file" || return 1
   printf '%s\n' "$sparkle_config" > "$sparkle_config_stamp" || return 1
