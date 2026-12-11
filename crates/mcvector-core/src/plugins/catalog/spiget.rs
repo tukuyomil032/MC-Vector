@@ -88,6 +88,19 @@ pub(crate) async fn categories() -> Result<Value, String> {
     http::get(url).await
 }
 
+pub(crate) async fn versions(resource_id: u64) -> Result<Value, String> {
+    http::get(versions_url(resource_id)?).await
+}
+
+fn versions_url(resource_id: u64) -> Result<reqwest::Url, String> {
+    let id = resource_id.to_string();
+    let mut url = http::endpoint(API, &["resources", &id, "versions"])?;
+    url.query_pairs_mut()
+        .append_pair("size", "50")
+        .append_pair("sort", "-releaseDate");
+    Ok(url)
+}
+
 fn search_url(query: &str, page: u32, size: u32) -> Result<reqwest::Url, String> {
     let mut url = search_endpoint(query)?;
     set_paging(&mut url, page, http::page_limit(size, 100)?, "-downloads");
@@ -206,20 +219,71 @@ fn version_id(url: &str) -> Option<u64> {
 
 /// Resolve the authoritative resource and latest version for install planning.
 pub async fn install_resource(resource_id: u64, minecraft_version: &str) -> Result<Value, String> {
+    install_resource_version_inner(resource_id, None, minecraft_version).await
+}
+
+/// Resolve an explicitly selected Spiget version for install planning.
+pub async fn install_resource_version(
+    resource_id: u64,
+    version_id: u64,
+    minecraft_version: &str,
+) -> Result<Value, String> {
+    install_resource_version_inner(resource_id, Some(version_id), minecraft_version).await
+}
+
+async fn install_resource_version_inner(
+    resource_id: u64,
+    selected_version_id: Option<u64>,
+    minecraft_version: &str,
+) -> Result<Value, String> {
     let id = resource_id.to_string();
     let payload = http::get(http::endpoint(API, &["resources", &id])?).await?;
     let mut parsed =
         parse_resource(&payload, Some(minecraft_version)).ok_or("Invalid Spiget resource")?;
     if parsed["premium"].as_bool() != Some(true) && parsed["external"].as_bool() != Some(true) {
-        let version = http::get(http::endpoint(
+        let version_segment = selected_version_id
+            .map(|selected| selected.to_string())
+            .unwrap_or_else(|| "latest".to_owned());
+        let version = match http::get(http::endpoint(
             API,
-            &["resources", &id, "versions", "latest"],
+            &["resources", &id, "versions", &version_segment],
         )?)
-        .await?;
-        parsed["versionName"] = version["name"].clone();
-        parsed["versionId"] = version["id"].clone();
+        .await
+        {
+            Ok(version) => version,
+            Err(error) if selected_version_id.is_some() && error.contains("404") => {
+                return Err(format!(
+                    "Unknown Spiget version ID: {}",
+                    selected_version_id.unwrap_or_default()
+                ));
+            }
+            Err(error) => return Err(error),
+        };
+        apply_install_version(&mut parsed, version, selected_version_id)?;
+    } else if let Some(version_id) = selected_version_id {
+        return Err(format!("Unknown Spiget version ID: {version_id}"));
     }
     Ok(parsed)
+}
+
+fn apply_install_version(
+    resource: &mut Value,
+    version: Value,
+    expected_id: Option<u64>,
+) -> Result<(), String> {
+    let actual_id = version["id"].as_u64();
+    if expected_id.is_some() && actual_id != expected_id {
+        return Err(format!(
+            "Unknown Spiget version ID: {}",
+            expected_id.unwrap_or_default()
+        ));
+    }
+    let Some(actual_id) = actual_id else {
+        return Err("Spiget version is unavailable".into());
+    };
+    resource["versionName"] = version["name"].clone();
+    resource["versionId"] = json!(actual_id);
+    Ok(())
 }
 
 pub async fn resource_body(resource_id: u64) -> Result<Option<String>, String> {
@@ -270,6 +334,18 @@ mod tests {
     }
 
     #[test]
+    fn versions_request_is_limited_and_sorted_by_latest_release() {
+        let url = versions_url(123).unwrap();
+        assert_eq!(url.path(), "/v2/resources/123/versions");
+        assert!(url
+            .query_pairs()
+            .any(|(key, value)| key == "size" && value == "50"));
+        assert!(url
+            .query_pairs()
+            .any(|(key, value)| key == "sort" && value == "-releaseDate"));
+    }
+
+    #[test]
     fn fixture_preserves_resource_optional_fields() {
         let parsed = parse_resource(&json!({"id":123,"name":"Plugin","icon":{"url":"/data/icon.png"},
             "author":{"name":"Author"},"file":{"type":".jar","url":"https://example.org/?version=456&x=1"}}), None).unwrap();
@@ -281,6 +357,17 @@ mod tests {
             .unwrap()
             .get("iconUrl")
             .is_none());
+    }
+
+    #[test]
+    fn selected_version_must_belong_to_spiget_resource_response() {
+        let mut resource = json!({"id":123,"name":"Plugin"});
+        apply_install_version(&mut resource, json!({"id":456,"name":"2.0"}), Some(456)).unwrap();
+        assert_eq!(resource["versionId"], 456);
+        assert_eq!(resource["versionName"], "2.0");
+        let error = apply_install_version(&mut resource, json!({"id":789,"name":"3.0"}), Some(456))
+            .unwrap_err();
+        assert_eq!(error, "Unknown Spiget version ID: 456");
     }
 
     #[test]

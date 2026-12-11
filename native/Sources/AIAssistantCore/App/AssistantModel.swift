@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
+// Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
+// Modified for MC-Vector (2026-12): Retain thread preferences and management; remove projects, Hydra, and coding services; export the host and UI-facing model API; accept restored threads, a host thread store, and shared approval choices. Not the original Droppy Code.
+import Foundation
+import Observation
+
+struct AppAlert: Identifiable {
+    let id = UUID()
+    var title: String
+    var message: String
+}
+@Observable @MainActor
+public final class AssistantModel {
+    public let settings: AssistantSettings
+    public let providers: ProviderRegistry
+    public private(set) var threads: [ChatThread]
+    public var selectedThreadID: UUID?
+    var alert: AppAlert?
+    public var toolPolicy: AssistantToolPolicy?
+    public var workingDirectory: URL
+    @ObservationIgnored public let approvalChoiceStore: ApprovalChoiceStore
+    @ObservationIgnored private var runtimes: [UUID: ChatRuntime] = [:]
+    @ObservationIgnored let persistenceEnabled: Bool
+    public var previewProvider: (any ApprovalPreviewProvider)?
+    @ObservationIgnored let threadPersistence: (any ThreadPersistence)?
+    @ObservationIgnored private var threadSaveChain: Task<Void, Never>?
+    /// `threads` seeds the model (a restored conversation); `threadPersistence` replaces the
+    /// default file storage for thread histories and thread settings.
+    public init(
+        settings: AssistantSettings = AssistantSettings(),
+        workingDirectory: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+        toolPolicy: AssistantToolPolicy? = nil,
+        persistenceEnabled: Bool = true,
+        previewProvider: (any ApprovalPreviewProvider)? = nil,
+        approvalChoiceStore: ApprovalChoiceStore = ApprovalChoiceStore(),
+        threads: [ChatThread]? = nil,
+        threadPersistence: (any ThreadPersistence)? = nil
+    ) {
+        self.settings = settings
+        self.providers = ProviderRegistry(settings: settings)
+        self.workingDirectory = workingDirectory
+        self.toolPolicy = toolPolicy
+        self.persistenceEnabled = persistenceEnabled
+        self.previewProvider = previewProvider
+        self.approvalChoiceStore = approvalChoiceStore
+        self.threadPersistence = threadPersistence
+        self.threads = threads ?? (persistenceEnabled && threadPersistence == nil ? Storage.loadLibrary().threads : [])
+    }
+    public func thread(_ id: UUID) -> ChatThread? { threads.first { $0.id == id } }
+    public func updateThread(_ id: UUID, _ change: (inout ChatThread) -> Void) {
+        guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        change(&threads[index])
+        scheduleSave()
+    }
+    public func existingRuntime(for id: UUID) -> ChatRuntime? { runtimes[id] }
+    public func runtime(for id: UUID) -> ChatRuntime {
+        if let runtime = runtimes[id] { return runtime }
+        let runtime = ChatRuntime(
+            threadID: id, app: self, persistenceEnabled: persistenceEnabled, persistence: threadPersistence)
+        runtimes[id] = runtime
+        return runtime
+    }
+    @discardableResult public func newThread(provider: ProviderKind? = nil) -> ChatThread? {
+        let provider = provider ?? settings.defaultProvider
+        let thread = ChatThread(
+            provider: provider, model: settings.lastModel(for: provider), effort: settings.lastEffort(for: provider),
+            runtimeMode: .supervised)
+        threads.append(thread)
+        selectedThreadID = thread.id
+        scheduleSave()
+        return thread
+    }
+    func rename(_ id: UUID, to title: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        updateThread(id) {
+            $0.title = title
+            $0.hasCustomTitle = true
+        }
+    }
+    func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
+        let resolution = await providers.resolvedExecutable(for: thread.provider)
+        return SessionConfiguration(
+            provider: thread.provider, executable: resolution?.url, workingDirectory: workingDirectory,
+            environment: providers.environment(for: thread.provider), resumeID: thread.providerSessionID,
+            resumeAt: thread.providerResumeAt, model: thread.model, effort: thread.effort, fastMode: thread.fastMode,
+            runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy)
+    }
+    func textEngine(preferring provider: ProviderKind?) -> TextGeneration.Engine? {
+        for kind in [provider ?? settings.defaultProvider] + ProviderKind.allCases {
+            guard let executable = providers.executable(for: kind) else { continue }
+            let environment = providers.environment(for: kind)
+            if kind == .claude { return .claude(executable: executable, environment: environment) }
+            return .codex(
+                executable: executable, environment: environment, model: settings.lastModel(for: kind) ?? "default")
+        }
+        return nil
+    }
+    func scheduleSave() {
+        guard persistenceEnabled else { return }
+        if let threadPersistence {
+            // Saves run one after another, so an older snapshot never lands after a newer one.
+            let snapshot = threads
+            let previous = threadSaveChain
+            threadSaveChain = Task {
+                await previous?.value
+                for thread in snapshot { await threadPersistence.saveThread(thread) }
+            }
+            return
+        }
+        var library = Library()
+        library.threads = threads
+        DiskWriter.shared.encodeAndWrite(library, to: Storage.libraryURL)
+    }
+    func threadNeedsAttention(_ id: UUID) { updateThread(id) { $0.hasUnread = selectedThreadID != id } }
+    func turnFinished(_ id: UUID, status: TurnStatus, continues: Bool) {
+        updateThread(id) {
+            $0.lastStatus = status
+            $0.updatedAt = .now
+        }
+    }
+}
+typealias AppModel = AssistantModel

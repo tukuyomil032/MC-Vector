@@ -30,6 +30,26 @@ final class AppState {
     /// Each server's Files state, shared by the Files view and the window toolbar.
     @ObservationIgnored private var filesModels: [String: FilesModel] = [:]
 
+    /// The Plugins view's state for the selected server, made when the view is entered and
+    /// dropped when it is left, so each visit starts fresh as before.
+    @ObservationIgnored private var pluginsCache: (serverID: String, model: PluginsModel)?
+
+    func plugins(for server: ServerProfile) -> PluginsModel {
+        if let cache = pluginsCache, cache.serverID == server.id { return cache.model }
+        let model = PluginsModel(server: server)
+        pluginsCache = (server.id, model)
+        return model
+    }
+
+    /// The Plugins view's state while it shows, so the window toolbar puts its switches before
+    /// the server controls. Known from the route itself (not from the view appearing), so the
+    /// switches join the toolbar in the same update as the view: added a pass later, they
+    /// changed the toolbar while AppKit laid it out and the app crashed.
+    var shownPlugins: PluginsModel? {
+        guard route == .plugins, let server = selectedServer else { return nil }
+        return plugins(for: server)
+    }
+
     func files(for serverID: String) -> FilesModel {
         if let model = filesModels[serverID] { return model }
         let model = FilesModel(serverID: serverID)
@@ -39,7 +59,9 @@ final class AppState {
 
     // MARK: Navigation (React uiStore)
 
-    private(set) var route: AppRoute = .dashboard
+    private(set) var route: AppRoute = .dashboard {
+        didSet { if route != .plugins { pluginsCache = nil } }
+    }
     private(set) var previousRoute: AppRoute?
 
     /// Same rule as React `setCurrentView`: remember the previous view on change.

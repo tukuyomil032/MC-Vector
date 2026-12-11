@@ -90,6 +90,56 @@ fn project_refs_and_requests_reject_renderer_artifact_authority() {
 }
 
 #[test]
+fn prepare_request_defaults_version_id_and_accepts_an_explicit_pin() {
+    let legacy = serde_json::from_value::<PrepareRequest>(serde_json::json!({
+        "serverId":"s1",
+        "project":{"provider":"modrinth","projectId":"x"}
+    }))
+    .unwrap();
+    assert_eq!(legacy.version_id, None);
+
+    let pinned = serde_json::from_value::<PrepareRequest>(serde_json::json!({
+        "serverId":"s1",
+        "project":{"provider":"modrinth","projectId":"x"},
+        "versionId":"v-selected"
+    }))
+    .unwrap();
+    assert_eq!(pinned.version_id.as_deref(), Some("v-selected"));
+}
+
+#[test]
+fn unknown_provider_versions_have_clear_errors() {
+    assert!(requested_version_id(Some("  "), "Modrinth")
+        .unwrap_err()
+        .contains("Unknown Modrinth version ID"));
+    assert_eq!(
+        require_provider_version(Value::Null, "Modrinth", "missing").unwrap_err(),
+        "Unknown Modrinth version ID: missing"
+    );
+}
+
+#[test]
+fn modrinth_selected_version_must_belong_to_the_project() {
+    assert!(validate_modrinth_version_project(
+        "project-a",
+        &serde_json::json!({
+            "projectId":"project-a"
+        })
+    )
+    .is_ok());
+    assert_eq!(
+        validate_modrinth_version_project(
+            "project-a",
+            &serde_json::json!({
+                "projectId":"project-b"
+            })
+        )
+        .unwrap_err(),
+        "Unknown Modrinth version ID: different project"
+    );
+}
+
+#[test]
 fn required_graph_collapses_cycles_and_duplicates_but_rejects_conflicts() {
     let mut seen = HashMap::new();
     assert!(add_graph_identity(&mut seen, "a", "v1").unwrap());

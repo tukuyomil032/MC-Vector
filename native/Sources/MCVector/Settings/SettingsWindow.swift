@@ -150,6 +150,10 @@ struct SettingsWindow: View {
             case .general: AppGeneralPane()
             case .java: JavaPane()
             case .editor: EditorSettingsPane()
+            case .assistant: AssistantSettingsHub { page = .app($0) }
+            case .assistantGeneral: AssistantSettingsPane(page: .general)
+            case .assistantModels: AssistantSettingsPane(page: .models)
+            case .assistantTools: AssistantSettingsPane(page: .tools)
             case .about: AboutPane()
             }
         case .server(let serverPage):

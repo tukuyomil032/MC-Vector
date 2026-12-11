@@ -61,6 +61,8 @@ struct MCVectorApp: App {
     @State private var ngrok: NgrokModel
     /// Native update state and Sparkle controller, shared with Settings.
     @State private var updater: AppUpdater
+    /// Whether the AI assistant is open, and in the main window's panel or its own window.
+    @State private var assistant = AssistantPresentation()
     /// How held glass moves, app-wide. The UI Playground's Motion switch sets
     /// it while spring and shader are being compared.
     @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
@@ -131,6 +133,7 @@ struct MCVectorApp: App {
                 .environment(runtime)
                 .environment(ngrok)
                 .environment(updater)
+                .environment(assistant)
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
@@ -157,6 +160,7 @@ struct MCVectorApp: App {
                 .environment(runtime)
                 .environment(ngrok)
                 .environment(updater)
+                .environment(assistant)
                 .environment(\.locale, Locale(identifier: L10n.language))
                 .environment(\.glassPressStyle, pressStyle)
                 .environment(\.glassHaptics, glassHaptics)
@@ -166,10 +170,26 @@ struct MCVectorApp: App {
         .windowResizability(.contentMinSize)
         .restorationBehavior(.disabled)
 
+        // The AI assistant in its own window: its default place when Settings says so, or
+        // for now after the switch button (pressing it again puts it back in the panel).
+        Window(L10n.t("native.assistant.title"), id: AssistantWindow.windowID) {
+            AssistantWindow()
+                .environment(app)
+                .environment(runtime)
+                .environment(assistant)
+                .environment(\.locale, Locale(identifier: L10n.language))
+                .environment(\.glassPressStyle, pressStyle)
+                .environment(\.glassHaptics, glassHaptics)
+        }
+        .defaultSize(width: 560, height: 760)
+        .windowResizability(.contentMinSize)
+        .restorationBehavior(.disabled)
+
         #if DEBUG
             // Develop › UI Playground (⌥⌘P): GlassKit's parts on their own.
             Window("UI Playground", id: PlaygroundWindow.windowID) {
                 PlaygroundWindow()
+                    .environment(assistant)
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .environment(\.glassPressStyle, pressStyle)
                     .environment(\.glassHaptics, glassHaptics)

@@ -448,7 +448,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guidelines. In short:
 
 ## License
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+The Tauri edition and the shared Rust crates (`crates/`) are licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+The native macOS edition (`native/`) is licensed under the **GNU GPL v3.0 or later**. Its AI assistant is a modified version of Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app, licensed under the **GNU AGPL v3.0** with additional terms under section 7, so the native app as distributed is conveyed under the terms of the AGPLv3. See [native/README.md](native/README.md#license).
 
 ---
 

@@ -18,7 +18,7 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case glassMotion, tearOff, breadcrumbs, appMotion, finderToolbar, filesWindow, palette
+        case glassMotion, tearOff, breadcrumbs, appMotion, finderToolbar, filesWindow, palette, assistant
         case morphingBar, segmented, search, choice, buttons, textField, numbers, icons, iconsList
 
         var id: String { rawValue }
@@ -32,6 +32,7 @@
             case .finderToolbar: playgroundText("Finder 風ツールバー", "Finder-Style Toolbar")
             case .filesWindow: playgroundText("ファイル画面のツールバー", "Files Toolbar")
             case .palette: playgroundText("⌘K パレット", "⌘K Palette")
+            case .assistant: playgroundText("AI アシスタント", "AI Assistant")
             case .morphingBar: playgroundText("形が変わるバー", "Morphing Bar")
             case .segmented: playgroundText("滑る切り替え", "Sliding Switch")
             case .search: playgroundText("検索欄", "Search Field")
@@ -53,6 +54,7 @@
             case .finderToolbar: "menubar.rectangle"
             case .filesWindow: "macwindow"
             case .palette: "command"
+            case .assistant: "sparkles"
             case .morphingBar: "rectangle.3.group"
             case .segmented: "slider.horizontal.below.rectangle"
             case .search: "magnifyingglass"

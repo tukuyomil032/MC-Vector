@@ -1069,7 +1069,7 @@ uint64_t uniffi_mcvector_ffi_fn_func_plugin_versions(RustBuffer project, RustBuf
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PREPARE_PLUGIN_INSTALL
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PREPARE_PLUGIN_INSTALL
-uint64_t uniffi_mcvector_ffi_fn_func_prepare_plugin_install(RustBuffer server_id, RustBuffer project, RustBuffer replace_file_name
+uint64_t uniffi_mcvector_ffi_fn_func_prepare_plugin_install(RustBuffer server_id, RustBuffer project, RustBuffer version_id, RustBuffer replace_file_name
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_SEARCH_PLUGINS

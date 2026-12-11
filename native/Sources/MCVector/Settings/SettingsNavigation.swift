@@ -27,7 +27,7 @@ enum SettingsSection: String, CaseIterable, Hashable, Sendable {
     /// server's settings, then its server.properties.
     var pageGroups: [[SettingsPage]] {
         switch self {
-        case .app: [AppPane.allCases.map(SettingsPage.app)]
+        case .app: [AppPane.allCases.filter(\.isInSidebar).map(SettingsPage.app)]
         case .server:
             [ServerPage.allCases.map(SettingsPage.server), PropertiesGroup.allCases.map(SettingsPage.properties)]
         }
@@ -40,7 +40,7 @@ enum SettingsSection: String, CaseIterable, Hashable, Sendable {
 
 /// Pages of the App tile.
 enum AppPane: String, CaseIterable, Hashable, Sendable {
-    case general, java, editor, about
+    case general, java, editor, assistant, assistantGeneral, assistantModels, assistantTools, about
 
     var titleKey: String { "native.settings.\(rawValue)" }
 
@@ -49,6 +49,10 @@ enum AppPane: String, CaseIterable, Hashable, Sendable {
         case .general: "gearshape.fill"
         case .java: "cup.and.saucer.fill"
         case .editor: "chevron.left.forwardslash.chevron.right"
+        case .assistant: "sparkles"
+        case .assistantGeneral: "gearshape.fill"
+        case .assistantModels: "slider.horizontal.3"
+        case .assistantTools: "checkmark.shield.fill"
         case .about: "info.circle.fill"
         }
     }
@@ -58,9 +62,26 @@ enum AppPane: String, CaseIterable, Hashable, Sendable {
         case .general: .graphite
         case .java: .orange
         case .editor: .purple
+        case .assistant: .pink
+        case .assistantGeneral: .graphite
+        case .assistantModels: .purple
+        case .assistantTools: .orange
         case .about: .indigo
         }
     }
+}
+
+extension AppPane {
+    /// The page the sidebar marks while this one shows: the AI assistant's pages open from its
+    /// own page, so the sidebar lists that one only.
+    var sidebarParent: AppPane? {
+        switch self {
+        case .assistantGeneral, .assistantModels, .assistantTools: .assistant
+        default: nil
+        }
+    }
+
+    var isInSidebar: Bool { sidebarParent == nil }
 }
 
 /// Pages of the Server tile, each holding several General Settings categories.
@@ -212,6 +233,12 @@ enum SettingsPage: Hashable, Sendable {
         case .app: .app
         case .server, .properties: .server
         }
+    }
+
+    /// The sidebar row this page belongs to (itself, or the page it opens from).
+    var sidebarPage: SettingsPage {
+        if case .app(let pane) = self, let parent = pane.sidebarParent { return .app(parent) }
+        return self
     }
 
     /// A stable name, used by capture IDs and search entries.

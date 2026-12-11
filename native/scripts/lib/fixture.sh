@@ -182,8 +182,13 @@ launch_fixture() {
   case "$id" in VERIFY-real-*) java_override="" ;; esac
   # MCVECTOR_GLASS_LOG=<file> passes on, so the app traces GlassKit's motion there.
   # MC_VECTOR_E2E=1 keeps the ngrok token in memory instead of the Keychain.
+  # STRESS_* and LIVE_* variables pass on too (debug-only checks read by the app).
+  local stress_env=() pair
+  while IFS= read -r pair; do
+    [ -n "$pair" ] && stress_env+=(--env "$pair")
+  done < <(env | rg '^(STRESS|LIVE)_' || true)
   if ! open -n -F "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
-    --env "MC_VECTOR_E2E=1" \
+    --env "MC_VECTOR_E2E=1" ${stress_env[@]+"${stress_env[@]}"} \
     --env "MCVECTOR_DEBUG_JAVA=$java_override" --env "MCVECTOR_GLASS_LOG=${MCVECTOR_GLASS_LOG:-}" \
     --args --capture-state "$id" 2>>"$log_file"; then
     return 1

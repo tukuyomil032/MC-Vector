@@ -285,16 +285,28 @@ final class PluginsModel {
 
     // MARK: Install
 
-    func install(_ item: PluginItem, feedback: FeedbackCenter) async {
+    /// Installs `item`: the newest version that fits the server, or `versionID` picked in the
+    /// detail's version list. A plugin already installed is replaced by the picked version.
+    func install(_ item: PluginItem, versionID: String? = nil, feedback: FeedbackCenter) async {
         guard installing[item.id] == nil else { return }
         installing[item.id] = .some(nil)
         defer { installing[item.id] = nil }
+        let replacing = versionID == nil ? nil : installedFile(for: item)?.plugin.fileName
         do {
-            let preview = try await CoreClient.preparePluginInstall(serverID: server.id, project: item.record.project)
-            route(preview, title: item.record.name, replacing: nil)
+            let preview = try await CoreClient.preparePluginInstall(
+                serverID: server.id,
+                project: item.record.project,
+                versionID: versionID,
+                replaceFileName: replacing)
+            route(preview, title: item.record.name, replacing: replacing)
         } catch {
             report(error, title: item.record.name, feedback: feedback)
         }
+    }
+
+    /// The detail's versions, judged against this server's Minecraft version and software.
+    var versionChoices: [PluginVersionChoice] {
+        versions.map { PluginVersionChoice(record: $0, serverVersion: server.version, serverSoftware: server.software) }
     }
 
     func update(_ item: InstalledItem, feedback: FeedbackCenter) async {
@@ -303,7 +315,10 @@ final class PluginsModel {
         defer { updating[item.id] = nil }
         do {
             let preview = try await CoreClient.preparePluginInstall(
-                serverID: server.id, project: project, replaceFileName: item.plugin.fileName)
+                serverID: server.id,
+                project: project,
+                versionID: nil,
+                replaceFileName: item.plugin.fileName)
             route(preview, title: item.title, replacing: item.plugin.fileName)
         } catch {
             report(error, title: item.title, feedback: feedback)

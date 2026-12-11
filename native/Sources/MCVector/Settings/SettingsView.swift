@@ -227,7 +227,25 @@ struct AboutPane: View {
             }
             Section {
                 LabeledContent(L10n.t("native.settings.author")) { Text(verbatim: "tukuyomi032") }
-                LabeledContent(L10n.t("native.settings.license")) { Text(verbatim: "GPL-3.0-or-later") }
+                LabeledContent(L10n.t("native.settings.license")) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(verbatim: "GPL-3.0-or-later")
+                        Text(L10n.t("native.settings.license.assistant"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                // Required attribution (AGPLv3 section 7 terms of the assistant's Droppy Code origin).
+                LabeledContent(L10n.t("native.settings.assistantCredit")) {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        AboutLink(
+                            title: "Droppy Code by Jordy Spruit (Droppy)", url: "https://getdroppycode.app")
+                        Text(L10n.t("native.settings.assistantCredit.modified"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
             }
             Section {
                 SettingsRow(

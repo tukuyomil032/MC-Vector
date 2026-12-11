@@ -235,8 +235,7 @@ pub struct VersionRecord {
 }
 
 /// Versions of a project for the detail view. Modrinth filters by the
-/// server's loader; Hangar lists every platform; Spiget has no version files
-/// to choose from, so it lists none.
+/// server's loader; Hangar lists every platform; Spiget lists resource files.
 pub async fn versions(
     project: &super::installer::ProjectRef,
     software: &str,
@@ -274,7 +273,10 @@ pub async fn versions(
                 }
             })
             .collect()),
-        ProjectRef::Spiget { .. } => Ok(Vec::new()),
+        ProjectRef::Spiget { resource_id } => {
+            let payload = spiget::versions(*resource_id).await?;
+            Ok(parse_spiget_versions(&payload))
+        }
     }
 }
 
@@ -299,6 +301,28 @@ fn parse_modrinth_versions(payload: &Value) -> Vec<VersionRecord> {
                 published: Some(string(&version["date_published"]))
                     .filter(|value| !value.is_empty())
                     .map(str::to_owned),
+            })
+        })
+        .collect()
+}
+
+fn parse_spiget_versions(payload: &Value) -> Vec<VersionRecord> {
+    payload
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|version| {
+            let id = version["id"].as_u64()?.to_string();
+            let published = version["releaseDate"]
+                .as_i64()
+                .and_then(|seconds| chrono::DateTime::<chrono::Utc>::from_timestamp(seconds, 0))
+                .map(|timestamp| timestamp.to_rfc3339_opts(chrono::SecondsFormat::Secs, true));
+            Some(VersionRecord {
+                id,
+                name: string(&version["name"]).to_owned(),
+                game_versions: Vec::new(),
+                loaders: Vec::new(),
+                published,
             })
         })
         .collect()
@@ -443,6 +467,35 @@ mod browser_tests {
             ]
         );
         assert!(parse_modrinth_versions(&json!({"error": "x"})).is_empty());
+    }
+
+    #[test]
+    fn spiget_versions_keep_numeric_ids_and_convert_release_dates() {
+        let payload = json!([
+            {"id": 456, "name": "2.0", "releaseDate": 1700000000},
+            {"id": "invalid", "name": "Bad ID", "releaseDate": 1},
+            {"id": 789, "name": "No release date"}
+        ]);
+        assert_eq!(
+            parse_spiget_versions(&payload),
+            vec![
+                VersionRecord {
+                    id: "456".into(),
+                    name: "2.0".into(),
+                    game_versions: vec![],
+                    loaders: vec![],
+                    published: Some("2023-11-14T22:13:20Z".into()),
+                },
+                VersionRecord {
+                    id: "789".into(),
+                    name: "No release date".into(),
+                    game_versions: vec![],
+                    loaders: vec![],
+                    published: None,
+                },
+            ]
+        );
+        assert!(parse_spiget_versions(&json!({"error": "x"})).is_empty());
     }
 
     #[test]
