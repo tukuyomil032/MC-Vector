@@ -1,7 +1,30 @@
 MC-Vector Native - third-party notices
 
-MC-Vector Native is licensed under GPL-3.0-or-later. It includes the following
-Swift packages. Versions are pinned in native/Package.resolved.
+MC-Vector Native is licensed under GPL-3.0-or-later. Its AI assistant is a
+modified version of Droppy Code, licensed under AGPL-3.0 with additional terms
+under section 7, so the app as distributed is conveyed under the terms of the
+GNU Affero General Public License version 3 (see the section below).
+
+========================================================================
+AI assistant: modified Droppy Code v1.7.4
+Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
+License: AGPL-3.0 with additional terms under section 7
+========================================================================
+
+The AI assistant (native/Sources/AIAssistantCore and native/Sources/AIAssistantUI)
+is a modified version of Droppy Code v1.7.4
+(https://gitlab.com/droppyformac1/droppy-code, tag v1.7.4). It is not the
+original Droppy Code and is not made by, endorsed by, or affiliated with Droppy
+or Jordy Spruit. The names "Droppy" and "Droppy Code" and the Droppy marks are
+not used for this work except in this attribution.
+
+The full license text with the section 7 terms is in AIAssistant-LICENSE.txt,
+the list of modifications in AIAssistant-NOTICE.md, and the third-party notices
+Droppy Code carries (including T3 Code, MIT, and Zeron) in
+AIAssistant-THIRD_PARTY_NOTICES.md, all next to this file in the app.
+
+It includes the following Swift packages. Versions are pinned in
+native/Package.resolved.
 
 ========================================================================
 STTextView 2.4.1

@@ -8,6 +8,10 @@ excluded:
   - native/.build
   # UniFFI output must stay exactly as generated (test.sh compares it).
   - native/Sources/MCVectorCore/Generated
+  # Ported from Droppy Code (AGPL-3.0, see each module's NOTICE.md) and kept close to it, so
+  # later Droppy changes can be taken over; MC-Vector's own code around it is linted.
+  - native/Sources/AIAssistantCore
+  - native/Sources/AIAssistantUI
 
 line_length:
   warning: 120

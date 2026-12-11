@@ -28,5 +28,9 @@ pre-commit:
       run: xcrun swift-format format --in-place {staged_files}
     swiftlint:
       glob: "native/**/*.swift"
-      exclude: "native/Sources/MCVectorCore/Generated/**"
+      # The same folders .swiftlint.yml excludes (lefthook passes files, which skips its list).
+      exclude:
+        - "native/Sources/MCVectorCore/Generated/**"
+        - "native/Sources/AIAssistantCore/**"
+        - "native/Sources/AIAssistantUI/**"
       run: swiftlint lint --quiet {staged_files}
