@@ -63,9 +63,11 @@ later entries are generated from changes under `native/`, `crates/mcvector-core/
 and `crates/mcvector-ffi/`.
 The appcast embeds each release's Markdown notes for Sparkle's standard updater.
 
-`SUEnableAutomaticChecks` defaults to `false`; set
-`SPARKLE_ENABLE_AUTOMATIC_CHECKS=true` when building to change Sparkle's initial
-default. Sparkle persists the user's later choice in its own preferences.
+`SUEnableAutomaticChecks` defaults to `false` for debug builds and `true` for
+`--release` builds. Set `SPARKLE_ENABLE_AUTOMATIC_CHECKS=true` or `false` to
+override that default. Sparkle follows its normal update schedule, and its own
+preferences store the user's later choice. Manual checks remain available when
+automatic checks are off; automatic downloading and installation stay disabled.
 
 ## Signing debug builds
 
