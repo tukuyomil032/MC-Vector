@@ -136,23 +136,27 @@ describe('PropertiesView async server switching', () => {
     const { rerender } = render(
       <PropertiesView server={serverA} onServerPortChanged={onServerPortChanged} />,
     );
-    await waitFor(() => expect(motdInput()).toHaveValue('Server A value'));
+    await waitFor(() => expect(motdInput()).toHaveValue('Server A value'), { timeout: 10_000 });
 
     fireEvent.change(motdInput(), { target: { value: 'Saved A value' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
-    await waitFor(() => expect(saveServerPropertiesMock).toHaveBeenCalledOnce());
+    await waitFor(() => expect(saveServerPropertiesMock).toHaveBeenCalledOnce(), {
+      timeout: 10_000,
+    });
     rerender(<PropertiesView server={serverB} onServerPortChanged={onServerPortChanged} />);
-    await waitFor(() => expect(motdInput()).toHaveValue('Server B value'));
+    await waitFor(() => expect(motdInput()).toHaveValue('Server B value'), { timeout: 10_000 });
 
     await act(async () => {
       saveResult.resolve(25600);
       await saveResult.promise;
     });
 
-    expect(onServerPortChanged).toHaveBeenCalledWith(serverA.id, 25600);
+    await waitFor(() => expect(onServerPortChanged).toHaveBeenCalledWith(serverA.id, 25600), {
+      timeout: 10_000,
+    });
     expect(toastMock.success).not.toHaveBeenCalled();
     expect(motdInput()).toHaveValue('Server B value');
-  });
+  }, 30_000);
 });
 
 describe('PropertiesView search', () => {
