@@ -232,7 +232,13 @@ fn sanitize_file_name(value: &str) -> String {
     result.trim_matches('-').to_owned()
 }
 
-fn resolve(versions: &[Value], slug: &str, platform: &str, minecraft_version: &str) -> Value {
+fn resolve_with_version(
+    versions: &[Value],
+    slug: &str,
+    platform: &str,
+    minecraft_version: &str,
+    requested_version_id: Option<&str>,
+) -> Value {
     let available = versions
         .iter()
         .filter(|version| has_platform_download(version, platform))
@@ -241,7 +247,14 @@ fn resolve(versions: &[Value], slug: &str, platform: &str, minecraft_version: &s
         .iter()
         .copied()
         .find(|version| matching(&platform_versions(version, platform), minecraft_version));
-    let Some(selected) = compatible.or_else(|| available.first().copied()) else {
+    let selected = match requested_version_id {
+        Some(id) => available
+            .iter()
+            .copied()
+            .find(|version| string(&version["name"]) == id),
+        None => compatible.or_else(|| available.first().copied()),
+    };
+    let Some(selected) = selected else {
         return Value::Null;
     };
     let Some(downloads) = selected["downloads"].as_object() else {
@@ -255,15 +268,29 @@ fn resolve(versions: &[Value], slug: &str, platform: &str, minecraft_version: &s
         "{}.jar",
         sanitize_file_name(&format!("{slug}-{}", string(&selected["name"])))
     );
+    let selected_compatibility = if requested_version_id.is_some() {
+        if matching(&platform_versions(selected, platform), minecraft_version) {
+            "compatible".to_owned()
+        } else {
+            "incompatible".to_owned()
+        }
+    } else {
+        string(&compatibility_result(versions, platform, minecraft_version)["compatibility"])
+            .to_owned()
+    };
     let mut result = json!({"versionName":selected["name"], "fileName":if supplied_name.is_empty() { &fallback } else { supplied_name },
         "downloadUrl":download["downloadUrl"],"externalUrl":download["externalUrl"],
-        "compatible":compatible.is_some(),"compatibility":compatibility_result(versions,platform,minecraft_version)["compatibility"],
+        "compatible":selected_compatibility == "compatible","compatibility":selected_compatibility,
         "supportedVersions":supported_versions(versions,platform),
         "pluginDependencies":selected["pluginDependencies"].clone()});
     if let Some(hash) = download.get("checksum") {
         result["checksum"] = hash.clone();
     }
     result
+}
+
+fn resolve(versions: &[Value], slug: &str, platform: &str, minecraft_version: &str) -> Value {
+    resolve_with_version(versions, slug, platform, minecraft_version, None)
 }
 
 pub async fn resolve_download(
@@ -279,6 +306,28 @@ pub async fn resolve_download(
         return Err(format!(
             "No Hangar download is available for server platform {platform}"
         ));
+    }
+    Ok(result)
+}
+
+pub async fn resolve_download_version(
+    owner: &str,
+    slug: &str,
+    version_id: &str,
+    software: &str,
+    minecraft_version: &str,
+) -> Result<Value, String> {
+    let platform = platform(software);
+    let versions = versions(owner, slug, Some(platform)).await?;
+    let result = resolve_with_version(
+        &versions,
+        slug,
+        platform,
+        minecraft_version,
+        Some(version_id),
+    );
+    if result.is_null() {
+        return Err(format!("Unknown Hangar version ID: {version_id}"));
     }
     Ok(result)
 }
@@ -425,6 +474,17 @@ mod tests {
             json!(["1.21", "1.21.1", "1.20"])
         );
         assert!(resolve(&[], "plugin", "PAPER", "1.21").is_null());
+    }
+
+    #[test]
+    fn explicit_version_id_selects_that_hangar_version_and_marks_compatibility() {
+        let versions = fixture();
+        let pinned = resolve_with_version(&versions, "plugin", "PAPER", "1.20.6", Some("2.0"));
+        assert_eq!(pinned["versionName"], "2.0");
+        assert_eq!(pinned["compatibility"], "incompatible");
+        assert!(
+            resolve_with_version(&versions, "plugin", "PAPER", "1.20.6", Some("missing")).is_null()
+        );
     }
 
     #[test]

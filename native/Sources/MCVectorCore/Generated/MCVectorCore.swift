@@ -13000,11 +13000,11 @@ public func pluginVersions(project: PluginProject, software: String)async throws
             errorHandler: FfiConverterTypeFfiError_lift
         )
 }
-public func preparePluginInstall(serverId: String, project: PluginProject, replaceFileName: String?)async throws  -> PluginInstallPreview  {
+public func preparePluginInstall(serverId: String, project: PluginProject, versionId: String?, replaceFileName: String?)async throws  -> PluginInstallPreview  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_mcvector_ffi_fn_func_prepare_plugin_install(FfiConverterString.lower(serverId),FfiConverterTypePluginProject_lower(project),FfiConverterOptionString.lower(replaceFileName)
+                uniffi_mcvector_ffi_fn_func_prepare_plugin_install(FfiConverterString.lower(serverId),FfiConverterTypePluginProject_lower(project),FfiConverterOptionString.lower(versionId),FfiConverterOptionString.lower(replaceFileName)
                 )
             },
             pollFunc: ffi_mcvector_ffi_rust_future_poll_rust_buffer,
@@ -13374,7 +13374,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mcvector_ffi_checksum_func_plugin_versions() != 26683) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mcvector_ffi_checksum_func_prepare_plugin_install() != 35743) {
+    if (uniffi_mcvector_ffi_checksum_func_prepare_plugin_install() != 34398) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_search_plugins() != 46078) {

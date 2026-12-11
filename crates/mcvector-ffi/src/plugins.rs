@@ -375,7 +375,19 @@ pub trait PluginInstallObserver: Send + Sync {
 }
 
 fn plugin_error(message: String, data: &Path) -> FfiError {
-    core_error(CoreErrorCode::PluginInstallFailed, redact(&message, data))
+    let code = if [
+        "Unknown Modrinth version ID:",
+        "Unknown Hangar version ID:",
+        "Unknown Spiget version ID:",
+    ]
+    .iter()
+    .any(|prefix| message.starts_with(prefix))
+    {
+        CoreErrorCode::PluginVersionNotFound
+    } else {
+        CoreErrorCode::PluginInstallFailed
+    };
+    core_error(code, redact(&message, data))
 }
 
 fn install_error(error: installer::InstallError, data: &Path) -> FfiError {
@@ -405,6 +417,7 @@ fn allow_unverified(data: &Path) -> Result<bool, FfiError> {
 pub async fn prepare_plugin_install(
     server_id: String,
     project: PluginProject,
+    version_id: Option<String>,
     replace_file_name: Option<String>,
 ) -> Result<PluginInstallPreview, FfiError> {
     let (data, registry, operations) = session_handles()?;
@@ -421,6 +434,7 @@ pub async fn prepare_plugin_install(
             installer::PrepareRequest {
                 server_id,
                 project: project.into(),
+                version_id,
                 replace_file_name,
             },
         )
@@ -831,6 +845,14 @@ mod tests {
                 if code == CoreErrorCode::PluginInstallFailed.as_str()
                     && !message.contains(data_dir.to_str().unwrap())
         ));
+
+        let error = plugin_error("Unknown Hangar version ID: missing".into(), data_dir);
+        assert!(matches!(
+            error,
+            FfiError::Core { ref code, ref message, retryable: false }
+                if code == CoreErrorCode::PluginVersionNotFound.as_str()
+                    && message == "Unknown Hangar version ID: missing"
+        ));
     }
 
     #[test]
@@ -873,13 +895,7 @@ mod tests {
             })),
             CoreErrorCode::PluginCatalogFailed,
         );
-        assert!(runtime
-            .block_on(plugin_versions(
-                PluginProject::Spiget { resource_id: 42 },
-                "Paper".into(),
-            ))
-            .unwrap()
-            .is_empty());
+        // SpigotMC versions now come from the network; the core tests cover reading them offline.
         assert!(!runtime
             .block_on(plugin_categories(PluginSource::Hangar))
             .unwrap()
@@ -906,6 +922,7 @@ mod tests {
             runtime.block_on(prepare_plugin_install(
                 "missing-server".into(),
                 PluginProject::Spiget { resource_id: 42 },
+                None,
                 None,
             )),
             CoreErrorCode::PluginInstallFailed,

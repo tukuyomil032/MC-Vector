@@ -226,6 +226,8 @@ pub enum CoreErrorCode {
     NgrokArchiveInvalid,
     /// The ngrok binary could not be staged or installed; the previous binary was kept.
     NgrokInstallFailed,
+    /// A provider version selected for a plugin is no longer available.
+    PluginVersionNotFound,
 }
 
 impl CoreErrorCode {
@@ -334,6 +336,7 @@ impl CoreErrorCode {
         CoreErrorCode::NgrokDownloadRejected,
         CoreErrorCode::NgrokArchiveInvalid,
         CoreErrorCode::NgrokInstallFailed,
+        CoreErrorCode::PluginVersionNotFound,
     ];
 
     /// The stable `<domain>.<reason>` string for this code.
@@ -442,6 +445,7 @@ impl CoreErrorCode {
             Self::NgrokDownloadRejected => "ngrok.download_rejected",
             Self::NgrokArchiveInvalid => "ngrok.archive_invalid",
             Self::NgrokInstallFailed => "ngrok.install_failed",
+            Self::PluginVersionNotFound => "plugin.version_not_found",
         }
     }
 
@@ -517,6 +521,7 @@ impl CoreErrorCode {
             | Self::BackupRestoreFailed
             | Self::BackupInvalidSource
             | Self::PluginInvalidRequest
+            | Self::PluginVersionNotFound
             | Self::PluginIncompatible
             | Self::PluginUnverifiedBlocked
             | Self::PluginSourceRejected
@@ -728,10 +733,11 @@ mod tests {
             CoreErrorCode::NgrokDownloadRejected => 100,
             CoreErrorCode::NgrokArchiveInvalid => 101,
             CoreErrorCode::NgrokInstallFailed => 102,
+            CoreErrorCode::PluginVersionNotFound => 103,
         }
     }
 
-    const VARIANT_COUNT: usize = 103;
+    const VARIANT_COUNT: usize = 104;
 
     /// Checks `^[a-z]+(_[a-z]+)*\.[a-z]+(_[a-z]+)*$` without a regex crate.
     fn is_valid_code_string(s: &str) -> bool {
@@ -1073,6 +1079,11 @@ mod tests {
                 CoreErrorCode::NgrokInstallFailed,
                 "ngrok.install_failed",
                 true,
+            ),
+            (
+                CoreErrorCode::PluginVersionNotFound,
+                "plugin.version_not_found",
+                false,
             ),
         ];
         for (code, wire, retryable) in expected {

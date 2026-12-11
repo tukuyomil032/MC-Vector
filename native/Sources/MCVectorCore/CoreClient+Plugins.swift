@@ -85,6 +85,7 @@ extension CoreClient {
 
     public static func preparePluginInstall(
         serverID: String, project: PluginProject,
+        versionID: String? = nil,
         replaceFileName: String? = nil
     ) async throws(CoreError)
         -> PluginInstallPreview
@@ -92,6 +93,7 @@ extension CoreClient {
         try await detachedCall {
             try await MCVectorCore.preparePluginInstall(
                 serverId: serverID, project: project,
+                versionId: versionID,
                 replaceFileName: replaceFileName)
         }
     }
