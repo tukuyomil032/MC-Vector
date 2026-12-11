@@ -1843,6 +1843,10 @@
     "en": "Software Update",
     "ja": "ソフトウェア・アップデート"
   },
+  "native.settings.automaticUpdateChecks": {
+    "en": "Automatically Check for Updates",
+    "ja": "アップデートを自動で確認"
+  },
   "native.settings.updatesUnavailable": {
     "en": "Updates are not set up in this build.",
     "ja": "このビルドでは、アップデートを使えません。"
@@ -1870,6 +1874,10 @@
   "native.settings.serverCard": {
     "en": "Server",
     "ja": "サーバー"
+  },
+  "native.menu.checkForUpdates": {
+    "en": "Check for Updates…",
+    "ja": "アップデートを確認…"
   },
   "native.menu.settings": {
     "en": "Settings…",

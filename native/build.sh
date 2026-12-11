@@ -355,7 +355,13 @@ assemble_app() {
     log_fail "SPARKLE_PUBLIC_ED_KEY must contain only the base64 public-key value"
     return 1
   fi
-  sparkle_auto_checks="${SPARKLE_ENABLE_AUTOMATIC_CHECKS:-false}"
+  if [ "${SPARKLE_ENABLE_AUTOMATIC_CHECKS+x}" = x ]; then
+    sparkle_auto_checks="$SPARKLE_ENABLE_AUTOMATIC_CHECKS"
+  elif [ "$PROFILE" = "release" ]; then
+    sparkle_auto_checks="true"
+  else
+    sparkle_auto_checks="false"
+  fi
   case "$sparkle_auto_checks" in
     true|false) ;;
     *)

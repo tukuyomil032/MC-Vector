@@ -247,7 +247,7 @@ struct AboutPane: View {
                     }
                 }
             }
-            Section {
+            Section(L10n.t("native.settings.updateCheck")) {
                 SettingsRow(
                     key: "settings.update.channelLabel",
                     note: AppGeneralPane.channelNoteKey(updater.channel.rawValue).map { L10n.t($0) }
@@ -260,6 +260,11 @@ struct AboutPane: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                Toggle(L10n.t("native.settings.automaticUpdateChecks"), isOn: automaticChecks)
+                    .disabled(!updater.canCheck)
+                    .help(updater.canCheck ? "" : L10n.t("native.settings.updatesUnavailable"))
+            }
+            Section {
                 LabeledContent(L10n.t("native.settings.support")) {
                     VStack(alignment: .trailing, spacing: 10) {
                         AboutLink(title: "GitHub", url: "https://github.com/tukuyomil032/MC-Vector")
@@ -303,6 +308,12 @@ struct AboutPane: View {
         Binding(
             get: { updater.channel },
             set: { value in withAnimation(Motion.snappy) { updater.channel = value } })
+    }
+
+    private var automaticChecks: Binding<Bool> {
+        Binding(
+            get: { updater.automaticallyChecksForUpdates },
+            set: { updater.setAutomaticallyChecksForUpdates($0) })
     }
 
     /// "MC-Vector Native 0.1.0 (1339) · Checked 2 hours ago" once a check has run.

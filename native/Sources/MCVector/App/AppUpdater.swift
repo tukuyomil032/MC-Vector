@@ -10,6 +10,7 @@ import Sparkle
 final class AppUpdater: NSObject, SPUUpdaterDelegate {
     private(set) var canCheck = false
     private(set) var isChecking = false
+    private(set) var automaticallyChecksForUpdates = false
     private(set) var lastCheck: Date?
     private(set) var error: CoreError?
 
@@ -22,6 +23,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     @ObservationIgnored private var updaterController: SPUStandardUpdaterController?
     @ObservationIgnored private var canCheckObservation: NSKeyValueObservation?
+    @ObservationIgnored private var automaticChecksObservation: NSKeyValueObservation?
     @ObservationIgnored private var sessionObservation: NSKeyValueObservation?
 
     override convenience init() {
@@ -43,6 +45,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         )
         updaterController = controller
         lastCheck = controller.updater.lastUpdateCheckDate
+        automaticallyChecksForUpdates = controller.updater.automaticallyChecksForUpdates
         observeUpdaterState(controller.updater)
         controller.startUpdater()
     }
@@ -51,6 +54,15 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         guard canCheck, let updaterController else { return }
         isChecking = true
         updaterController.checkForUpdates(nil)
+    }
+
+    func setAutomaticallyChecksForUpdates(_ isEnabled: Bool) {
+        guard let updater = updaterController?.updater,
+            updater.automaticallyChecksForUpdates != isEnabled
+        else { return }
+
+        updater.automaticallyChecksForUpdates = isEnabled
+        automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
     }
 
     func relativeLastCheck(now: Date = .now) -> String? {
@@ -107,6 +119,16 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
                 guard let value = change.newValue else { return }
                 Task { @MainActor [weak self] in
                     self?.canCheck = value
+                }
+            }
+        )
+        automaticChecksObservation = updater.observe(
+            \.automaticallyChecksForUpdates,
+            options: [.initial, .new],
+            changeHandler: { [weak self] _, change in
+                guard let value = change.newValue else { return }
+                Task { @MainActor [weak self] in
+                    self?.automaticallyChecksForUpdates = value
                 }
             }
         )
