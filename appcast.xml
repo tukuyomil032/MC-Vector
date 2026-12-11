@@ -7,6 +7,18 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.2</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.2/MC-Vector_Native_0.0.2-beta.2.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.2
+
+### Features
+- enable automatic Sparkle update checks (#313)
+- add the AI assistant to the Native edition (#312)</description>
+    <pubDate>Fri, 11 Dec 2026 04:33:36 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.2/MC-Vector_Native_0.0.2-beta.2.zip" sparkle:version="1158" sparkle:shortVersionString="0.0.2-beta.2" length="38194332" type="application/octet-stream" sparkle:edSignature="d3Nr7hkmggcIeAYfqS6WQ7yIkWeM+oY61rvPGwYnSOnkhM8Coos9GAj2GmDvvpM1mTi330B4qK7p1sgGsa4pCA==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.1</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.1/MC-Vector_Native_0.0.2-beta.1.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.1
