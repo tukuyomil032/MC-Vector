@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.2-beta.2
+
+### Features
+- enable automatic Sparkle update checks (#313)
+- add the AI assistant to the Native edition (#312)
+
 ## v0.0.2-beta.1
 
 ### Features
