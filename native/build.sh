@@ -5,7 +5,7 @@
 # Steps: [1/5] toolchain check, [2/5] Rust core, [3/5] UniFFI bindings,
 # [4/5] Swift build, [5/5] app bundle assembly.
 #
-# Usage: native/build.sh [--release] [--universal] [--clean] [--verbose] [-h|--help]
+# Usage: native/build.sh [--release] [--universal] [--clean] [--no-shaders] [--verbose] [-h|--help]
 set -euo pipefail
 
 NATIVE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -25,6 +25,7 @@ Options:
   --release     Build the release profile (default: debug)
   --universal   Build arm64 and x86_64 and combine them into one binary
   --clean       Delete native/.build before building (clean build)
+  --no-shaders  Skip compiling GlassKit Metal shaders
   --verbose     Stream tool output instead of writing it to native/.build/logs
   -h, --help    Show this help and exit
 EOF
@@ -33,12 +34,14 @@ EOF
 PROFILE="debug"
 UNIVERSAL=0
 CLEAN=0
+COMPILE_SHADERS=1
 ARCH_LABEL=""
 HOST_TRIPLE=""
 HOST_SWIFT_TRIPLE=""
 HOST_ARCH_LABEL=""
 APP_DIR=""
 APP_BINARY=""
+SWIFT_RESOURCE_DIR=""
 STAGING_DIR=""
 BUILD_T0=""
 RUST_TRIPLES=()
@@ -50,6 +53,7 @@ parse_args() {
       --release) PROFILE="release" ;;
       --universal) UNIVERSAL=1 ;;
       --clean) CLEAN=1 ;;
+      --no-shaders) COMPILE_SHADERS=0 ;;
       --verbose) VERBOSE=1 ;;
       -h|--help)
         usage
@@ -232,13 +236,15 @@ build_swift() {
     fi
     run_logged "swift-build-$triple" swift build "${flags[@]}" \
       -Xlinker -L -Xlinker "$BUILD_DIR/rust/lib" \
-      -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' \
       --product MCVector || return 1
     bin_dir="$(swift build "${flags[@]}" --show-bin-path 2>/dev/null)" || {
       log_fail "Could not resolve the Swift build directory for $triple"
       return 1
     }
     bins+=("$bin_dir/MCVector")
+    if [ -z "$SWIFT_RESOURCE_DIR" ]; then
+      SWIFT_RESOURCE_DIR="$bin_dir"
+    fi
   done
 
   if [ "${#bins[@]}" -eq 1 ]; then
@@ -264,10 +270,6 @@ build_swift() {
 compile_glass_shaders() {
   local dest="$1" work="$BUILD_DIR/shaders" source air
   local -a airs=()
-  if ! xcrun -f metal >/dev/null 2>&1; then
-    log_warn "Metal toolchain not found: GlassKit shader effects are left out (xcodebuild -downloadComponent MetalToolchain)"
-    return 0
-  fi
   ensure_inside_build "$work"
   rm -rf "$work" && mkdir -p "$work" || return 1
   for source in "$NATIVE_DIR/Sources/GlassKit/Shaders/"*.metal; do
@@ -311,6 +313,7 @@ copy_highlight_queries() {
 assemble_app() {
   local t0 version build_number template crate_toml catalog versions stamp app staging staged_app
   local sparkle_framework sparkle_public_key sparkle_auto_checks sparkle_config sparkle_config_stamp
+  local shader_mode shader_mode_stamp previous_shader_mode
   t0="$(timer_start)"
   log_step 5 5 "Assemble app"
 
@@ -324,6 +327,16 @@ assemble_app() {
   staged_app="$staging/MC-Vector Native.app"
   APP_DIR="$app"
   sparkle_config_stamp="$BUILD_DIR/stamps/sparkle-config.stamp"
+  shader_mode_stamp="$BUILD_DIR/stamps/shader-mode.stamp"
+  if [ "$COMPILE_SHADERS" -eq 1 ]; then
+    if xcrun -f metal >/dev/null 2>&1; then
+      shader_mode="enabled"
+    else
+      shader_mode="unavailable"
+    fi
+  else
+    shader_mode="disabled"
+  fi
 
   if [ ! -f "$template" ]; then
     log_fail "Info.plist template not found: $template"
@@ -376,6 +389,13 @@ assemble_app() {
   if [ "$previous_sparkle_config" != "$sparkle_config" ]; then
     rm -f "$stamp"
   fi
+  previous_shader_mode=""
+  if [ -f "$shader_mode_stamp" ]; then
+    IFS= read -r previous_shader_mode < "$shader_mode_stamp" || true
+  fi
+  if [ "$previous_shader_mode" != "$shader_mode" ]; then
+    rm -f "$stamp"
+  fi
   local identity identity_file="$BUILD_DIR/stamps/sign-identity"
   identity="$(resolve_sign_identity)"
   # A changed signing identity re-signs the app even when nothing else changed.
@@ -384,7 +404,8 @@ assemble_app() {
   fi
   if stamp_is_fresh "$stamp" "$app/Contents/MacOS/MCVector" \
     "$APP_BINARY" "$template" "$crate_toml" "$catalog" \
-    "$NATIVE_DIR/Resources/sparkle-public-key.txt" "$NATIVE_DIR/Resources"; then
+    "$NATIVE_DIR/Resources/sparkle-public-key.txt" "$NATIVE_DIR/Resources" \
+    "$NATIVE_DIR/build.sh" "$SWIFT_RESOURCE_DIR"/*.bundle; then
     log_skip "Up to date"
     return 0
   fi
@@ -401,6 +422,25 @@ assemble_app() {
 
   cp "$APP_BINARY" "$staged_app/Contents/MacOS/MCVector" || return 1
   chmod 755 "$staged_app/Contents/MacOS/MCVector" || return 1
+  # Without this rpath the app dies at launch looking for Sparkle.framework.
+  if ! otool -l "$staged_app/Contents/MacOS/MCVector" | grep -q '@executable_path/../Frameworks'; then
+    log_fail "The MCVector binary has no @executable_path/../Frameworks rpath (see Package.swift linkerSettings)"
+    return 1
+  fi
+  # SwiftPM resource bundles go in Contents/Resources only. Nothing may sit at the .app root
+  # (codesign rejects unsealed contents there), so modules find their bundle through
+  # Bundle.main.resourceURL themselves (AIAssistantUI: AssistantResources.bundle).
+  # Only the bundles the app reads this way are listed: the build folder also holds test
+  # bundles and other packages' bundles that do not belong in the app.
+  local resource_name
+  for resource_name in MCVector_AIAssistantUI.bundle; do
+    [ -d "$SWIFT_RESOURCE_DIR/$resource_name" ] || continue
+    cp -R "$SWIFT_RESOURCE_DIR/$resource_name" "$staged_app/Contents/Resources/" || return 1
+  done
+  if [ ! -d "$staged_app/Contents/Resources/MCVector_AIAssistantUI.bundle" ]; then
+    log_fail "AIAssistantUI SwiftPM resource bundle is missing"
+    return 1
+  fi
   sed -e "s|__VERSION__|$version|g" -e "s|__BUILD__|$build_number|g" \
     "$template" >"$staged_app/Contents/Info.plist" || return 1
   /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://tukuyomil032.github.io/MC-Vector/appcast.xml" \
@@ -439,6 +479,11 @@ assemble_app() {
   # The Minecraft version list generated by sync-versions.ts ships in Contents/Resources.
   cp "$versions" "$staged_app/Contents/Resources/minecraft-versions.json" || return 1
   cp "$NATIVE_DIR/Resources/ThirdPartyNotices.txt" "$staged_app/Contents/Resources/" || return 1
+  # The AI assistant is modified Droppy Code (AGPLv3 with section 7 terms): ship its license and notices.
+  cp "$NATIVE_DIR/Sources/AIAssistantUI/LICENSE" "$staged_app/Contents/Resources/AIAssistant-LICENSE.txt" || return 1
+  cp "$NATIVE_DIR/Sources/AIAssistantUI/NOTICE.md" "$staged_app/Contents/Resources/AIAssistant-NOTICE.md" || return 1
+  cp "$NATIVE_DIR/Sources/AIAssistantUI/THIRD_PARTY_NOTICES.md" \
+    "$staged_app/Contents/Resources/AIAssistant-THIRD_PARTY_NOTICES.md" || return 1
   cp "$NATIVE_DIR/Resources/PropertiesLayout.json" "$staged_app/Contents/Resources/" || return 1
   copy_highlight_queries "$staged_app/Contents/Resources/TreeSitterQueries" || return 1
   # Editor themes and server config schemas (completion, hover docs, validation).
@@ -452,7 +497,17 @@ assemble_app() {
   # Material Icon Theme SVGs (MIT, see ThirdPartyNotices.txt) for the Files view.
   mkdir -p "$staged_app/Contents/Resources/MaterialIcons" || return 1
   cp "$NATIVE_DIR/Resources/MaterialIcons/"*.svg "$staged_app/Contents/Resources/MaterialIcons/" || return 1
-  compile_glass_shaders "$staged_app/Contents/Resources" || return 1
+  case "$shader_mode" in
+    enabled)
+      compile_glass_shaders "$staged_app/Contents/Resources" || return 1
+      ;;
+    unavailable)
+      log_warn "Metal toolchain not found: GlassKit shader effects are left out (xcodebuild -downloadComponent MetalToolchain)"
+      ;;
+    disabled)
+      log_info "Skipping GlassKit Metal shaders (--no-shaders)"
+      ;;
+  esac
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi
@@ -469,6 +524,7 @@ assemble_app() {
   STAGING_DIR=""
   ensure_inside_build "$BUILD_DIR/stamps"
   mkdir -p "$BUILD_DIR/stamps" || return 1
+  printf '%s\n' "$shader_mode" > "$shader_mode_stamp" || return 1
   touch "$stamp" || return 1
   printf '%s' "$identity" > "$identity_file" || return 1
   printf '%s\n' "$sparkle_config" > "$sparkle_config_stamp" || return 1

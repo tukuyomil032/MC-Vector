@@ -15,6 +15,7 @@ extension View {
 struct ServerToolbar: ViewModifier {
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
+    @Environment(AssistantPresentation.self) private var assistant
 
     func body(content: Content) -> some View {
         if filesModel == nil {
@@ -24,7 +25,12 @@ struct ServerToolbar: ViewModifier {
                 // Branch to omit the customizable toolbar registration entirely.
                 // Detail identity changes only when entering or leaving the browser.
                 .toolbar(id: "mcvector.main") {
+                    // A view's switches come first so the server controls stay at the right edge.
+                    if app.route == .plugins, let plugins = app.shownPlugins {
+                        PluginsToolbarSwitches(model: plugins)
+                    }
                     serverActions(showsServerActions ? app.selectedServer : nil)
+                    assistantActions
                     ToolbarItem(id: "server.settings", placement: .primaryAction) {
                         // Server Settings for the selected server (⌘;). The app's own
                         // settings stay in the app menu (⌘,), as on macOS.
@@ -39,6 +45,25 @@ struct ServerToolbar: ViewModifier {
         } else {
             content
         }
+    }
+
+    /// The AI assistant: open and close. Hidden before
+    /// macOS 26, where the assistant does not run.
+    @ToolbarContentBuilder
+    private var assistantActions: some CustomizableToolbarContent {
+        ToolbarItem(id: "assistant.open", placement: .primaryAction) {
+            if #available(macOS 26, *) {
+                Button {
+                    assistant.toggleOpen()
+                } label: {
+                    Label(L10n.t("native.assistant.title"), systemImage: "sparkles")
+                        .symbolEffect(.bounce, value: assistant.isOpen)
+                }
+                .help(L10n.t(assistant.isOpen ? "native.assistant.close" : "native.assistant.open"))
+            }
+        }
+        // Switching between the panel and the window is the assistant's own toolbar button
+        // (AssistantContent), over the panel or in the window.
     }
 
     /// The selected server's files while the file browser (not the editor) shows.

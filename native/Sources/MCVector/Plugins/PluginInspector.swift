@@ -9,6 +9,10 @@ struct PluginInspector: View {
     let model: PluginsModel
     let item: PluginItem
     let install: () -> Void
+    /// Installs the version picked in the Versions tab (replacing an installed copy).
+    var installVersion: (String) -> Void = { _ in }
+
+    @State private var pickedVersion: String?
 
     enum Tab: String, CaseIterable, Identifiable {
         case info, readme, versions
@@ -179,26 +183,30 @@ struct PluginInspector: View {
         case .loaded where model.versions.isEmpty:
             ContentUnavailableView(L10n.t("plugins.browser.versionsNotPublished"), systemImage: "tag")
         case .loaded:
-            List(model.versions, id: \.id) { version in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Text(version.name).font(.body.weight(.medium))
-                        Spacer()
-                        if let published = version.published.flatMap(Self.parseDate) {
-                            Text(published, format: .dateTime.year().month().day())
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+            let choices = model.versionChoices
+            let isInstalled = model.installedFile(for: item) != nil
+            VStack(alignment: .leading, spacing: 10) {
+                PluginVersionList(choices: choices, selection: $pickedVersion)
+                HStack {
+                    Spacer()
+                    Button(
+                        L10n.t(isInstalled ? "native.plugins.versions.replace" : "native.plugins.versions.install"),
+                        systemImage: "arrow.down.circle"
+                    ) {
+                        if let pickedVersion { installVersion(pickedVersion) }
                     }
-                    let detail = (version.loaders + version.gameVersions.prefix(6)).joined(separator: " · ")
-                    if !detail.isEmpty {
-                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }
+                    .glassButtonStyle(prominent: true)
+                    .disabled(pickedVersion == nil || model.installing[item.id] != nil)
                 }
-                .padding(.vertical, 2)
             }
-            .listStyle(.inset)
-            .scrollContentBackground(.hidden)
+            .onAppear {
+                if pickedVersion == nil || !choices.contains(where: { $0.id == pickedVersion }) {
+                    pickedVersion = PluginVersionChoice.defaultSelection(in: choices, preferred: nil)
+                }
+            }
+            .onChange(of: item.id) {
+                pickedVersion = PluginVersionChoice.defaultSelection(in: model.versionChoices, preferred: nil)
+            }
         }
     }
 

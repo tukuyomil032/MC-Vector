@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import AppKit
 import MCVectorCore
 import SwiftUI
 
@@ -10,6 +11,7 @@ struct RootView: View {
     @Environment(FeedbackCenter.self) private var feedback
     @Environment(ServerRuntime.self) private var runtime
     @Environment(NgrokModel.self) private var ngrok
+    @Environment(AssistantPresentation.self) private var assistant
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -26,6 +28,15 @@ struct RootView: View {
                 .serverToolbar()
                 .sheet(isPresented: $app.isPaletteOpen) { CommandPaletteSheet() }
         }
+        // The AI assistant's right-hand panel (or its own window), on the whole split view: on
+        // the detail column it fought the Files view's own toolbar and the window's layout
+        // looped until AppKit stopped the app (even with the panel closed).
+        #if DEBUG
+            // AppKit's toolbar customization palette is checked without the inspector host.
+            .assistantPanel(isEnabled: CaptureState.requestedID != "VERIFY-customize-toolbar")
+        #else
+            .assistantPanel()
+        #endif
         // The Settings window takes the request itself once it is open.
         .onChange(of: app.settingsRequest) { _, request in
             if request != nil { openWindow(id: SettingsWindow.windowID) }
@@ -81,7 +92,14 @@ struct RootView: View {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
             #if DEBUG
-                if let id = CaptureState.requestedID {
+                if CaptureState.requestedID == "STRESS-assistant-toolbar" {
+                    await assistantToolbarStress()
+                } else if CaptureState.requestedID == "LIVE-assistant", #available(macOS 26, *) {
+                    await LiveAssistantCheck.run(app: app, assistant: assistant)
+                } else if let requested = CaptureState.requestedID {
+                    // "<ID>-assistant" captures <ID> with the assistant's panel open.
+                    let (id, opensAssistant) = CaptureState.splitAssistantSuffix(requested)
+                    if opensAssistant { assistant.isOpen = true }
                     await CaptureState.apply(
                         id, app: app, feedback: feedback, runtime: runtime, ngrok: ngrok
                     )
@@ -90,6 +108,96 @@ struct RootView: View {
         }
     }
 }
+
+#if DEBUG
+    extension RootView {
+        /// STRESS-assistant-toolbar: what a person does that crashed the toolbar — open and
+        /// close the assistant's panel, and switch between the Files view and others, many
+        /// times. Logs each step to stderr; the app dying shows where.
+        /// Prints the reason and call stack of an exception AppKit reports (it crashes the app
+        /// right after, from layout, without logging the reason).
+        static func logReportedExceptions() {
+            guard let method = class_getInstanceMethod(NSApplication.self, #selector(NSApplication.reportException(_:)))
+            else { return }
+            typealias Report = @convention(c) (NSApplication, Selector, NSException) -> Void
+            let original = unsafeBitCast(method_getImplementation(method), to: Report.self)
+            let block: @convention(block) (NSApplication, NSException) -> Void = { app, exception in
+                let text =
+                    "[stress] EXCEPTION \(exception.name.rawValue): \(exception.reason ?? "")\n"
+                    + exception.callStackSymbols.prefix(25).joined(separator: "\n") + "\n"
+                CaptureState.signal(text)
+                original(app, #selector(NSApplication.reportException(_:)), exception)
+            }
+            method_setImplementation(method, imp_implementationWithBlock(block))
+        }
+
+        func assistantToolbarStress() async {
+            Self.logReportedExceptions()
+            let env = ProcessInfo.processInfo.environment
+            let pause = Int(env["STRESS_PAUSE_MS"] ?? "") ?? 450
+            let width = Double(env["STRESS_WIDTH"] ?? "") ?? 1200
+            let switches = env["STRESS_SWITCH"] == "1"
+            // Started from a script the app stays behind until it is activated, like captures do
+            // in CaptureState.apply (otherwise the run waited for a click on the Dock icon).
+            NSApp.activate()
+            if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+                var frame = window.frame
+                frame.size.width = width
+                window.setFrame(frame, display: true)
+                window.makeKeyAndOrderFront(nil)
+            }
+            if env["STRESS_SCENARIO"] == "plugins" {
+                await pluginsToolbarStress(pause: pause)
+                return
+            }
+            let routes: [AppRoute] = [.files, .plugins, .files, .dashboard, .files, .console]
+            app.navigate(to: .files)
+            try? await Task.sleep(for: .seconds(1.5))
+            for round in 0..<8 {
+                for route in routes {
+                    app.navigate(to: route)
+                    CaptureState.signal("[stress] round \(round) route \(route)")
+                    try? await Task.sleep(for: .milliseconds(pause))
+                    if switches, round % 2 == 1 {
+                        assistant.switchPlacement()
+                        CaptureState.signal("[stress] placement \(assistant.placement)")
+                    } else {
+                        assistant.toggleOpen()
+                        CaptureState.signal("[stress] panel \(assistant.isOpen)")
+                    }
+                    try? await Task.sleep(for: .milliseconds(pause))
+                }
+            }
+            CaptureState.signal("[stress] done")
+        }
+
+        /// STRESS_SCENARIO=plugins: with the panel open, go to Plugins and back many times,
+        /// switching Browse and Installed while the lists load.
+        private func pluginsToolbarStress(pause: Int) async {
+            func log(_ text: String) { CaptureState.signal("[stress] \(text)") }
+            let other = AppRoute(rawValue: ProcessInfo.processInfo.environment["STRESS_FROM"] ?? "") ?? .dashboard
+            app.navigate(to: other)
+            if ProcessInfo.processInfo.environment["STRESS_PANEL"] != "0", !assistant.isOpen { assistant.toggleOpen() }
+            try? await Task.sleep(for: .seconds(1.5))
+            for round in 0..<10 {
+                app.navigate(to: .plugins)
+                log("round \(round) plugins")
+                for _ in 0..<3 {
+                    try? await Task.sleep(for: .milliseconds(pause))
+                    if let plugins = app.shownPlugins {
+                        plugins.tab = plugins.tab == .browse ? .installed : .browse
+                        log("tab \(plugins.tab)")
+                    }
+                }
+                try? await Task.sleep(for: .milliseconds(pause))
+                app.navigate(to: other)
+                log("round \(round) \(other)")
+                try? await Task.sleep(for: .milliseconds(pause))
+            }
+            log("done")
+        }
+    }
+#endif
 
 /// Sheets that later phases implement (add/import server, EULA, update, Java, upgrade wizard).
 private struct ShellSheetPlaceholder: View {

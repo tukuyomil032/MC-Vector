@@ -60,6 +60,8 @@ pub enum ProjectRef {
 pub struct PrepareRequest {
     pub server_id: String,
     pub project: ProjectRef,
+    #[serde(default)]
+    pub version_id: Option<String>,
     pub replace_file_name: Option<String>,
 }
 
@@ -605,6 +607,16 @@ fn checksum(value: &Value) -> Result<Option<ExpectedChecksum>, String> {
         .transpose()
 }
 
+fn validate_modrinth_version_project(project_id: &str, version: &Value) -> Result<(), String> {
+    if project_id.is_empty() {
+        return Err("Modrinth project is unavailable".into());
+    }
+    if text(version, "projectId") != project_id {
+        return Err("Unknown Modrinth version ID: different project".into());
+    }
+    Ok(())
+}
+
 async fn modrinth_artifact(
     project_id: &str,
     version: Value,
@@ -613,9 +625,7 @@ async fn modrinth_artifact(
 ) -> Result<(Artifact, Vec<Value>), String> {
     let identity = modrinth::project_identity(project_id).await?;
     let canonical_id = text(&identity, "id");
-    if canonical_id.is_empty() || text(&version, "projectId") != canonical_id {
-        return Err("Modrinth version belongs to a different project".into());
-    }
+    validate_modrinth_version_project(canonical_id, &version)?;
     let (loader, _) = loader(&server.software)?;
     if !strings(&version["gameVersions"])
         .iter()
@@ -676,6 +686,29 @@ async fn latest_modrinth(project: &str, server: &MinecraftServer) -> Result<Valu
     modrinth::install_version(text(&version, "id")).await
 }
 
+fn requested_version_id<'a>(
+    version_id: Option<&'a str>,
+    provider: &str,
+) -> Result<Option<&'a str>, String> {
+    match version_id {
+        Some(id) if id.trim().is_empty() => Err(format!("Unknown {provider} version ID: empty")),
+        Some(id) => Ok(Some(id)),
+        None => Ok(None),
+    }
+}
+
+fn require_provider_version(
+    value: Value,
+    provider: &str,
+    version_id: &str,
+) -> Result<Value, String> {
+    if value.is_null() {
+        Err(format!("Unknown {provider} version ID: {version_id}"))
+    } else {
+        Ok(value)
+    }
+}
+
 /// Depth-first required-only traversal with both version and project identity.
 /// Cycles are safe; conflicting pinned versions fail instead of choosing silently.
 fn add_graph_identity(
@@ -698,6 +731,7 @@ fn add_graph_identity(
 
 async fn resolve(
     project: &ProjectRef,
+    version_id: Option<&str>,
     server: &MinecraftServer,
     installed_files: &BTreeMap<String, String>,
     allow_debug_e2e: bool,
@@ -713,7 +747,15 @@ async fn resolve(
 
     match project {
         ProjectRef::Modrinth { project_id } => {
-            let first = latest_modrinth(project_id, server).await?;
+            let version_id = requested_version_id(version_id, "Modrinth")?;
+            let first = match version_id {
+                Some(version_id) => require_provider_version(
+                    modrinth::install_version(version_id).await?,
+                    "Modrinth",
+                    version_id,
+                )?,
+                None => latest_modrinth(project_id, server).await?,
+            };
             let mut pending = vec![(project_id.clone(), first, false)];
             let mut seen = HashMap::new();
             let mut artifacts = Vec::new();
@@ -771,11 +813,25 @@ async fn resolve(
             Ok((artifacts, None))
         }
         ProjectRef::Hangar { owner, slug } => {
+            let version_id = requested_version_id(version_id, "Hangar")?;
             if loader(&server.software)?.1 != "plugins" {
                 return Err("Hangar requires a plugin-capable server".into());
             }
-            let value =
-                hangar::resolve_download(owner, slug, &server.software, &server.version).await?;
+            let value = match version_id {
+                Some(version_id) => {
+                    hangar::resolve_download_version(
+                        owner,
+                        slug,
+                        version_id,
+                        &server.software,
+                        &server.version,
+                    )
+                    .await?
+                }
+                None => {
+                    hangar::resolve_download(owner, slug, &server.software, &server.version).await?
+                }
+            };
             if value.is_null() {
                 return Err("No Hangar version is available".into());
             }
@@ -812,10 +868,22 @@ async fn resolve(
             ))
         }
         ProjectRef::Spiget { resource_id } => {
+            let version_id = requested_version_id(version_id, "Spiget")?;
             if loader(&server.software)?.1 != "plugins" {
                 return Err("Spiget requires a plugin-capable server".into());
             }
-            let value = spiget::install_resource(*resource_id, &server.version).await?;
+            let value = match version_id {
+                Some(version_id) => {
+                    let selected_id = version_id
+                        .parse::<u64>()
+                        .ok()
+                        .filter(|id| *id > 0)
+                        .ok_or_else(|| format!("Unknown Spiget version ID: {version_id}"))?;
+                    spiget::install_resource_version(*resource_id, selected_id, &server.version)
+                        .await?
+                }
+                None => spiget::install_resource(*resource_id, &server.version).await?,
+            };
             if value["premium"].as_bool() == Some(true) || value["external"].as_bool() == Some(true)
             {
                 return Ok((
@@ -1034,6 +1102,7 @@ impl PluginInstaller {
         }
         let (artifacts, external_url) = resolve(
             &request.project,
+            request.version_id.as_deref(),
             &prepared.server,
             &prepared.expected_files,
             application_identifier == E2E_APP_IDENTIFIER,

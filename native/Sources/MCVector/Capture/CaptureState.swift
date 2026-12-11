@@ -16,6 +16,13 @@
     enum CaptureState {
         private static var viewReadyIDs: Set<String> = []
 
+        /// "<ID>-assistant" is <ID> with the assistant's panel open.
+        static func splitAssistantSuffix(_ requested: String) -> (id: String, opensAssistant: Bool) {
+            let suffix = "-assistant"
+            guard requested.hasSuffix(suffix), requested.count > suffix.count else { return (requested, false) }
+            return (String(requested.dropLast(suffix.count)), true)
+        }
+
         static var requestedID: String? {
             let arguments = CommandLine.arguments
             guard let index = arguments.firstIndex(of: "--capture-state"), index + 1 < arguments.count else {
@@ -463,7 +470,8 @@
                     return
                 }
             }
-            signal("[capture] ready: \(id)")
+            // The script waits for the ID it asked for ("<ID>-assistant" included).
+            signal("[capture] ready: \(requestedID ?? id)")
         }
 
         /// Views acknowledge capture states only after their scripted state is visible.
@@ -500,6 +508,10 @@
                 case "java": return .app(.java)
                 case "editor": return .app(.editor)
                 case "about": return .app(.about)
+                case "assistantHub": return .app(.assistant)
+                case "assistantGeneral": return .app(.assistantGeneral)
+                case "assistantModels": return .app(.assistantModels)
+                case "assistantTools": return .app(.assistantTools)
                 case "search": return .app(.general)
                 default: return .app(.general)
                 }

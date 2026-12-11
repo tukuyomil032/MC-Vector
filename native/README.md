@@ -205,4 +205,6 @@ Run everything with `native/test.sh`, or one area with `native/test.sh --filter 
 
 ## License
 
-Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)). The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
+Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)), except the AI assistant described below. The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
+
+The AI assistant (`Sources/AIAssistantCore/` and `Sources/AIAssistantUI/`) is a modified version of **Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app**, licensed under the GNU Affero General Public License v3.0 with additional terms under section 7 (see `LICENSE`, `NOTICE.md` and `THIRD_PARTY_NOTICES.md` in each folder). It is not the original Droppy Code and is not made by, endorsed by, or affiliated with Droppy or Jordy Spruit. Because the native app links these parts, **the native app as distributed is conveyed under the terms of the AGPLv3**; the rest of `native/` stays GPLv3-or-later, which is compatible.

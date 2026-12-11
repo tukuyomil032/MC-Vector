@@ -6,6 +6,30 @@ import SwiftUI
 /// geometry closure can read it without capturing `GlassSegmentedPicker<Value>.Type`.
 private let glassSegmentedPickerSpace = "GlassSegmentedPicker"
 
+/// How a GlassSegmentedPicker draws.
+public enum GlassSegmentedPickerStyle: String, Sendable, CaseIterable {
+    /// GlassKit's own strip with a sliding, stretching thumb of glass.
+    case glassKit
+    /// The system's segmented control, with the refraction and sliding
+    /// selection macOS 26 gives it. Where Liquid Glass is not drawn (macOS 15,
+    /// or a forced fallback) it falls back to `glassKit`.
+    case system
+
+    /// The style actually drawn for `requested` under `appearance`.
+    public static func resolved(
+        _ requested: GlassSegmentedPickerStyle, appearance: GlassAppearance
+    ) -> GlassSegmentedPickerStyle {
+        requested == .system && !appearance.usesLiquidGlass ? .glassKit : requested
+    }
+}
+
+extension EnvironmentValues {
+    /// The style GlassSegmentedPickers use unless one is passed to the picker.
+    /// GlassKit's own strip: the system control only gets Liquid Glass inside a window toolbar
+    /// (in content it draws an accent fill and separators), so toolbars use the system Picker.
+    @Entry public var glassSegmentedPickerStyle: GlassSegmentedPickerStyle = .glassKit
+}
+
 /// Segments on a strip of glass with one piece of glass, apart from the
 /// segments, that slides and stretches to the chosen one. Moving a single view
 /// keeps Liquid Glass continuous; handing it from segment to segment would
@@ -16,6 +40,10 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
     private let title: (Value) -> String
     private let symbol: ((Value) -> String)?
     let showsTitles: Bool
+    /// The style passed to this picker; nil follows the environment.
+    private let style: GlassSegmentedPickerStyle?
+    @Environment(\.glassSegmentedPickerStyle) private var environmentStyle
+    @Environment(\.glassAppearance) private var appearance
     @State private var frames: [Value: CGRect] = [:]
     /// Where the pointer is while it is held down on the picker.
     @State private var pointer: CGPoint?
@@ -27,18 +55,56 @@ public struct GlassSegmentedPicker<Value: Hashable>: View {
 
     /// With `showsTitles` false (and a `symbol`), segments show only their
     /// symbol; the title becomes the tooltip and the VoiceOver label.
+    /// `style` overrides the environment's `glassSegmentedPickerStyle`.
     public init(
         _ options: [Value], selection: Binding<Value>, title: @escaping (Value) -> String,
-        symbol: ((Value) -> String)? = nil, showsTitles: Bool = true
+        symbol: ((Value) -> String)? = nil, showsTitles: Bool = true,
+        style: GlassSegmentedPickerStyle? = nil
     ) {
         self.options = options
         self._selection = selection
         self.title = title
         self.symbol = symbol
         self.showsTitles = showsTitles || symbol == nil
+        self.style = style
     }
 
     public var body: some View {
+        switch GlassSegmentedPickerStyle.resolved(style ?? environmentStyle, appearance: appearance) {
+        case .system: systemPicker
+        case .glassKit: glassKitPicker
+        }
+    }
+
+    /// The system's segmented control with the same options, titles and symbols.
+    private var systemPicker: some View {
+        Picker(selection: $selection) {
+            ForEach(options, id: \.self) { option in
+                systemLabel(option)
+                    .help(showsTitles ? "" : title(option))
+                    .accessibilityLabel(title(option))
+                    .tag(option)
+            }
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private func systemLabel(_ option: Value) -> some View {
+        if let symbol, showsTitles {
+            Label(title(option), systemImage: symbol(option))
+        } else if let symbol {
+            Image(systemName: symbol(option))
+        } else {
+            Text(title(option))
+        }
+    }
+
+    private var glassKitPicker: some View {
         GlassMotionReader { motion in
             GlassGroup(spacing: 4) {
                 ZStack(alignment: .topLeading) {

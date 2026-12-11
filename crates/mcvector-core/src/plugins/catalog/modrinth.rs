@@ -203,7 +203,13 @@ fn parse_version(payload: &Value) -> Option<Value> {
 /// Additional authoritative fields needed by installation, without changing the
 /// transitional catalog DTO consumed by existing renderer adapters.
 pub async fn install_version(version_id: &str) -> Result<Value, String> {
-    let payload = http::get(http::endpoint(API, &["version", version_id])?).await?;
+    let payload = match http::get(http::endpoint(API, &["version", version_id])?).await {
+        Ok(payload) => payload,
+        Err(error) if error.contains("404") => {
+            return Err(format!("Unknown Modrinth version ID: {version_id}"));
+        }
+        Err(error) => return Err(error),
+    };
     let mut parsed = parse_version(&payload).ok_or("Invalid Modrinth install version")?;
     parsed["projectId"] = optional_string(&payload["project_id"]);
     parsed["loaders"] = json!(strings(&payload["loaders"]));

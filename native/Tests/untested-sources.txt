@@ -8,3 +8,92 @@ MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed pictu
 MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided
 MCVector/Settings/Previews/PluginsPagingThumbnail.swift  # switches between two fixed pictures; the color cycle is decoration
 MCVector/Settings/Previews/SettingsPreviewCanvas.swift  # scales its content to the width and holds palette tokens; a test would only restate the values
+
+# AI assistant (modified Droppy Code, AGPL). Ported unchanged in behaviour; the parts with
+# decisions are tested in AIAssistantCoreTests (ChatRuntime, Claude/Codex sessions, MCP config,
+# executable resolver, previews) and MCVectorAssistantTests. TODO: tests owed for the logic files
+# marked "tests owed" below.
+AIAssistantCore/Models/Library.swift  # Codable container of threads; encoding is covered by the ConversationStore tests
+AIAssistantCore/Models/ProviderSettings.swift  # protocol only
+AIAssistantCore/Models/Requests.swift  # approval and question value types; resolving them is tested in ChatRuntimeTests
+AIAssistantCore/Models/ThreadContinuation.swift  # value type carried by threads; round-tripped by the ConversationStore tests
+AIAssistantCore/Models/Timeline.swift  # timeline value types; mutation is tested in ChatRuntimeTests
+AIAssistantCore/Providers/ProviderSession.swift  # protocol and event types implemented by the Claude and Codex sessions, which are tested
+AIAssistantCore/Providers/SessionSupport.swift  # small helpers used by the tested Claude and Codex sessions
+AIAssistantCore/Providers/TextGeneration.swift  # one-shot title generation that launches the user's CLI; needs a logged-in CLI
+AIAssistantCore/Store/Storage.swift  # disk writes behind ThreadPersistence; the app path is tested through ConversationStore
+AIAssistantCore/Support/CaptureRun.swift  # returns nil outside capture runs
+AIAssistantCore/Support/Coding.swift  # Codable conveniences used by tested types
+AIAssistantCore/Support/ISO8601.swift  # date formatter constants
+AIAssistantCore/Support/JSONRPC.swift  # exercised by the Codex session tests and the live Codex runs
+AIAssistantCore/Support/JSONValue.swift  # used by every Core test that builds or reads CLI messages
+AIAssistantCore/Support/ObservedValue.swift  # observation wrapper with no decisions
+AIAssistantCore/Support/PendingReplies.swift  # request/reply bookkeeping exercised by the Codex session tests
+AIAssistantCore/Support/RecentCache.swift  # tiny LRU cache for rendered text
+AIAssistantCore/Support/Shell.swift  # login-shell PATH lookup; the resolver tests inject it
+AIAssistantCore/Support/StdioFramer.swift  # newline framing exercised by the session tests and live CLI runs
+AIAssistantCore/Support/StdioProcess.swift  # launches a child process; needs a real CLI
+AIAssistantCore/Support/Text.swift  # string trimming helpers used by tested code
+AIAssistantCore/Support/ThumbnailCache.swift  # attachment thumbnails; draws images
+AIAssistantUI/Chat/AssistantChatView.swift  # SwiftUI layout of the timeline and the chat box
+AIAssistantUI/Chat/ChatBadge.swift  # SwiftUI view
+AIAssistantUI/Chat/MessageEditor.swift  # SwiftUI view
+AIAssistantUI/Chat/MessagePopoverMenu.swift  # SwiftUI view
+AIAssistantUI/Chat/ThreadTimeline.swift  # SwiftUI view over ChatRuntime, whose state is tested
+AIAssistantUI/Chat/TimelineMinimap.swift  # SwiftUI view
+AIAssistantUI/Chat/TimelineRows.swift  # SwiftUI rows
+AIAssistantUI/Chat/WorkingProgressBar.swift  # SwiftUI animation
+AIAssistantUI/Chrome/AssistantGlassConcurrency.swift  # Sendable conformance only
+AIAssistantUI/Chrome/AssistantGlassStyle.swift  # routes glass to SwiftUI's glassEffect or a host provider; drawing only
+AIAssistantUI/Chrome/Chrome.swift  # style tokens and SwiftUI chrome
+AIAssistantUI/Chrome/ChromeSegmentedPicker.swift  # SwiftUI control
+AIAssistantUI/Chrome/ChromeVisualPicker.swift  # SwiftUI control
+AIAssistantUI/Chrome/DragHandle.swift  # SwiftUI gesture view
+AIAssistantUI/Chrome/InfoHoverButton.swift  # SwiftUI view
+AIAssistantUI/Chrome/Popovers.swift  # SwiftUI popover styling
+AIAssistantUI/Chrome/RowDrag.swift  # drag offset bookkeeping for a SwiftUI list
+AIAssistantUI/Chrome/WindowChrome.swift  # AppKit window styling
+AIAssistantUI/Common/AppZoom.swift  # environment value
+AIAssistantUI/Common/AssistantResources.swift  # finds the resource bundle in the running app; checked by the app build
+AIAssistantUI/Common/AssistantStrings.swift  # tests owed: key lookup and the English fallback with placeholders
+AIAssistantUI/Common/AttachmentPreview.swift  # SwiftUI view
+AIAssistantUI/Common/AttachmentPreviewPanel.swift  # Quick Look panel
+AIAssistantUI/Common/ChatFont.swift  # font constants
+AIAssistantUI/Common/Components.swift  # SwiftUI components
+AIAssistantUI/Common/Genie.swift  # Metal shader effect
+AIAssistantUI/Common/MCPGlyph.swift  # Core Animation glyph
+AIAssistantUI/Common/RenderBudget.swift  # frame pacing for SwiftUI
+AIAssistantUI/Common/RetainedEnvironment.swift  # SwiftUI environment plumbing
+AIAssistantUI/Common/WorkingIndicators.swift  # SwiftUI animation
+AIAssistantUI/Composer/ApprovalPreviewViews.swift  # SwiftUI cards; the previews they draw are tested in Core and MCVectorAssistant
+AIAssistantUI/Composer/ApprovalPreviewSample.swift  # SwiftUI card body from sample data for the UI Playground
+AIAssistantUI/Common/AssistantMark.swift  # draws the Apple Intelligence symbol in colour; nothing is decided
+AIAssistantUI/Composer/AttachmentFlight.swift  # SwiftUI animation
+AIAssistantUI/Composer/ComposerTextView.swift  # AppKit text view
+AIAssistantUI/Composer/ComposerView.swift  # tests owed: the @ mention file index (FileIndex); the rest is SwiftUI
+AIAssistantUI/Composer/ComposerWorkingDots.swift  # SwiftUI animation
+AIAssistantUI/Composer/DownloadsPopover.swift  # SwiftUI view
+AIAssistantUI/Composer/EditorAttachments.swift  # SwiftUI view
+AIAssistantUI/Composer/EffortSlider.swift  # SwiftUI control
+AIAssistantUI/Composer/FollowUpEditor.swift  # SwiftUI view
+AIAssistantUI/Composer/FollowUpQueueTab.swift  # SwiftUI view
+AIAssistantUI/Composer/PromptEditor.swift  # SwiftUI view
+AIAssistantUI/Composer/QuestionTab.swift  # SwiftUI view
+AIAssistantUI/Diff/DiffInspector.swift  # tests owed: unifiedLines and the trimmed hunks; the rest is SwiftUI
+AIAssistantUI/Markdown/LinkHover.swift  # SwiftUI view
+AIAssistantUI/Markdown/LinkPopover.swift  # SwiftUI view
+AIAssistantUI/Markdown/LinkTitles.swift  # link title cache
+AIAssistantUI/Markdown/MarkdownParser.swift  # tests owed: block parsing
+AIAssistantUI/Markdown/MarkdownView.swift  # SwiftUI view
+AIAssistantUI/Markdown/MentionScanner.swift  # tests owed: mention ranges
+AIAssistantUI/Markdown/ProseRunView.swift  # SwiftUI view
+AIAssistantUI/Markdown/SelectableMessageText.swift  # AppKit text view
+AIAssistantUI/Markdown/StreamVeil.swift  # SwiftUI streaming fade
+AIAssistantUI/Settings/ModelsSettingsPage.swift  # SwiftUI page over AssistantSettings, whose model list is tested
+AIAssistantUI/Sound/FinishChime.swift  # plays a sound
+AIAssistantUI/Sound/SettleChime.swift  # plays a sound
+AIAssistantUI/Sound/ToneSynth.swift  # synthesizes audio
+AIAssistantUI/Theme/AppTheme.swift  # theme palettes
+AIAssistantUI/Theme/Wallpaper.swift  # draws a wallpaper image
+MCVector/Assistant/AssistantConversationHost.swift  # SwiftUI view; the session it shows is tested in MCVectorAssistantTests
+AIAssistantUI/Settings/AssistantGeneralSettingsPage.swift  # SwiftUI page of Droppy settings rows over AssistantSettings, whose values are tested in Core

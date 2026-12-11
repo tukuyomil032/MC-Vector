@@ -363,6 +363,7 @@ impl PluginInstaller {
                 PrepareRequest {
                     server_id: profile.id.clone(),
                     project: origin.origin.project,
+                    version_id: None,
                     replace_file_name: Some(file_name.to_owned()),
                 },
                 Some(&origin.sha256),

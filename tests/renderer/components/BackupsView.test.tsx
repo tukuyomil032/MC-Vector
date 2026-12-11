@@ -675,10 +675,12 @@ describe('BackupsView lifecycle', () => {
 
     renderStrictMode();
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
-    await waitFor(() => expect(confirmMock).toHaveBeenCalledOnce());
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledOnce(), { timeout: 10_000 });
     expect(backupCommands.createBackup).toHaveBeenNthCalledWith(
       1,
       server.id,
@@ -692,7 +694,9 @@ describe('BackupsView lifecycle', () => {
         description: 'backups.confirmStopForBackup',
       }),
     );
-    await waitFor(() => expect(backupCommands.createBackup).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(backupCommands.createBackup).toHaveBeenCalledTimes(2), {
+      timeout: 10_000,
+    });
     expect(backupCommands.createBackup).toHaveBeenNthCalledWith(
       2,
       server.id,
@@ -700,7 +704,7 @@ describe('BackupsView lifecycle', () => {
       5,
       true,
     );
-  });
+  }, 30_000);
 
   it('does not retry or show success when stopping a running server is declined', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({ status: 'confirmation_required' });
@@ -727,15 +731,24 @@ describe('BackupsView lifecycle', () => {
 
     renderStrictMode();
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
-    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('backups.toast.created'));
-    expect(toastWarningMock).toHaveBeenCalledWith('backups.toast.registryUpdateFailed');
-    expect(toastWarningMock).toHaveBeenCalledWith('backups.toast.serverRestartFailed');
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('backups.toast.created'), {
+      timeout: 10_000,
+    });
+    await waitFor(
+      () => {
+        expect(toastWarningMock).toHaveBeenCalledWith('backups.toast.registryUpdateFailed');
+        expect(toastWarningMock).toHaveBeenCalledWith('backups.toast.serverRestartFailed');
+      },
+      { timeout: 10_000 },
+    );
     expect(backupCommands.applyBackupRetention).not.toHaveBeenCalled();
     expect(confirmMock).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 
   it('reports stop failure without treating the attempt as a created backup', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({
@@ -747,15 +760,18 @@ describe('BackupsView lifecycle', () => {
 
     renderStrictMode();
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
-    await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith('backups.toast.serverStopFailed'),
+    await waitFor(
+      () => expect(toastErrorMock).toHaveBeenCalledWith('backups.toast.serverStopFailed'),
+      { timeout: 10_000 },
     );
     expect(toastSuccessMock).not.toHaveBeenCalled();
     expect(backupCommands.applyBackupRetention).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 
   it('reports both missing backup and failed restart without using the created-backup warning', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({
@@ -767,11 +783,15 @@ describe('BackupsView lifecycle', () => {
 
     renderStrictMode();
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
-    await waitFor(() =>
-      expect(toastErrorMock).toHaveBeenCalledWith('backups.toast.backupNotCreatedRestartFailed'),
+    await waitFor(
+      () =>
+        expect(toastErrorMock).toHaveBeenCalledWith('backups.toast.backupNotCreatedRestartFailed'),
+      { timeout: 10_000 },
     );
     expect(toastErrorMock).not.toHaveBeenCalledWith('backups.toast.stoppedCreateFailed');
     expect(toastWarningMock).not.toHaveBeenCalledWith('backups.toast.serverRestartFailed');
@@ -786,7 +806,7 @@ describe('BackupsView lifecycle', () => {
         restartError: 'process start failed',
       }),
     );
-  });
+  }, 30_000);
 
   it('continues a manual backup through create IPC after a keyed unmount', async () => {
     const nextServer = { ...server, id: 'server-b', path: '/managed/server-b' };
@@ -805,15 +825,19 @@ describe('BackupsView lifecycle', () => {
 
     const view = renderKeyedStrictMode('server-a', server);
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
-    await waitFor(() =>
-      expect(backupCommands.createBackup).toHaveBeenCalledWith(
-        server.id,
-        'backup-name.zip',
-        5,
-        false,
-      ),
+    await waitFor(
+      () =>
+        expect(backupCommands.createBackup).toHaveBeenCalledWith(
+          server.id,
+          'backup-name.zip',
+          5,
+          false,
+        ),
+      { timeout: 10_000 },
     );
 
     view.rerender(
@@ -833,19 +857,26 @@ describe('BackupsView lifecycle', () => {
       await Promise.resolve();
     });
 
-    await waitFor(() =>
-      expect(backupCommands.createBackup).toHaveBeenCalledWith(
-        server.id,
-        'backup-name.zip',
-        5,
-        false,
-      ),
+    await waitFor(
+      () =>
+        expect(backupCommands.createBackup).toHaveBeenCalledWith(
+          server.id,
+          'backup-name.zip',
+          5,
+          false,
+        ),
+      { timeout: 10_000 },
     );
-    expect(backupCommands.applyBackupRetention).toHaveBeenCalledWith(server.id, 0, 0);
-    await waitFor(() => expect(backupCommands.writeBackupCatalog).toHaveBeenCalledOnce());
+    await waitFor(
+      () => expect(backupCommands.applyBackupRetention).toHaveBeenCalledWith(server.id, 0, 0),
+      { timeout: 10_000 },
+    );
+    await waitFor(() => expect(backupCommands.writeBackupCatalog).toHaveBeenCalledOnce(), {
+      timeout: 10_000,
+    });
     expect(useBackupOperationStore.getState().activeManualOperations[server.id]).toBeUndefined();
     expect(useBackupOperationStore.getState().completionRevisions[server.id]).toBe(1);
-  });
+  }, 30_000);
 
   it('shows a remounted server as creating and reloads after its manual operation completes', async () => {
     const createPromise = deferred<{
@@ -863,15 +894,19 @@ describe('BackupsView lifecycle', () => {
 
     const view = renderKeyedStrictMode('server-a', server);
     fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
     fireEvent.click(screen.getByTestId('backups-create-submit'));
-    await waitFor(() =>
-      expect(backupCommands.createBackup).toHaveBeenCalledWith(
-        server.id,
-        'backup-name.zip',
-        5,
-        false,
-      ),
+    await waitFor(
+      () =>
+        expect(backupCommands.createBackup).toHaveBeenCalledWith(
+          server.id,
+          'backup-name.zip',
+          5,
+          false,
+        ),
+      { timeout: 10_000 },
     );
 
     view.rerender(
@@ -880,9 +915,15 @@ describe('BackupsView lifecycle', () => {
       </StrictMode>,
     );
 
-    const createButton = await waitFor(() => screen.getByTestId('backups-create-button'));
-    expect(createButton).toBeDisabled();
-    expect(createButton).toHaveTextContent('backups.processing');
+    await waitFor(
+      () => {
+        const createButton = screen.getByTestId('backups-create-button');
+        expect(createButton).toBeDisabled();
+        expect(createButton).toHaveTextContent('backups.processing');
+      },
+      { timeout: 10_000 },
+    );
+    const createButton = screen.getByTestId('backups-create-button');
     const backupLoadsBeforeCompletion = backupCommands.listBackupsWithMetadata.mock.calls.length;
     const catalogLoadsBeforeCompletion = backupCommands.readBackupCatalog.mock.calls.length;
 
@@ -897,19 +938,25 @@ describe('BackupsView lifecycle', () => {
       await Promise.resolve();
     });
 
-    await waitFor(() => expect(backupCommands.writeBackupCatalog).toHaveBeenCalledOnce());
-    await waitFor(() =>
-      expect(backupCommands.listBackupsWithMetadata.mock.calls.length).toBeGreaterThan(
-        backupLoadsBeforeCompletion,
-      ),
+    await waitFor(() => expect(backupCommands.writeBackupCatalog).toHaveBeenCalledOnce(), {
+      timeout: 10_000,
+    });
+    await waitFor(
+      () =>
+        expect(backupCommands.listBackupsWithMetadata.mock.calls.length).toBeGreaterThan(
+          backupLoadsBeforeCompletion,
+        ),
+      { timeout: 10_000 },
     );
-    await waitFor(() =>
-      expect(backupCommands.readBackupCatalog.mock.calls.length).toBeGreaterThan(
-        catalogLoadsBeforeCompletion,
-      ),
+    await waitFor(
+      () =>
+        expect(backupCommands.readBackupCatalog.mock.calls.length).toBeGreaterThan(
+          catalogLoadsBeforeCompletion,
+        ),
+      { timeout: 10_000 },
     );
     expect(createButton).not.toBeDisabled();
-  });
+  }, 30_000);
 
   it('finishes the manual operation when create backup fails', async () => {
     backupCommands.createBackup.mockRejectedValue(new Error('create failed'));

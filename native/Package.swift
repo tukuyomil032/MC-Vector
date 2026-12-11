@@ -16,6 +16,9 @@ let package = Package(
         .executable(name: "MCVector", targets: ["MCVector"]),
         .library(name: "MCVectorEditorKit", targets: ["MCVectorEditorKit"]),
         .library(name: "GlassKit", targets: ["GlassKit"]),
+        .library(name: "MCPKit", targets: ["MCPKit"]),
+        .library(name: "AIAssistantCore", targets: ["AIAssistantCore"]),
+        .library(name: "AIAssistantUI", targets: ["AIAssistantUI"]),
     ],
     // Approved packages only (requirements DEP-001, DEP-002, DEP-004). The Neon plugin pins
     // Neon by revision, so SwiftPM only accepts the plugin itself by revision too
@@ -44,6 +47,37 @@ let package = Package(
             exclude: ["Shaders"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        // A small localhost MCP server (Streamable HTTP over Network.framework) the AI assistant's
+        // CLIs connect to. No third-party dependency.
+        .target(
+            name: "MCPKit",
+            path: "Sources/MCPKit",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        // The AI assistant's chat engine and UI: a modified version of Droppy Code, AGPL-3.0-only
+        // with the section 7 terms in each folder's LICENSE (see NOTICE.md there). macOS 26 only.
+        .target(
+            name: "AIAssistantCore",
+            path: "Sources/AIAssistantCore",
+            exclude: ["LICENSE", "THIRD_PARTY_NOTICES.md", "NOTICE.md"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "AIAssistantUI",
+            dependencies: ["AIAssistantCore"],
+            path: "Sources/AIAssistantUI",
+            exclude: ["LICENSE", "THIRD_PARTY_NOTICES.md", "NOTICE.md"],
+            resources: [.process("Resources")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        // MC-Vector's side of the assistant: the server tools behind MCPKit, approval previews,
+        // CLI sessions and conversation history.
+        .target(
+            name: "MCVectorAssistant",
+            dependencies: ["MCVectorCore", "MCPKit", "AIAssistantCore"],
+            path: "Sources/MCVectorAssistant",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         // UniFFI-generated C header + hand-written module map for the Rust static library.
         .systemLibrary(
             name: "MCVectorFFI",
@@ -70,13 +104,19 @@ let package = Package(
                 "MCVectorCore",
                 "MCVectorEditorKit",
                 "GlassKit",
+                "AIAssistantUI",
+                "MCVectorAssistant",
                 .product(name: "Sparkle", package: "Sparkle"),
                 .product(name: "STTextView", package: "STTextView"),
                 .product(name: "STTextView-Plugin-Neon", package: "STTextView-Plugin-Neon"),
                 .product(name: "TextFormationPlugin", package: "STTextView-Plugin-TextFormation"),
                 .product(name: "STTextViewAnnotationsPlugin", package: "STTextView-Plugin-Annotations"),
             ],
-            path: "Sources/MCVector"
+            path: "Sources/MCVector",
+            // Sparkle.framework sits in Contents/Frameworks. The rpath is part of the target so
+            // every link has it: `swift test` relinks this executable in the same build folder as
+            // native/build.sh, and a later build does not relink just because its flags differ.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(
             name: "MCVectorEditorKitTests",
@@ -89,6 +129,30 @@ let package = Package(
             name: "GlassKitTests",
             dependencies: ["GlassKit"],
             path: "Tests/GlassKitTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "MCPKitTests",
+            dependencies: ["MCPKit"],
+            path: "Tests/MCPKitTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "AIAssistantCoreTests",
+            dependencies: ["AIAssistantCore"],
+            path: "Tests/AIAssistantCoreTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "AIAssistantUITests",
+            dependencies: ["AIAssistantUI", "AIAssistantCore"],
+            path: "Tests/AIAssistantUITests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "MCVectorAssistantTests",
+            dependencies: ["MCVectorAssistant", "MCVectorCore", "AIAssistantCore", "MCPKit"],
+            path: "Tests/MCVectorAssistantTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
