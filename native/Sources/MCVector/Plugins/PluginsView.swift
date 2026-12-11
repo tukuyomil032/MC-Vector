@@ -11,9 +11,10 @@ import SwiftUI
 /// Update All and Show in Finder.
 struct PluginsView: View {
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(AppState.self) private var app
     @AppStorage(PluginsPaging.storageKey) private var paging: PluginsPaging = .infinite
     @AppStorage(PluginsHeaderLayout.storageKey) private var headerLayout = PluginsHeaderLayout.fallback
-    @State private var model: PluginsModel
+    @Bindable private var model: PluginsModel
     @State private var pendingUninstall: InstalledItem?
     @State private var pageField = ""
 
@@ -30,8 +31,9 @@ struct PluginsView: View {
         static var capturePreset: CapturePreset?
     #endif
 
-    init(server: ServerProfile) {
-        _model = State(initialValue: PluginsModel(server: server))
+    /// The model comes from `AppState.plugins(for:)`, shared with the window toolbar.
+    init(model: PluginsModel) {
+        self.model = model
     }
 
     var body: some View {
@@ -54,11 +56,18 @@ struct PluginsView: View {
         }
         .animation(Motion.standard, value: model.tab)
         .animation(Motion.standard, value: model.bulk != nil)
+        // The view and source switches are the system segmented control in the window toolbar
+        // (PluginsToolbarSwitches), where macOS 26 draws it in Liquid Glass; the server toolbar
+        // puts them before the server controls, with this view's model from AppState.
         .inspector(isPresented: inspectorShown) {
             Group {
                 if let item = model.selected {
-                    PluginInspector(model: model, item: item) { Task { await install(item) } }
-                        .id(item.id)
+                    PluginInspector(model: model, item: item) {
+                        Task { await install(item) }
+                    } installVersion: { versionID in
+                        Task { await model.install(item, versionID: versionID, feedback: feedback) }
+                    }
+                    .id(item.id)
                 }
             }
             .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
@@ -167,19 +176,7 @@ struct PluginsView: View {
     }
 
     private func topRow(showsCount: Bool) -> some View {
-        @Bindable var model = model
-        return HStack(spacing: 12) {
-            GlassSegmentedPicker(
-                [PluginsTab.browse, .installed], selection: $model.tab,
-                title: { tab in
-                    tab == .browse
-                        ? L10n.t("plugins.browser.tabBrowse")
-                        : L10n.t("plugins.browser.tabInstalled", ["count": model.installed.count])
-                },
-                symbol: { $0 == .browse ? "magnifyingglass" : "checkmark.circle" }
-            )
-            .fixedSize()
-            .accessibilityLabel(L10n.t("plugins.browser.viewSwitch"))
+        HStack(spacing: 12) {
             if showsCount { resultCount.fixedSize() }
             Spacer(minLength: 0)
         }
@@ -198,15 +195,6 @@ struct PluginsView: View {
     /// "Sources Below" layout chosen in the UI Playground).
     @ViewBuilder private var browseControls: some View {
         @Bindable var model = model
-        if model.support.sources.count > 1 {
-            GlassSegmentedPicker(
-                model.support.sources,
-                selection: Binding(get: { model.source }, set: { model.changeSource($0) }),
-                title: { L10n.t($0.titleKey) }
-            )
-            .fixedSize()
-            .accessibilityLabel(L10n.t("plugins.browser.platformLabel"))
-        }
         searchField(
             L10n.t("plugins.browser.searchOn", ["platform": L10n.t(model.source.titleKey)]),
             text: $model.query

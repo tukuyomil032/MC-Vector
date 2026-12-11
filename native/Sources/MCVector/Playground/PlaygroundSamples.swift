@@ -25,6 +25,7 @@
             case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)
+            case .assistant: AssistantSample()
             case .icons: IconComparisonSample(state: state)
             case .iconsList: IconListSample(state: state)
             }
@@ -149,25 +150,33 @@
 
         private var segmented: some View {
             VStack(alignment: .leading, spacing: 14) {
-                GlassSegmentedPicker(
-                    tabs, selection: $state.tab, title: tabTitle,
-                    symbol: { $0 == "browse" ? "magnifyingglass" : "checkmark.circle" }
-                )
-                .onGeometryChange(for: CGRect.self) {
-                    $0.frame(in: .global)
-                } action: {
-                    PlaygroundWindow.segmentedFrames["tab"] = $0
-                }
-                GlassSegmentedPicker(sources, selection: $state.source, title: sourceTitle)
+                SegmentedCandidates(sources: sources, source: $state.source, sourceTitle: sourceTitle)
+
+                Text(playgroundText("本文では GlassKit の滑るガラス", "In content: GlassKit sliding glass"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 6)
+                Group {
+                    GlassSegmentedPicker(
+                        tabs, selection: $state.tab, title: tabTitle,
+                        symbol: { $0 == "browse" ? "magnifyingglass" : "checkmark.circle" }, style: .glassKit
+                    )
                     .onGeometryChange(for: CGRect.self) {
                         $0.frame(in: .global)
                     } action: {
-                        // Where PLAYGROUND-segmented-click clicks with real mouse events.
-                        PlaygroundWindow.segmentedFrames["source"] = $0
+                        PlaygroundWindow.segmentedFrames["tab"] = $0
                     }
+                    GlassSegmentedPicker(sources, selection: $state.source, title: sourceTitle, style: .glassKit)
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: {
+                            // Where PLAYGROUND-segmented-click clicks with real mouse events.
+                            PlaygroundWindow.segmentedFrames["source"] = $0
+                        }
+                }
+                // Captures hold the GlassKit thumbs (PLAYGROUND-segmented-holdthumbleft).
+                .environment(\.glassScriptedPress, state.filesPress)
             }
-            // Captures hold the thumbs (PLAYGROUND-segmented-holdthumbleft).
-            .environment(\.glassScriptedPress, state.filesPress)
         }
 
         private var search: some View {
