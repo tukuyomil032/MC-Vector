@@ -43,6 +43,9 @@ struct FilesListView: View {
             TableColumn(L10n.t("native.files.name"), value: \.sortName) { row in
                 FileNameCell(row: row, model: model)
             }
+            // The name never gives up its room when the window narrows (the assistant's panel
+            // opening, for one): without a minimum the other columns kept theirs and it vanished.
+            .width(min: 160, ideal: 280)
             .customizationID("name")
             .disabledCustomizationBehavior(.visibility)
 

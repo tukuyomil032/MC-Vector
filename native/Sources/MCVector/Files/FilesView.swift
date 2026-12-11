@@ -57,11 +57,16 @@ struct FilesView: View {
                     }
             }
         }
-        // The right side folds by the window's width, as Finder's does.
+        // The right side folds by the window's width, as Finder's does. The new width is
+        // applied after the current layout pass: changing the toolbar's items while AppKit
+        // lays the toolbar out (the assistant's panel opening narrows this column) made
+        // NSToolbarItemViewer throw and the app crash.
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
-        } action: {
-            contentWidth = $0
+        } action: { width in
+            Task { @MainActor in
+                if contentWidth != width { contentWidth = width }
+            }
         }
         .onChange(of: model.openedFile) { _, opened in
             if opened != nil { model.isCustomizingToolbar = false }

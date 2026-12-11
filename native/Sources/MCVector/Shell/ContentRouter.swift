@@ -11,6 +11,7 @@ import SwiftUI
 /// Views not ported yet show `NotPortedView` and are replaced phase by phase.
 struct ContentRouter: View {
     @Environment(AppState.self) private var app
+    @Environment(AssistantPresentation.self) private var assistant
 
     /// What the content area shows.
     enum Screen: Equatable {
@@ -71,7 +72,11 @@ struct ContentRouter: View {
             .transition(app.route.hostsTable ? .motionFade : .motionRise)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Motion.standard, value: contentKey)
+        // No cross-fade while the assistant is open: with the old and new screens on screen
+        // together next to the panel, the window's layout never settled (AppKit stopped the
+        // app with "more Update Constraints in Window passes than there are views"). Not only
+        // while the panel shows: right after a switch to the window, it is still closing.
+        .animation(assistant.isOpen ? nil : Motion.standard, value: contentKey)
     }
 
     private var contentKey: String {
@@ -100,7 +105,7 @@ struct ContentRouter: View {
             case .backups: BackupsView(serverID: serverID)
             case .plugins:
                 if let server = app.servers.first(where: { $0.id == serverID }) {
-                    PluginsView(server: server)
+                    PluginsView(model: app.plugins(for: server))
                 }
             default: NotPortedView(route: app.route)
             }
