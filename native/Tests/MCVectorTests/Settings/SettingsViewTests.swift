@@ -55,6 +55,8 @@ struct SettingsViewTests {
         "settings.update.title",
         "settings.update.checkButton",
         "native.settings.updatesUnavailable",
+        "native.settings.automaticUpdateChecks",
+        "native.menu.checkForUpdates",
         "native.settings.pluginsHeader",
         "settings.update.idle",
         "settings.update.checkButton",

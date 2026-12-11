@@ -147,7 +147,7 @@ struct MCVectorApp: App {
         // (NSToolbarItemViewer minSize) before the app had loaded its servers.
         .restorationBehavior(.disabled)
         .commands {
-            ShellCommands(app: app)
+            ShellCommands(app: app, updater: updater)
             FilesCommands()
             EditorCommands()
         }
@@ -223,6 +223,7 @@ struct MCVectorApp: App {
 /// Menu commands that carry React's keyboard shortcuts (ui-parity-a D11).
 struct ShellCommands: Commands {
     let app: AppState
+    let updater: AppUpdater
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -230,6 +231,10 @@ struct ShellCommands: Commands {
         CommandGroup(replacing: .appSettings) {
             Button(L10n.t("native.menu.settings")) { app.openSettings() }
                 .keyboardShortcut(",", modifiers: .command)
+        }
+        CommandGroup(after: .appSettings) {
+            Button(L10n.t("native.menu.checkForUpdates")) { updater.checkForUpdates() }
+                .disabled(!updater.canCheck || updater.isChecking)
         }
         CommandGroup(after: .sidebar) {
             Button(L10n.t("commandPalette.label")) { app.isPaletteOpen.toggle() }
