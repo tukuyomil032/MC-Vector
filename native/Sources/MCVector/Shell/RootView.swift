@@ -31,7 +31,12 @@ struct RootView: View {
         // The AI assistant's right-hand panel (or its own window), on the whole split view: on
         // the detail column it fought the Files view's own toolbar and the window's layout
         // looped until AppKit stopped the app (even with the panel closed).
-        .assistantPanel()
+        #if DEBUG
+            // AppKit's toolbar customization palette is checked without the inspector host.
+            .assistantPanel(isEnabled: CaptureState.requestedID != "VERIFY-customize-toolbar")
+        #else
+            .assistantPanel()
+        #endif
         // The Settings window takes the request itself once it is open.
         .onChange(of: app.settingsRequest) { _, request in
             if request != nil { openWindow(id: SettingsWindow.windowID) }

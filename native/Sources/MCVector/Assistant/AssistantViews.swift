@@ -79,34 +79,41 @@ struct AssistantContent: View {
 
 extension View {
     /// The right-hand assistant panel of the main window, and the window it switches to.
-    func assistantPanel() -> some View {
-        modifier(AssistantPanelModifier())
+    func assistantPanel(isEnabled: Bool = true) -> some View {
+        modifier(AssistantPanelModifier(isEnabled: isEnabled))
     }
 }
 
 private struct AssistantPanelModifier: ViewModifier {
+    let isEnabled: Bool
+
     @Environment(AssistantPresentation.self) private var assistant
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .inspector(
-                isPresented: Binding(
-                    get: { assistant.showsPanel },
-                    // The inspector's own close (dragging it shut) closes the assistant.
-                    set: { if !$0 && assistant.showsPanel { assistant.toggleOpen() } }
-                )
-            ) {
-                AssistantContent(isWindow: false)
-                    .inspectorColumnWidth(min: 360, ideal: 440, max: 720)
-            }
-            .onChange(of: assistant.showsWindow, initial: true) { _, shows in
-                if shows {
-                    openWindow(id: AssistantWindow.windowID)
-                } else {
-                    dismissWindow(id: AssistantWindow.windowID)
+        if isEnabled {
+            content
+                .inspector(
+                    isPresented: Binding(
+                        get: { assistant.showsPanel },
+                        // The inspector's own close (dragging it shut) closes the assistant.
+                        set: { if !$0 && assistant.showsPanel { assistant.toggleOpen() } }
+                    )
+                ) {
+                    AssistantContent(isWindow: false)
+                        .inspectorColumnWidth(min: 360, ideal: 440, max: 720)
                 }
-            }
+                .onChange(of: assistant.showsWindow, initial: true) { _, shows in
+                    if shows {
+                        openWindow(id: AssistantWindow.windowID)
+                    } else {
+                        dismissWindow(id: AssistantWindow.windowID)
+                    }
+                }
+        } else {
+            content
+        }
     }
 }
