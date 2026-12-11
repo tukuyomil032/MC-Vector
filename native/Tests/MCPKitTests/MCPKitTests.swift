@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
+import Network
 import Testing
 
 @testable import MCPKit
@@ -256,17 +257,14 @@ struct MCPKitTests {
             #expect(otherNotification.status == 202)
             #expect(otherNotification.body.isEmpty)
 
-            // The server answers 413 and closes before the whole body is sent, so under load
-            // the client can see the connection close instead of the answer; both are a refusal.
-            do {
-                let oversized = try await post(
-                    to: endpoint,
-                    token: token,
-                    sessionID: initialized.sessionID,
-                    body: Data(repeating: 0x20, count: 4 * 1024 * 1024 + 1)
-                )
-                #expect(oversized.status == 413)
-            } catch let error as URLError where error.code == .networkConnectionLost {}
+            let status = try await sendOversizedRequestHeader(
+                to: endpoint,
+                token: token,
+                sessionID: initialized.sessionID,
+                contentLength: 4_194_305,
+                body: Data([0x20])
+            )
+            #expect(status == 413)
         }
     }
 
@@ -440,6 +438,85 @@ private func post(
     body: String
 ) async throws -> HTTPResult {
     try await post(to: endpoint, token: token, sessionID: sessionID, body: body.utf8Data)
+}
+
+private func sendOversizedRequestHeader(
+    to endpoint: URL,
+    token: String,
+    sessionID: String,
+    contentLength: Int,
+    body: Data
+) async throws -> Int {
+    guard let host = endpoint.host, let portValue = endpoint.port,
+        let port = NWEndpoint.Port(rawValue: UInt16(portValue))
+    else {
+        throw MCPKitTestFailure.invalidJSON
+    }
+
+    let connection = NWConnection(
+        to: .hostPort(host: NWEndpoint.Host(host), port: port),
+        using: .tcp
+    )
+    let requestLines = [
+        "POST \(endpoint.path) HTTP/1.1",
+        "Host: \(host):\(portValue)",
+        "Authorization: Bearer \(token)",
+        "Mcp-Session-Id: \(sessionID)",
+        "Accept: application/json, text/event-stream",
+        "Content-Type: application/json",
+        "Content-Length: \(contentLength)",
+        "Connection: close",
+        "",
+        "",
+    ]
+    let request = Data(requestLines.joined(separator: "\r\n").utf8) + body
+
+    return try await withCheckedThrowingContinuation { continuation in
+        connection.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                connection.stateUpdateHandler = nil
+                connection.send(
+                    content: request,
+                    completion: .contentProcessed { error in
+                        if let error {
+                            connection.cancel()
+                            continuation.resume(throwing: error)
+                            return
+                        }
+                        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) {
+                            data, _, _, error in
+                            if let error {
+                                connection.cancel()
+                                continuation.resume(throwing: error)
+                                return
+                            }
+                            guard let data,
+                                let statusLine = String(data: data, encoding: .utf8)?.components(
+                                    separatedBy: "\r\n"
+                                ).first,
+                                let status = Int(
+                                    statusLine.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+                                )
+                            else {
+                                connection.cancel()
+                                continuation.resume(throwing: MCPKitTestFailure.invalidJSON)
+                                return
+                            }
+                            connection.cancel()
+                            continuation.resume(returning: status)
+                        }
+                    })
+            case .failed(let error):
+                connection.stateUpdateHandler = nil
+                connection.cancel()
+                continuation.resume(throwing: error)
+            default:
+                break
+            }
+        }
+        connection.start(queue: .global(qos: .utility))
+    }
 }
 
 private func post(
