@@ -38,6 +38,7 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
         var installed: [InstalledPlugin] = []
         var searchPages: [PluginSource: [PluginProjectRecord]] = [:]
         var failingSources: Set<PluginSource> = []
+        var serverPropertiesFailure: (code: String, message: String)?
         var prepared: PluginInstallPreview?
         var executeResult = PluginInstallResult(serverId: "srv", installedFileNames: [])
         var sentCommands: [String] = []
@@ -76,6 +77,9 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
     }
 
     func serverProperties(id: String) async throws -> [PropertyEntry] {
+        if let failure = withState({ $0.serverPropertiesFailure }) {
+            throw CoreError(code: failure.code, message: failure.message, retryable: false)
+        }
         let text = withState { $0.files["server.properties"]?.text ?? "" }
         return text.split(separator: "\n").compactMap { line in
             guard !line.hasPrefix("#"), let separator = line.firstIndex(of: "=") else { return nil }

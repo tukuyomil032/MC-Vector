@@ -156,8 +156,9 @@ public final class AssistantSessionFactory {
         let creationThreadID = thread.id
         let backend = self.backend
         let store = self.store
-        let toolContext = MCVectorToolContext(binding: binding, backend: backend, plugins: plugins, choices: choices) {
-            [hooks] created in
+        let toolContext = MCVectorToolContext(
+            binding: binding, backend: backend, plugins: plugins, choices: choices, localizer: localizer
+        ) { [hooks] created in
             let handler = hooks.handler.withLock { $0 }
             let newControl = await handler?(created)
             binding.bind(serverID: created.server.id, control: newControl)

@@ -12,11 +12,13 @@ import Testing
 struct MCVectorToolsTests {
     private func makeContext(
         backend: FakeBackend = FakeBackend(), serverID: String? = "srv", control: (any ServerControl)? = nil,
+        plugins: PluginRecordCache = PluginRecordCache(),
+        localizer: @escaping MCVectorAssistantLocalizer = MCVectorAssistantLocalization.bundleLocalizer,
         onCreated: @escaping @Sendable (CreatedServerInfo) async -> Void = { _ in }
     ) -> MCVectorToolContext {
         MCVectorToolContext(
             binding: ServerBinding(serverID: serverID, control: control), backend: backend,
-            plugins: PluginRecordCache(), onServerCreated: onCreated
+            plugins: plugins, localizer: localizer, onServerCreated: onCreated
         )
     }
 
@@ -80,6 +82,46 @@ struct MCVectorToolsTests {
             try await call(tools, "write_config_file", .object(["path": .string("start.sh"), "content": .string("x")]))
                 .isError)
         #expect(try await call(tools, "read_recent_logs", .object(["lines": .int(0)])).isError)
+    }
+
+    @Test func coreFailuresUseTheCodeThenUnknownThenCoreEnglishAndKeepOtherErrors() async throws {
+        let localizer: MCVectorAssistantLocalizer = { key, _ in
+            switch key {
+            case "error.server.not_found": "Localized server error"
+            case "error.unknown": "Localized generic error"
+            default: key
+            }
+        }
+
+        let knownBackend = FakeBackend()
+        knownBackend.withState { $0.serverPropertiesFailure = ("server.not_found", "Core English message") }
+        let known = try await call(
+            MCVectorTools.tools(context: makeContext(backend: knownBackend, localizer: localizer)),
+            "get_server_properties")
+        #expect(known.isError)
+        #expect(known.text == "Localized server error")
+
+        let unknownBackend = FakeBackend()
+        unknownBackend.withState { $0.serverPropertiesFailure = ("custom.unknown_code", "Core English message") }
+        let unknown = try await call(
+            MCVectorTools.tools(context: makeContext(backend: unknownBackend, localizer: localizer)),
+            "get_server_properties")
+        #expect(unknown.isError)
+        #expect(unknown.text == "Localized generic error")
+
+        let fallbackBackend = FakeBackend()
+        fallbackBackend.withState { $0.serverPropertiesFailure = ("custom.unknown_code", "Core English message") }
+        let fallback = try await call(
+            MCVectorTools.tools(context: makeContext(backend: fallbackBackend, localizer: { key, _ in key })),
+            "get_server_properties")
+        #expect(fallback.isError)
+        #expect(fallback.text == "Core English message")
+
+        let nonCore = try await call(
+            MCVectorTools.tools(context: makeContext(localizer: localizer)),
+            "read_config_file", .object(["path": .string("missing.yml")]))
+        #expect(nonCore.isError)
+        #expect(nonCore.text == "missing file")
     }
 
     @Test func readConfigFileReturnsTheFileAndTruncatesHugeOnes() async throws {
@@ -307,7 +349,8 @@ struct MCVectorToolsTests {
         let backend = FakeBackend()
         let created = CreatedBox()
         let tools = MCVectorTools.tools(
-            context: makeContext(backend: backend, serverID: nil) { info in created.id = info.server.id })
+            context: makeContext(
+                backend: backend, serverID: nil, onCreated: { info in created.id = info.server.id }))
         let result = try await call(
             tools, "create_server",
             .object([
