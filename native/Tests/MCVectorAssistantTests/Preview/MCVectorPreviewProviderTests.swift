@@ -159,6 +159,7 @@ struct MCVectorPreviewProviderTests {
                 PluginVersionRecord(
                     id: "v14", name: "1.4", gameVersions: ["1.21.4"], loaders: ["paper"], published: nil)
             ]
+            $0.failingProjectLookups.insert("modrinth:abc")
         }
         let provider = makeProvider(backend: backend)
         guard
@@ -170,6 +171,8 @@ struct MCVectorPreviewProviderTests {
         }
         #expect(plugin.name == "1.4")
         #expect(plugin.iconURL == "")
+        #expect(plugin.description == "")
+        #expect(backend.withState { $0.projectLookups == ["modrinth:abc"] })
         #expect(backend.withState { $0.preparedVersionIDs.isEmpty })
     }
 

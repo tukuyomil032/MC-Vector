@@ -117,6 +117,7 @@ public struct MCVectorPreviewProvider: ApprovalPreviewProvider {
         let serverID = try requireServerID()
         let profile = try await backend.serverProfile(id: serverID)
         let versions = try await backend.pluginVersions(project: project, software: profile.software)
+        let record = await resolvePluginRecord(reference: reference, project: project, backend: backend, cache: plugins)
         let requestedVersion = try args.optionalString("version")
         let selectedVersion =
             requestedVersion.flatMap { requested in
@@ -132,7 +133,6 @@ public struct MCVectorPreviewProvider: ApprovalPreviewProvider {
                 compatible: MCVectorTools.compatible(version, profile: profile, backend: backend)
             )
         }
-        let record = await plugins.record(for: reference)
         let projectURL = record?.projectUrl ?? ""
         return PreviewPlugin(
             action: "install",

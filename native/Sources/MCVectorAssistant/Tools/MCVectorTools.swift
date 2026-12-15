@@ -360,6 +360,8 @@ public enum MCVectorTools {
             let requested = try choices?.pluginVersionID ?? arguments.optionalString("version")
             let serverID = try context.requireServerID()
             guard let project = reference.project else { throw ToolArgumentError("The plugin id is not valid.") }
+            let record = await resolvePluginRecord(
+                reference: reference, project: project, backend: context.backend, cache: context.plugins)
             let profile = try await context.backend.serverProfile(id: serverID)
             let versions = try await context.backend.pluginVersions(project: project, software: profile.software)
             let versionID =
@@ -376,7 +378,7 @@ public enum MCVectorTools {
                 token: token, confirmedDependencyIDs: prepared.missingDependencyIds)
             let directory = prepared.targetDirectory
             let files = result.installedFileNames.map { "\(directory)/\($0)" }
-            let name = main?.title ?? reference.id
+            let name = record?.name ?? main?.title ?? reference.id
             let text =
                 "Installed \(name)\(main.map { " \($0.version)" } ?? "") as \(files.joined(separator: ", ")). Restart the server to load it."
             return MCPToolResult(

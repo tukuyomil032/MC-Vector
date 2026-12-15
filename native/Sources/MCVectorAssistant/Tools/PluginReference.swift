@@ -113,8 +113,7 @@ struct PluginReference: Equatable, Sendable {
     }
 }
 
-/// Search results the model has seen, so an approval preview can show a plugin's icon,
-/// download count and summary without searching again.
+/// Project metadata the assistant has already seen or fetched for an approval preview.
 actor PluginRecordCache {
     private var records: [String: PluginProjectRecord] = [:]
     private var order: [String] = []
@@ -133,4 +132,16 @@ actor PluginRecordCache {
     func record(for reference: PluginReference) -> PluginProjectRecord? {
         records[reference.id]
     }
+}
+
+func resolvePluginRecord(
+    reference: PluginReference,
+    project: PluginProject,
+    backend: any AssistantBackend,
+    cache: PluginRecordCache
+) async -> PluginProjectRecord? {
+    if let record = await cache.record(for: reference) { return record }
+    guard let record = try? await backend.pluginProjectRecord(project: project) else { return nil }
+    await cache.store(record)
+    return record
 }

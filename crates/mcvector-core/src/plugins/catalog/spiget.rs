@@ -169,6 +169,14 @@ fn parse_resource(resource: &Value, minecraft_version: Option<&str>) -> Option<V
     Some(parsed)
 }
 
+pub(in crate::plugins) fn project_url(resource_id: u64) -> Result<reqwest::Url, String> {
+    http::endpoint(API, &["resources", &resource_id.to_string()])
+}
+
+pub(in crate::plugins) fn parse_project_record(resource: &Value) -> Option<Value> {
+    parse_resource(resource, None)
+}
+
 // Spiget publishes free-form tag text rather than a Minecraft version matrix.
 // Preserve the existing hint policy centrally: hints match by major/minor, while
 // missing hints or a missing selected server version leave eligibility unknown.

@@ -21,6 +21,7 @@ protocol AssistantBackend: Sendable {
 
     func pluginSupport(software: String) -> PluginServerSupport
     func searchPlugins(_ input: PluginSearchInput) async throws -> PluginSearchPage
+    func pluginProjectRecord(project: PluginProject) async throws -> PluginProjectRecord
     func installedPlugins(id: String) async throws -> [InstalledPlugin]
     func preparePluginInstall(id: String, project: PluginProject, versionID: String?) async throws
         -> PluginInstallPreview
@@ -119,6 +120,9 @@ extension CoreBackend {
     }
     func pluginVersions(project: PluginProject, software: String) async throws -> [PluginVersionRecord] {
         try await CoreClient.pluginVersions(project: project, software: software)
+    }
+    func pluginProjectRecord(project: PluginProject) async throws -> PluginProjectRecord {
+        try await CoreClient.pluginProjectRecord(project: project)
     }
 
     func management(_ name: String, id: String, arguments args: ToolArguments) async throws -> MCPValue {

@@ -38,6 +38,9 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
         var installed: [InstalledPlugin] = []
         var searchPages: [PluginSource: [PluginProjectRecord]] = [:]
         var failingSources: Set<PluginSource> = []
+        var projectRecords: [String: PluginProjectRecord] = [:]
+        var failingProjectLookups: Set<String> = []
+        var projectLookups: [String] = []
         var serverPropertiesFailure: (code: String, message: String)?
         var prepared: PluginInstallPreview?
         var executeResult = PluginInstallResult(serverId: "srv", installedFileNames: [])
@@ -118,6 +121,18 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
         return PluginSearchPage(items: items, total: UInt64(items.count))
     }
 
+    func pluginProjectRecord(project: PluginProject) async throws -> PluginProjectRecord {
+        let id = PluginReference(project: project).id
+        withState { $0.projectLookups.append(id) }
+        if withState({ $0.failingProjectLookups.contains(id) }) {
+            throw Failure(message: "project lookup failed")
+        }
+        guard let record = withState({ $0.projectRecords[id] }) else {
+            throw Failure(message: "project record is missing")
+        }
+        return record
+    }
+
     func installedPlugins(id: String) async throws -> [InstalledPlugin] { withState { $0.installed } }
 
     func preparePluginInstall(id: String, project: PluginProject, versionID: String?) async throws
@@ -185,7 +200,12 @@ final class FakeServerControl: ServerControl {
 
 /// A plugin search record with the fields the tools show.
 func pluginRecord(
-    project: PluginProject, name: String, downloads: UInt64 = 1000, compatibility: PluginCompatibility = .compatible
+    project: PluginProject,
+    name: String,
+    downloads: UInt64 = 1000,
+    compatibility: PluginCompatibility = .compatible,
+    summary: String = "A plugin.",
+    iconURL: String? = "https://example.test/icon.png"
 ) -> PluginProjectRecord {
     let source: PluginSource = {
         switch project {
@@ -195,8 +215,8 @@ func pluginRecord(
         }
     }()
     return PluginProjectRecord(
-        id: "p", slug: "slug", name: name, author: "author", summary: "A plugin.",
-        iconUrl: "https://example.test/icon.png",
+        id: "p", slug: "slug", name: name, author: "author", summary: summary,
+        iconUrl: iconURL,
         downloads: downloads, compatibility: compatibility, projectUrl: "https://example.test/\(name)", source: source,
         project: project, supportedVersions: ["1.21.4"]
     )

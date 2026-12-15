@@ -145,6 +145,18 @@ pub async fn search_plugins(input: PluginSearchInput) -> Result<PluginSearchPage
     .map_err(|e| core_error(CoreErrorCode::PluginCatalogFailed, redact(&e, &data)))
 }
 
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn plugin_project_record(
+    project: PluginProject,
+) -> Result<PluginProjectRecord, FfiError> {
+    let (data, _, _) = session_handles()?;
+    let project: installer::ProjectRef = project.into();
+    model::project_record(&project)
+        .await
+        .map(project_record)
+        .map_err(|error| core_error(CoreErrorCode::PluginCatalogFailed, redact(&error, &data)))
+}
+
 /// The installer reference for a search result. Hangar records carry
 /// `owner/slug` as their id and the owner as author; Spiget ids are numeric.
 fn project_record(v: model::ProjectRecord) -> PluginProjectRecord {

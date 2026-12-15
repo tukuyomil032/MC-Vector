@@ -1,9 +1,13 @@
 //! Shared browser policy and normalized provider records.
-use super::catalog::{hangar, modrinth, spiget, string};
+use super::{
+    catalog::{self, hangar, modrinth, spiget, string},
+    installer::ProjectRef,
+};
 use futures_util::{stream, StreamExt};
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::future::Future;
 use std::{cmp::Reverse, collections::HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -383,6 +387,40 @@ pub async fn search(request: SearchRequest) -> Result<SearchPage, String> {
     })
 }
 
+/// Fetches a single project's display and compatibility metadata from its provider.
+pub async fn project_record(project: &ProjectRef) -> Result<ProjectRecord, String> {
+    project_record_with_fetch(project, catalog::http::get).await
+}
+
+async fn project_record_with_fetch<F, Fut>(
+    project: &ProjectRef,
+    fetch: F,
+) -> Result<ProjectRecord, String>
+where
+    F: FnOnce(Url) -> Fut,
+    Fut: Future<Output = Result<Value, String>>,
+{
+    let (source, url) = match project {
+        ProjectRef::Modrinth { project_id } => {
+            (PluginSource::Modrinth, modrinth::project_url(project_id)?)
+        }
+        ProjectRef::Hangar { owner, slug } => {
+            (PluginSource::Hangar, hangar::project_url(owner, slug)?)
+        }
+        ProjectRef::Spiget { resource_id } => {
+            (PluginSource::Spiget, spiget::project_url(*resource_id)?)
+        }
+    };
+    let payload = fetch(url).await?;
+    let parsed = match project {
+        ProjectRef::Modrinth { .. } => modrinth::parse_project_record(&payload),
+        ProjectRef::Hangar { .. } => hangar::parse_project(&payload),
+        ProjectRef::Spiget { .. } => spiget::parse_project_record(&payload),
+    };
+    let normalized = parsed.ok_or("Invalid plugin project record")?;
+    normalize_project(source, &normalized).ok_or_else(|| "Invalid plugin project record".into())
+}
+
 fn sort_projects(records: &mut [ProjectRecord], sort: SortMode) {
     match sort {
         SortMode::Relevance => (),
@@ -507,6 +545,111 @@ mod browser_tests {
         )
         .unwrap();
         assert_eq!(record.supported_versions, vec!["1.21.10".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn project_lookup_reads_and_normalizes_provider_detail_records() {
+        use crate::test_http::{client, LoopbackServer, Route};
+
+        let mock = LoopbackServer::start(
+            vec![
+                Route::json(
+                    "/v2/project/Vebnzrzj",
+                    json!({
+                        "id": "Vebnzrzj", "slug": "luckperms", "title": "LuckPerms",
+                        "description": "Permissions management.",
+                        "icon_url": "https://cdn.modrinth.com/icon.png", "downloads": 1200000
+                    }),
+                ),
+                Route::json(
+                    "/api/v1/projects/owner/luckperms",
+                    json!({
+                        "name": "LuckPerms", "namespace": {"owner": "owner", "slug": "luckperms"},
+                        "description": "Permissions management.",
+                        "avatarUrl": "https://hangar.papermc.io/icon.png", "stats": {"downloads": 4200}
+                    }),
+                ),
+                Route::json(
+                    "/v2/resources/9089",
+                    json!({
+                        "id": 9089, "name": "LuckPerms", "tag": "Permission management",
+                        "downloads": 8300, "icon": {"url": "https://spigotmc.org/icon.png"},
+                        "author": {"name": "Luck"}
+                    }),
+                ),
+            ],
+            3,
+        );
+        let base = mock.base.clone();
+        let http_client = client();
+        let modrinth = project_record_with_fetch(
+            &ProjectRef::Modrinth {
+                project_id: "Vebnzrzj".into(),
+            },
+            move |url| {
+                let local = Url::parse(&format!("{base}{}", url.path())).unwrap();
+                let client = http_client.clone();
+                async move { catalog::http::fetch_json(&client, local).await }
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(modrinth.id, "Vebnzrzj");
+        assert_eq!(modrinth.name, "LuckPerms");
+        assert_eq!(modrinth.summary, "Permissions management.");
+        assert_eq!(
+            modrinth.icon_url.as_deref(),
+            Some("https://cdn.modrinth.com/icon.png")
+        );
+
+        let base = mock.base.clone();
+        let http_client = client();
+        let hangar = project_record_with_fetch(
+            &ProjectRef::Hangar {
+                owner: "owner".into(),
+                slug: "luckperms".into(),
+            },
+            move |url| {
+                let local = Url::parse(&format!("{base}{}", url.path())).unwrap();
+                let client = http_client.clone();
+                async move { catalog::http::fetch_json(&client, local).await }
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(hangar.id, "owner/luckperms");
+        assert_eq!(hangar.name, "LuckPerms");
+        assert_eq!(hangar.summary, "Permissions management.");
+        assert_eq!(
+            hangar.icon_url.as_deref(),
+            Some("https://hangar.papermc.io/icon.png")
+        );
+
+        let base = mock.base.clone();
+        let http_client = client();
+        let spiget =
+            project_record_with_fetch(&ProjectRef::Spiget { resource_id: 9089 }, move |url| {
+                let local = Url::parse(&format!("{base}{}", url.path())).unwrap();
+                let client = http_client.clone();
+                async move { catalog::http::fetch_json(&client, local).await }
+            })
+            .await
+            .unwrap();
+        assert_eq!(spiget.id, "9089");
+        assert_eq!(spiget.name, "LuckPerms");
+        assert_eq!(spiget.summary, "Permission management");
+        assert_eq!(
+            spiget.icon_url.as_deref(),
+            Some("https://spigotmc.org/icon.png")
+        );
+        assert_eq!(
+            mock.finish(),
+            [
+                "/v2/project/Vebnzrzj",
+                "/api/v1/projects/owner/luckperms",
+                "/v2/resources/9089"
+            ]
+        );
     }
 
     #[test]
