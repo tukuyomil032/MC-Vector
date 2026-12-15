@@ -1047,6 +1047,11 @@ uint64_t uniffi_mcvector_ffi_fn_func_installed_plugins(RustBuffer server_id, int
 uint64_t uniffi_mcvector_ffi_fn_func_plugin_categories(RustBuffer source
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PLUGIN_PROJECT_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PLUGIN_PROJECT_RECORD
+uint64_t uniffi_mcvector_ffi_fn_func_plugin_project_record(RustBuffer project
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PLUGIN_README
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_PLUGIN_README
 uint64_t uniffi_mcvector_ffi_fn_func_plugin_readme(RustBuffer project
@@ -1889,6 +1894,12 @@ uint16_t uniffi_mcvector_ffi_checksum_func_installed_plugins(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_PLUGIN_CATEGORIES
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_PLUGIN_CATEGORIES
 uint16_t uniffi_mcvector_ffi_checksum_func_plugin_categories(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_PLUGIN_PROJECT_RECORD
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_PLUGIN_PROJECT_RECORD
+uint16_t uniffi_mcvector_ffi_checksum_func_plugin_project_record(void
     
 );
 #endif

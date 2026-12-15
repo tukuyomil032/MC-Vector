@@ -174,6 +174,17 @@ public final class ProviderRegistry {
             let key = provider == .claude ? "ANTHROPIC_API_KEY" : "OPENAI_API_KEY"
             environment[key] = settings.apiKey(for: provider)
         }
+        #if DEBUG
+            // Capture runs (debug builds): LIVE_CLAUDE_ENV="KEY=value KEY=value" reaches the CLI, e.g.
+            // CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 so the user's own CLAUDE.md does not steer a
+            // scripted conversation.
+            if provider == .claude, let extra = ProcessInfo.processInfo.environment["LIVE_CLAUDE_ENV"] {
+                for pair in extra.split(separator: " ") {
+                    let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+                    if parts.count == 2 { environment[parts[0]] = parts[1] }
+                }
+            }
+        #endif
         return environment
     }
 

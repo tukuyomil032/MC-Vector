@@ -364,10 +364,35 @@ private struct PluginPreviewView: View {
         }
     }
 
-    /// "1.21 – 1.21.4" for a run of versions, the single one otherwise.
-    static func versionRange(_ versions: [String]) -> String {
-        guard let first = versions.first, let last = versions.last, first != last else { return versions.first ?? "" }
+    static func versionRange(_ versions: [String]) -> String { GameVersionText.range(versions) }
+}
+
+/// Minecraft versions in short for the plugin card.
+enum GameVersionText {
+    /// "1.21 – 1.21.4" from the oldest to the newest, whatever order the source lists them in;
+    /// the single one otherwise.
+    static func range(_ versions: [String]) -> String {
+        let sorted = versions.sorted(by: isOlder)
+        guard let first = sorted.first, let last = sorted.last, first != last else { return sorted.first ?? "" }
         return "\(first) – \(last)"
+    }
+
+    /// Numeric order of dotted versions ("1.9" before "1.10"); other text sorts after numbers.
+    /// The same order as the Plugins screen's version list.
+    static func isOlder(_ lhs: String, _ rhs: String) -> Bool {
+        let left = lhs.split(separator: ".").map { Int($0) }
+        let right = rhs.split(separator: ".").map { Int($0) }
+        for index in 0..<max(left.count, right.count) {
+            let leftPart = index < left.count ? left[index] : 0
+            let rightPart = index < right.count ? right[index] : 0
+            if leftPart == rightPart { continue }
+            switch (leftPart, rightPart) {
+            case (let leftValue?, let rightValue?): return leftValue < rightValue
+            case (nil, _): return false
+            case (_, nil): return true
+            }
+        }
+        return lhs < rhs
     }
 }
 

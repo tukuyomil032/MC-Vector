@@ -17,7 +17,7 @@ struct AssistantSessionFactoryTests {
         let backend: FakeBackend
         let factory: AssistantSessionFactory
 
-        init() throws {
+        init(localizer: @escaping MCVectorAssistantLocalizer = { key, _ in key }) throws {
             root = FileManager.default.temporaryDirectory.appendingPathComponent(
                 "assistant-session-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -25,7 +25,8 @@ struct AssistantSessionFactoryTests {
             settings = AssistantSettings(defaults: UserDefaults(suiteName: suite)!)
             store = ConversationStore(rootDirectory: root)
             backend = FakeBackend()
-            factory = AssistantSessionFactory(settings: settings, store: store, backend: backend) { key, _ in key }
+            factory = AssistantSessionFactory(
+                settings: settings, store: store, backend: backend, localizer: localizer)
         }
 
         func cleanUp() {
@@ -70,6 +71,33 @@ struct AssistantSessionFactoryTests {
         await #expect(throws: (any Error).self) {
             _ = try await rpc(url: url, token: String(authorization.dropFirst(7)), method: "tools/list")
         }
+    }
+
+    @Test func sessionLocalizerReachesCoreErrorsReturnedByItsTools() async throws {
+        let harness = try Harness(localizer: { key, _ in
+            key == "error.server.not_found" ? "App localized server error" : key
+        })
+        defer { harness.cleanUp() }
+        harness.backend.withState {
+            $0.serverPropertiesFailure = ("server.not_found", "Core English message")
+        }
+        let session = try await harness.factory.startSession(serverID: "srv", control: nil)
+
+        let policy = try #require(session.model.toolPolicy)
+        guard case .http(_, let url, let headers)? = policy.mcpServers.first,
+            let authorization = headers["Authorization"]
+        else {
+            Issue.record("expected an http server")
+            return
+        }
+        let reply = try await rpc(
+            url: url, token: String(authorization.dropFirst(7)), method: "tools/call",
+            params: ["name": "get_server_properties", "arguments": [:]])
+        let result = try #require(reply["result"] as? [String: Any])
+        #expect(result["isError"] as? Bool == true)
+        let content = try #require(result["content"] as? [[String: Any]])
+        #expect(content.first?["text"] as? String == "App localized server error")
+        await session.end()
     }
 
     @Test func aChangedConversationIsSavedUnderItsServerAndCanBeRestored() async throws {

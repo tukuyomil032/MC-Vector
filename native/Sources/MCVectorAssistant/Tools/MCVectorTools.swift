@@ -13,6 +13,7 @@ struct MCVectorToolContext: Sendable {
     let backend: any AssistantBackend
     let choices: ApprovalChoiceStore
     let plugins: PluginRecordCache
+    let localizer: MCVectorAssistantLocalizer
     /// Called after `create_server` succeeds, so the app can bind the conversation to the new server.
     let onServerCreated: @Sendable (CreatedServerInfo) async -> Void
 
@@ -21,13 +22,29 @@ struct MCVectorToolContext: Sendable {
         backend: any AssistantBackend,
         plugins: PluginRecordCache,
         choices: ApprovalChoiceStore = ApprovalChoiceStore(),
+        localizer: @escaping MCVectorAssistantLocalizer = MCVectorAssistantLocalization.bundleLocalizer,
         onServerCreated: @escaping @Sendable (CreatedServerInfo) async -> Void
     ) {
         self.binding = binding
         self.backend = backend
         self.plugins = plugins
         self.choices = choices
+        self.localizer = localizer
         self.onServerCreated = onServerCreated
+    }
+
+    /// Core errors carry stable codes; tool errors should use the app's language catalog.
+    /// Unknown codes fall back to the generic catalog entry, then the core's English message.
+    func errorMessage(for error: any Error) -> String {
+        guard let coreError = error as? CoreError else { return error.localizedDescription }
+
+        let key = coreError.localizationKey
+        let localized = localizer(key, [:])
+        if localized != key { return localized }
+
+        let fallbackKey = "error.unknown"
+        let fallback = localizer(fallbackKey, [:])
+        return fallback == fallbackKey ? coreError.message : fallback
     }
 
     /// The conversation's server, or the error the model sees when there is none.
@@ -89,7 +106,7 @@ public enum MCVectorTools {
     private static func getServerProperties(_ context: MCVectorToolContext) -> MCPTool {
         tool(
             "get_server_properties", "Read the server's server.properties as key/value pairs.",
-            properties: [:], required: [], readOnly: true
+            properties: [:], required: [], context: context, readOnly: true
         ) { _ in
             let entries = try await context.backend.serverProperties(id: try context.requireServerID())
             let text = entries.map { "\($0.key)=\($0.value)" }.joined(separator: "\n")
@@ -108,7 +125,7 @@ public enum MCVectorTools {
             properties: [
                 "changes": stringMap("Property names and their new values, for example {\"max-players\": \"30\"}.")
             ],
-            required: ["changes"], destructive: false
+            required: ["changes"], context: context, destructive: false
         ) { arguments in
             let changes = try arguments.scalarMap("changes")
             try PropertiesText.validate(changes: changes)
@@ -133,7 +150,8 @@ public enum MCVectorTools {
         tool(
             "read_config_file",
             "Read a text configuration file inside the server folder (for example bukkit.yml or plugins/Essentials/config.yml).",
-            properties: ["path": string("Path relative to the server folder.")], required: ["path"], readOnly: true
+            properties: ["path": string("Path relative to the server folder.")], required: ["path"],
+            context: context, readOnly: true
         ) { arguments in
             let path = try ServerPath.validated(try arguments.string("path"))
             let document = try await context.backend.readText(id: try context.requireServerID(), relative: path)
@@ -153,7 +171,7 @@ public enum MCVectorTools {
             properties: [
                 "path": string("Path relative to the server folder."),
                 "content": string("The complete new contents of the file."),
-            ], required: ["path", "content"], destructive: false
+            ], required: ["path", "content"], context: context, destructive: false
         ) { arguments in
             let path = try ServerPath.validatedForWrite(try arguments.string("path"))
             let content = try arguments.string("content")
@@ -184,7 +202,7 @@ public enum MCVectorTools {
             properties: [
                 "query": string("Search terms, for example \"homes\" or \"world protection\"."),
                 "source": string("Optional: modrinth, hangar or spigot. Searches every supported source when omitted."),
-            ], required: ["query"], readOnly: true
+            ], required: ["query"], context: context, readOnly: true
         ) { arguments in
             let query = try arguments.string("query").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !query.isEmpty else { throw ToolArgumentError("The query must not be empty.") }
@@ -212,7 +230,7 @@ public enum MCVectorTools {
                 switch outcome.result {
                 case .success(let page): records += page.items
                 case .failure(let error):
-                    failures.append("\(outcome.source.displayName): \(error.localizedDescription)")
+                    failures.append("\(outcome.source.displayName): \(context.errorMessage(for: error))")
                 }
             }
             if records.isEmpty, !failures.isEmpty {
@@ -225,7 +243,7 @@ public enum MCVectorTools {
 
     private struct SearchOutcome: Sendable {
         let source: PluginSourceName
-        let result: Result<PluginSearchPage, CoreError>
+        let result: Result<PluginSearchPage, any Error>
     }
 
     private static func searchEachSource(
@@ -244,13 +262,7 @@ public enum MCVectorTools {
                             index,
                             SearchOutcome(source: source, result: .success(try await backend.searchPlugins(input)))
                         )
-                    } catch {
-                        let core =
-                            (error as? CoreError)
-                            ?? CoreError(
-                                code: "internal.unknown", message: error.localizedDescription, retryable: false)
-                        return (index, SearchOutcome(source: source, result: .failure(core)))
-                    }
+                    } catch { return (index, SearchOutcome(source: source, result: .failure(error))) }
                 }
             }
             var collected: [(Int, SearchOutcome)] = []
@@ -302,7 +314,7 @@ public enum MCVectorTools {
     private static func listPlugins(_ context: MCVectorToolContext) -> MCPTool {
         tool(
             "list_plugins", "List the plugins or mods installed on the server.", properties: [:], required: [],
-            readOnly: true
+            context: context, readOnly: true
         ) { _ in
             let serverID = try context.requireServerID()
             let installed = try await context.backend.installedPlugins(id: serverID)
@@ -340,7 +352,7 @@ public enum MCVectorTools {
                 "id": string("The plugin id exactly as search_plugins returned it, for example modrinth:AANobbMI."),
                 "source": string("Optional: modrinth, hangar or spigot. Only needed when the id has no source prefix."),
                 "version": string("Optional version ID or name to preselect for approval."),
-            ], required: ["id"], destructive: false
+            ], required: ["id"], context: context, destructive: false
         ) { arguments in
             let reference = try PluginReference.parse(
                 id: try arguments.string("id"), source: try arguments.optionalString("source"))
@@ -348,6 +360,8 @@ public enum MCVectorTools {
             let requested = try choices?.pluginVersionID ?? arguments.optionalString("version")
             let serverID = try context.requireServerID()
             guard let project = reference.project else { throw ToolArgumentError("The plugin id is not valid.") }
+            let record = await resolvePluginRecord(
+                reference: reference, project: project, backend: context.backend, cache: context.plugins)
             let profile = try await context.backend.serverProfile(id: serverID)
             let versions = try await context.backend.pluginVersions(project: project, software: profile.software)
             let versionID =
@@ -364,7 +378,7 @@ public enum MCVectorTools {
                 token: token, confirmedDependencyIDs: prepared.missingDependencyIds)
             let directory = prepared.targetDirectory
             let files = result.installedFileNames.map { "\(directory)/\($0)" }
-            let name = main?.title ?? reference.id
+            let name = record?.name ?? main?.title ?? reference.id
             let text =
                 "Installed \(name)\(main.map { " \($0.version)" } ?? "") as \(files.joined(separator: ", ")). Restart the server to load it."
             return MCPToolResult(
@@ -412,7 +426,7 @@ public enum MCVectorTools {
             "remove_plugin",
             "Remove an installed plugin or mod by its file name (see list_plugins). Its configuration folder is kept. The server must be stopped.",
             properties: ["file_name": string("The jar's file name, for example EssentialsX-2.21.0.jar.")],
-            required: ["file_name"], destructive: true
+            required: ["file_name"], context: context, destructive: true
         ) { arguments in
             let fileName = try ServerPath.validatedFileName(try arguments.string("file_name"))
             let serverID = try context.requireServerID()
@@ -435,7 +449,7 @@ public enum MCVectorTools {
     private static func serverStatus(_ context: MCVectorToolContext) -> MCPTool {
         tool(
             "get_server_status", "Check whether the server is running, and how many players are online.",
-            properties: [:], required: [], readOnly: true
+            properties: [:], required: [], context: context, readOnly: true
         ) { _ in
             let control = try context.requireControl()
             _ = try context.requireServerID()
@@ -447,7 +461,10 @@ public enum MCVectorTools {
 
     private static func serverControl(_ name: String, _ description: String, _ context: MCVectorToolContext) -> MCPTool
     {
-        tool(name, description, properties: [:], required: [], destructive: name != "start_server") { _ in
+        tool(
+            name, description, properties: [:], required: [], context: context,
+            destructive: name != "start_server"
+        ) { _ in
             let control = try context.requireControl()
             _ = try context.requireServerID()
             let wasRunning = await control.isRunning
@@ -496,7 +513,8 @@ public enum MCVectorTools {
         tool(
             "send_command",
             "Send one command to the running server's console, without the leading slash (for example \"say hello\" or \"whitelist add Steve\").",
-            properties: ["command": string("The console command.")], required: ["command"], destructive: false
+            properties: ["command": string("The console command.")], required: ["command"], context: context,
+            destructive: false
         ) { arguments in
             let command = try normalizedCommand(try arguments.string("command"))
             let serverID = try context.requireServerID()
@@ -515,7 +533,7 @@ public enum MCVectorTools {
             properties: [
                 "lines": integer("How many lines to return (1 to 500). Defaults to 100.", minimum: 1, maximum: 500)
             ],
-            required: [], readOnly: true
+            required: [], context: context, readOnly: true
         ) { arguments in
             let count = try arguments.optionalInt("lines", in: 1...500) ?? 100
             let control = try context.requireControl()
@@ -580,7 +598,7 @@ public enum MCVectorTools {
                     maximum: 131_072),
                 "port": integer(
                     "The server port from 1024 to 65535. Defaults to 25565.", minimum: 1024, maximum: 65535),
-            ], required: ["name", "software", "version"], destructive: false
+            ], required: ["name", "software", "version"], context: context, destructive: false
         ) { arguments in
             let request = try serverRequest(arguments, backend: context.backend)
             let input = NewServerInput(
@@ -677,7 +695,8 @@ public enum MCVectorTools {
         return specs.map { name, properties, required, readOnly in
             tool(
                 name, name.replacingOccurrences(of: "_", with: " ") + ". Operates only on the conversation's server.",
-                properties: properties, required: required, readOnly: readOnly, destructive: !readOnly
+                properties: properties, required: required, context: context, readOnly: readOnly,
+                destructive: !readOnly
             ) { args in
                 let serverID = try context.requireServerID()
                 try managementArguments(name, args)
@@ -749,11 +768,14 @@ public enum MCVectorTools {
 
     // MARK: Schema helpers
 
+    // The per-tool server context is needed for localized failures in the common handler.
+    // swiftlint:disable:next function_parameter_count
     private static func tool(
         _ name: String,
         _ description: String,
         properties: [String: MCPValue],
         required: [String],
+        context: MCVectorToolContext,
         readOnly: Bool? = nil,
         destructive: Bool? = nil,
         run: @escaping @Sendable (ToolArguments) async throws -> MCPToolResult
@@ -775,7 +797,7 @@ public enum MCVectorTools {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                return MCPToolResult(text: error.localizedDescription, isError: true)
+                return MCPToolResult(text: context.errorMessage(for: error), isError: true)
             }
         }
     }

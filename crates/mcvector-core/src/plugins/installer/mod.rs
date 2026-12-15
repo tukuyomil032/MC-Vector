@@ -189,6 +189,12 @@ impl From<String> for InstallError {
     }
 }
 
+impl From<&str> for InstallError {
+    fn from(message: &str) -> Self {
+        Self::new(InstallErrorKind::Unknown, message)
+    }
+}
+
 impl From<download::DownloadError> for InstallError {
     fn from(error: download::DownloadError) -> Self {
         use download::DownloadErrorKind;
@@ -617,15 +623,10 @@ fn validate_modrinth_version_project(project_id: &str, version: &Value) -> Resul
     Ok(())
 }
 
-async fn modrinth_artifact(
-    project_id: &str,
-    version: Value,
+fn validate_modrinth_version_compatibility(
+    version: &Value,
     server: &MinecraftServer,
-    dependency: bool,
-) -> Result<(Artifact, Vec<Value>), String> {
-    let identity = modrinth::project_identity(project_id).await?;
-    let canonical_id = text(&identity, "id");
-    validate_modrinth_version_project(canonical_id, &version)?;
+) -> Result<(), InstallError> {
     let (loader, _) = loader(&server.software)?;
     if !strings(&version["gameVersions"])
         .iter()
@@ -634,8 +635,24 @@ async fn modrinth_artifact(
             .iter()
             .any(|value| value == loader)
     {
-        return Err("Modrinth version is incompatible with the server profile".into());
+        return Err(InstallError::new(
+            InstallErrorKind::Incompatible,
+            "Modrinth version is incompatible with the server profile",
+        ));
     }
+    Ok(())
+}
+
+async fn modrinth_artifact(
+    project_id: &str,
+    version: Value,
+    server: &MinecraftServer,
+    dependency: bool,
+) -> Result<(Artifact, Vec<Value>), InstallError> {
+    let identity = modrinth::project_identity(project_id).await?;
+    let canonical_id = text(&identity, "id");
+    validate_modrinth_version_project(canonical_id, &version)?;
+    validate_modrinth_version_compatibility(&version, server)?;
     let file_name = basename(text(&version, "fileName"))?.to_string();
     if !file_name.to_ascii_lowercase().ends_with(".jar") {
         return Err("Provider artifact must be a JAR file".into());
@@ -677,13 +694,23 @@ async fn modrinth_artifact(
     ))
 }
 
-async fn latest_modrinth(project: &str, server: &MinecraftServer) -> Result<Value, String> {
-    let (loader, _) = loader(&server.software)?;
-    let version = modrinth::compatible_version(project, loader, &server.version).await?;
+fn require_latest_modrinth_version(version: Value) -> Result<Value, InstallError> {
     if version.is_null() {
-        return Err("No compatible Modrinth version is available".into());
+        Err(InstallError::new(
+            InstallErrorKind::Incompatible,
+            "No compatible Modrinth version is available",
+        ))
+    } else {
+        Ok(version)
     }
-    modrinth::install_version(text(&version, "id")).await
+}
+
+async fn latest_modrinth(project: &str, server: &MinecraftServer) -> Result<Value, InstallError> {
+    let (loader, _) = loader(&server.software)?;
+    let version = require_latest_modrinth_version(
+        modrinth::compatible_version(project, loader, &server.version).await?,
+    )?;
+    Ok(modrinth::install_version(text(&version, "id")).await?)
 }
 
 fn requested_version_id<'a>(
@@ -735,7 +762,7 @@ async fn resolve(
     server: &MinecraftServer,
     installed_files: &BTreeMap<String, String>,
     allow_debug_e2e: bool,
-) -> Result<(Vec<Artifact>, Option<String>), String> {
+) -> Result<(Vec<Artifact>, Option<String>), InstallError> {
     #[cfg(not(debug_assertions))]
     let _ = allow_debug_e2e;
     #[cfg(debug_assertions)]
@@ -1074,7 +1101,19 @@ impl PluginInstaller {
         application_identifier: &str,
         request: PrepareRequest,
     ) -> Result<InstallPreview, String> {
-        self.prepare_replacement(app_data, registry, application_identifier, request, None)
+        self.prepare_typed(app_data, registry, application_identifier, request)
+            .await
+            .map_err(|error| error.message)
+    }
+
+    pub async fn prepare_typed(
+        &self,
+        app_data: &Path,
+        registry: &ServerRegistry,
+        application_identifier: &str,
+        request: PrepareRequest,
+    ) -> Result<InstallPreview, InstallError> {
+        self.prepare_replacement_typed(app_data, registry, application_identifier, request, None)
             .await
     }
 
@@ -1086,6 +1125,25 @@ impl PluginInstaller {
         request: PrepareRequest,
         original_hash: Option<&str>,
     ) -> Result<InstallPreview, String> {
+        self.prepare_replacement_typed(
+            app_data,
+            registry,
+            application_identifier,
+            request,
+            original_hash,
+        )
+        .await
+        .map_err(|error| error.message)
+    }
+
+    async fn prepare_replacement_typed(
+        &self,
+        app_data: &Path,
+        registry: &ServerRegistry,
+        application_identifier: &str,
+        request: PrepareRequest,
+        original_hash: Option<&str>,
+    ) -> Result<InstallPreview, InstallError> {
         let registry_worker = registry.clone();
         let app_data_worker = app_data.to_path_buf();
         let server_id = request.server_id.clone();

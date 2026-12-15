@@ -12951,6 +12951,20 @@ public func pluginCategories(source: PluginSource)async throws  -> [PluginCatego
             errorHandler: FfiConverterTypeFfiError_lift
         )
 }
+public func pluginProjectRecord(project: PluginProject)async throws  -> PluginProjectRecord  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_mcvector_ffi_fn_func_plugin_project_record(FfiConverterTypePluginProject_lower(project)
+                )
+            },
+            pollFunc: ffi_mcvector_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_mcvector_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_mcvector_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypePluginProjectRecord_lift,
+            errorHandler: FfiConverterTypeFfiError_lift
+        )
+}
 public func pluginReadme(project: PluginProject)async throws  -> String?  {
     return
         try  await uniffiRustCallAsync(
@@ -13360,6 +13374,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_plugin_categories() != 27236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_plugin_project_record() != 1296) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_plugin_readme() != 16578) {

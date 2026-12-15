@@ -65,8 +65,8 @@ AIAssistantUI/Common/MCPGlyph.swift  # Core Animation glyph
 AIAssistantUI/Common/RenderBudget.swift  # frame pacing for SwiftUI
 AIAssistantUI/Common/RetainedEnvironment.swift  # SwiftUI environment plumbing
 AIAssistantUI/Common/WorkingIndicators.swift  # SwiftUI animation
-AIAssistantUI/Composer/ApprovalPreviewViews.swift  # SwiftUI cards; the previews they draw are tested in Core and MCVectorAssistant
 AIAssistantUI/Composer/ApprovalPreviewSample.swift  # SwiftUI card body from sample data for the UI Playground
+AIAssistantUI/Composer/ApprovalCardCapture.swift  # debug-only: the runtime's approvals in the real ApprovalCard, for native/scripts/parts.sh
 AIAssistantUI/Common/AssistantMark.swift  # draws the Apple Intelligence symbol in colour; nothing is decided
 AIAssistantUI/Composer/AttachmentFlight.swift  # SwiftUI animation
 AIAssistantUI/Composer/ComposerTextView.swift  # AppKit text view

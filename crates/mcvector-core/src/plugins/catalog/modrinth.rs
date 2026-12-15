@@ -160,8 +160,34 @@ pub async fn version_by_id(version_id: &str) -> Result<Value, String> {
 }
 
 pub async fn project_identity(project_id: &str) -> Result<Value, String> {
-    let payload = http::get(http::endpoint(API, &["project", project_id])?).await?;
+    let payload = http::get(project_url(project_id)?).await?;
     Ok(parse_identity(&payload).unwrap_or(Value::Null))
+}
+
+pub(in crate::plugins) fn project_url(project_id: &str) -> Result<reqwest::Url, String> {
+    http::endpoint(API, &["project", project_id])
+}
+
+pub(in crate::plugins) fn parse_project_record(payload: &Value) -> Option<Value> {
+    let (id, slug, title) = (
+        string(&payload["id"]),
+        string(&payload["slug"]),
+        string(&payload["title"]),
+    );
+    if id.is_empty() || slug.is_empty() || title.is_empty() {
+        return None;
+    }
+    Some(json!({
+        "project_id": id,
+        "slug": slug,
+        "title": title,
+        "author": string(&payload["author"]),
+        "description": string(&payload["description"]),
+        "icon_url": string(&payload["icon_url"]),
+        "downloads": payload["downloads"].as_u64().unwrap_or_default(),
+        "compatibility": "unknown",
+        "supportedVersions": []
+    }))
 }
 
 pub async fn project_body(project_id: &str) -> Result<Option<String>, String> {

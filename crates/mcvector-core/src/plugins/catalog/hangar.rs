@@ -81,7 +81,7 @@ fn parse_search(payload: &Value) -> Value {
     json!({"result": projects, "pagination": payload["pagination"]})
 }
 
-fn parse_project(project: &Value) -> Option<Value> {
+pub(in crate::plugins) fn parse_project(project: &Value) -> Option<Value> {
     let name = string(&project["name"]);
     let owner = string(&project["namespace"]["owner"]);
     let slug = string(&project["namespace"]["slug"]);
@@ -94,6 +94,10 @@ fn parse_project(project: &Value) -> Option<Value> {
             "stars":project["stats"]["stars"].as_f64().unwrap_or(0.0)},
         "description":string(&project["description"]), "avatarUrl":string(&project["avatarUrl"])}),
     )
+}
+
+pub(in crate::plugins) fn project_url(owner: &str, slug: &str) -> Result<reqwest::Url, String> {
+    http::endpoint(API, &["projects", owner, slug])
 }
 
 pub async fn versions(

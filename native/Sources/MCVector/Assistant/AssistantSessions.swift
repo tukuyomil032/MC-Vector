@@ -25,13 +25,16 @@ final class AssistantSessions {
     let factory: AssistantSessionFactory
     private let runtime: ServerRuntime
     private let app: AppState
+    private let localizer: MCVectorAssistantLocalizer
 
     init(app: AppState, runtime: ServerRuntime, settings: AssistantSettings) {
         self.app = app
         self.runtime = runtime
+        let localizer: MCVectorAssistantLocalizer = { key, arguments in L10n.t(key, arguments) }
+        self.localizer = localizer
         factory = AssistantSessionFactory(
             settings: settings,
-            localizer: { key, arguments in L10n.t(key, arguments) }
+            localizer: localizer
         )
         // The chat UI's strings come from the app's catalog (Japanese and English).
         AssistantStrings.lookup = { key, arguments in
@@ -59,6 +62,8 @@ final class AssistantSessions {
                     await self?.serverCreated(info, session: session)
                 }
                 states[key] = .ready(session)
+            } catch let error as AssistantSessionError {
+                states[key] = .failed(error.message(using: localizer))
             } catch {
                 states[key] = .failed(error.localizedDescription)
             }

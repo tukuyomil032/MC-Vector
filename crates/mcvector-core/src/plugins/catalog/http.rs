@@ -82,7 +82,7 @@ pub(in crate::plugins) async fn get(url: Url) -> Result<Value, String> {
     fetch_json(client()?, url).await
 }
 
-async fn fetch_json(client: &Client, url: Url) -> Result<Value, String> {
+pub(in crate::plugins) async fn fetch_json(client: &Client, url: Url) -> Result<Value, String> {
     let response = client
         .get(url)
         .header("Accept", "application/json")

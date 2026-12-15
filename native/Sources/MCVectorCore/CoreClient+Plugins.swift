@@ -59,6 +59,10 @@ extension CoreClient {
         try await detachedCall { try await MCVectorCore.searchPlugins(input: input) }
     }
 
+    public static func pluginProjectRecord(project: PluginProject) async throws(CoreError) -> PluginProjectRecord {
+        try await detachedCall { try await MCVectorCore.pluginProjectRecord(project: project) }
+    }
+
     /// Published versions for the detail view (empty for SpigotMC).
     public static func pluginVersions(
         project: PluginProject, software: String
