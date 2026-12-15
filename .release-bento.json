@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "MC-Vector",
+    "hero_word": "MC-Vector",
+    "tagline": "Minecraft server management for your Mac",
+    "colors": {
+      "primary": "#0A84FF",
+      "secondary": "#5AC8FA",
+      "accent": "#0A84FF",
+      "accent_gradient": ["#0040DD", "#0A84FF", "#5AC8FA"],
+      "field": "#E9E9E9",
+      "surface_light": "#FFFFFF",
+      "surface_dark": "#1E1E21",
+      "ink_light": "#1D1D1F",
+      "ink_dark": "#FFFFFF"
+    },
+    "typography": {"display": "SF Pro", "label_weight": "medium", "hero_weight": "semibold"},
+    "proper_nouns": [
+      "MC-Vector", "AI Assistant", "MCP", "Claude Code", "Codex", "Liquid Glass", "Plugins",
+      "Console", "Files", "Backups", "Finder"
+    ]
+  },
+  "hero": {"backdrop": ["aurora"], "wallpaper": null, "recipe": "glass-milky", "focus_y": 0.55},
+  "app_icon": {"source": "native/Resources/AppIcon.icns"},
+  "labels": {"language": "en"},
+  "paths": {
+    "work_dir": "native/.build/release-art",
+    "parts_dir": "native/.build/parts/{locale}",
+    "bentokit": "native/.build/bentokit"
+  },
+  "capture": {
+    "command": "native/scripts/parts.sh --locale {locale} {ids}",
+    "list": "native/scripts/parts.sh --list",
+    "notes": "Writes native/.build/parts/<locale>/<id>.png and parts.json. Builds the debug app first (add --no-build to skip). Window, toolbar and popover parts need Screen Recording for the terminal; toolbar drags need Accessibility for the debug app. Chat parts use the newest saved conversation of server-1 (--thread). New parts go in native/Sources/MCVector/Capture/Parts/PartsCatalog.swift with a test in PartsCatalogTests."
+  },
+  "icons": {"palette": ["#0A84FF", "#5AC8FA", "#BF5AF2"], "weight": "semibold", "size": 300},
+  "releases": [
+    {
+      "version": "0.0.2-beta.1",
+      "date": "2026-12-07",
+      "template": "macos",
+      "image": "native/.build/release-art/mcv/B.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        {"id": "glass", "label": "Liquid Glass everywhere", "kind": "render-peek"},
+        {"id": "customize", "label": "Customize the toolbar", "kind": "wall-float"},
+        {"id": "version", "label": "MC-Vector", "kind": "version-lockup"},
+        {"id": "haptics", "label": "Trackpad haptics", "kind": "icon"},
+        {"id": "pickers", "label": "Compact pickers", "kind": "icon-beside"},
+        {"id": "toolbar", "label": "Finder-style toolbar", "kind": "render-float"},
+        {"id": "backup-blur", "label": "Backups sharpen as they save", "kind": "render-float"},
+        {"id": "backup-cards", "label": "Glass backup buttons", "kind": "render-float"},
+        {"id": "console-search", "label": "Glass search in Console", "kind": "render-float"},
+        {"id": "tearoff", "label": "Jump button tears off", "kind": "render-peek"},
+        {"id": "server", "label": "Quick server picker", "kind": "wall-float"},
+        {"id": "speed", "label": "Instant backup list", "kind": "icon"},
+        {"id": "dent", "label": "Folders dent on drop", "kind": "render-float"},
+        {"id": "crumbs", "label": "Glass breadcrumbs", "kind": "render-beside"}
+      ]
+    },
+    {
+      "version": "0.0.2-beta.2",
+      "date": "2026-12-11",
+      "template": "mcv-beta2",
+      "template_file": "native/.build/release-art/mcv-beta2/template-beta2.json",
+      "image": "native/.build/release-art/mcv-beta2/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        {"id": "general", "label": "Side panel or its own window", "kind": "render-float"},
+        {"id": "permissions", "label": "Per-tool permissions", "kind": "render-float"},
+        {"id": "version", "label": "MC-Vector", "kind": "version-lockup"},
+        {"id": "mark", "label": "Built-in AI assistant", "kind": "icon-beside"},
+        {"id": "drag", "label": "Plugin switches in the toolbar", "kind": "render-float"},
+        {"id": "updates", "label": "Automatic update checks", "kind": "render-beside"},
+        {"id": "effort", "label": "Effort for every model", "kind": "render-float"},
+        {"id": "puzzle", "label": "Plugins by asking", "kind": "icon-beside"},
+        {"id": "hammer", "label": "34 MCP server tools", "kind": "icon-beside"},
+        {"id": "approval", "label": "Pick the plugin version", "kind": "render-float"},
+        {"id": "hub", "label": "AI Assistant settings", "kind": "render-float"}
+      ]
+    }
+  ]
+}
