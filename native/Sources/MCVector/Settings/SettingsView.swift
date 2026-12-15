@@ -247,23 +247,7 @@ struct AboutPane: View {
                     }
                 }
             }
-            Section(L10n.t("native.settings.updateCheck")) {
-                SettingsRow(
-                    key: "settings.update.channelLabel",
-                    note: AppGeneralPane.channelNoteKey(updater.channel.rawValue).map { L10n.t($0) }
-                ) {
-                    Picker(L10n.t("settings.update.channelLabel"), selection: channel) {
-                        ForEach(UpdateChannel.allCases) { channel in
-                            Text(L10n.t("settings.update.channels.\(channel.rawValue)")).tag(channel)
-                        }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                Toggle(L10n.t("native.settings.automaticUpdateChecks"), isOn: automaticChecks)
-                    .disabled(!updater.canCheck)
-                    .help(updater.canCheck ? "" : L10n.t("native.settings.updatesUnavailable"))
-            }
+            UpdateCheckSection()
             Section {
                 LabeledContent(L10n.t("native.settings.support")) {
                     VStack(alignment: .trailing, spacing: 10) {
@@ -304,6 +288,37 @@ struct AboutPane: View {
         }
     }
 
+    /// "MC-Vector Native 0.1.0 (1339) · Checked 2 hours ago" once a check has run.
+    nonisolated static func versionLine(_ version: String, checked: String?) -> String {
+        guard let checked, !checked.isEmpty else { return version }
+        return "\(version) · \(checked)"
+    }
+}
+
+/// About › Update check: the channel and whether Sparkle checks on its own.
+struct UpdateCheckSection: View {
+    @Environment(AppUpdater.self) private var updater
+
+    var body: some View {
+        Section(L10n.t("native.settings.updateCheck")) {
+            SettingsRow(
+                key: "settings.update.channelLabel",
+                note: AppGeneralPane.channelNoteKey(updater.channel.rawValue).map { L10n.t($0) }
+            ) {
+                Picker(L10n.t("settings.update.channelLabel"), selection: channel) {
+                    ForEach(UpdateChannel.allCases) { channel in
+                        Text(L10n.t("settings.update.channels.\(channel.rawValue)")).tag(channel)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            Toggle(L10n.t("native.settings.automaticUpdateChecks"), isOn: automaticChecks)
+                .disabled(!updater.canCheck)
+                .help(updater.canCheck ? "" : L10n.t("native.settings.updatesUnavailable"))
+        }
+    }
+
     private var channel: Binding<UpdateChannel> {
         Binding(
             get: { updater.channel },
@@ -314,12 +329,6 @@ struct AboutPane: View {
         Binding(
             get: { updater.automaticallyChecksForUpdates },
             set: { updater.setAutomaticallyChecksForUpdates($0) })
-    }
-
-    /// "MC-Vector Native 0.1.0 (1339) · Checked 2 hours ago" once a check has run.
-    nonisolated static func versionLine(_ version: String, checked: String?) -> String {
-        guard let checked, !checked.isEmpty else { return version }
-        return "\(version) · \(checked)"
     }
 }
 

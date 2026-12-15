@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; removed Hydra and capture hooks; retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; removed Hydra and capture hooks (a debug-only switch opens the chip's popover for the host's part captures); retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -123,7 +123,16 @@ struct ModelEffortButton: View {
             ModelEffortPanel(threadID: thread.id, hasHistory: hasHistory)
                 .presentedChrome()
         }
-        .task(id: thread.provider) { await registry.loadCatalog(thread.provider) }
+        .task(id: thread.provider) {
+            await registry.loadCatalog(thread.provider)
+            #if DEBUG
+                if CaptureRun.opensModelPopover, !compact {
+                    // Once the chip has its width, as a click would find it.
+                    try? await Task.sleep(for: .milliseconds(500))
+                    isPresented = true
+                }
+            #endif
+        }
     }
 
     private func helpText(current: ModelOption?) -> String {

@@ -201,6 +201,17 @@ public actor MCPServer {
         toolsByName[tool.name] = tool
     }
 
+    #if DEBUG
+        /// Capture tooling (debug builds): runs a registered tool's handler directly, as a
+        /// `tools/call` request would, without going through the HTTP listener.
+        public func callToolForCapture(named name: String, arguments: MCPValue) async throws -> MCPToolResult {
+            guard let tool = toolsByName[name] else {
+                return MCPToolResult(text: "Unknown tool: \(name)", isError: true)
+            }
+            return try await tool.handler(arguments)
+        }
+    #endif
+
     /// Starts listening on a free port at `127.0.0.1` and returns the MCP endpoint.
     @discardableResult
     public func start() async throws -> URL {

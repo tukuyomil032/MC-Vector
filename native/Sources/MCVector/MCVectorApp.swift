@@ -14,6 +14,9 @@ enum Launcher {
     @MainActor
     static func main() {
         Preflight.run()
+        #if DEBUG
+            if PartsRenderer.isRequested { PartsRenderer.runAndExit() }
+        #endif
         MCVectorApp.main()
     }
 }

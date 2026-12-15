@@ -58,6 +58,14 @@ public final class AssistantSession {
         self.hooks = hooks
     }
 
+    #if DEBUG
+        /// Capture tooling (debug builds): runs one of this conversation's MC-Vector tools the way
+        /// the CLI would call it, e.g. `search_plugins` before an install card, as the model does.
+        public func callToolForCapture(_ name: String, arguments: JSONValue) async throws -> MCPToolResult {
+            try await mcp.callToolForCapture(named: name, arguments: MCPValue(arguments))
+        }
+    #endif
+
     /// Saves the conversation, stops the CLI and shuts the tool server down. Safe to call twice.
     public func end() async {
         guard !isEnded else { return }

@@ -75,6 +75,14 @@ final class ClaudeSession: ProviderSession {
         } else {
             arguments += ["--session-id", sessionID]
         }
+        #if DEBUG
+            // Capture runs (debug builds): LIVE_CLAUDE_ARGS adds CLI options, e.g.
+            // "--setting-sources project,local" so the user's own language setting and hooks do
+            // not steer a scripted conversation (with LIVE_CLAUDE_ENV for CLAUDE.md).
+            if let extra = ProcessInfo.processInfo.environment["LIVE_CLAUDE_ARGS"], !extra.isEmpty {
+                arguments += extra.split(separator: " ").map(String.init)
+            }
+        #endif
         return arguments
     }
 
