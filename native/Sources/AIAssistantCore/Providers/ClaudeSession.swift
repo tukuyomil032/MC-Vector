@@ -28,6 +28,7 @@ final class ClaudeSession: ProviderSession {
     private var pendingControl = PendingReplies<JSONValue>()
     private var controlCounter = 0
     private var turnActive = false
+    private var hasEmittedAssistantText = false
     private var interruptRequested = false
     private var isStopping = false
     private var permissionMode: String
@@ -138,6 +139,7 @@ final class ClaudeSession: ProviderSession {
         }
         content.append(["type": "text", "text": .string(input.text)])
         turnActive = true
+        hasEmittedAssistantText = false
         interruptRequested = false
         onEvent?(.turnStarted(providerTurnID: nil))
         process.send([
@@ -201,7 +203,7 @@ final class ClaudeSession: ProviderSession {
         ])
     }
 
-    private func handle(_ message: JSONValue) {
+    func handle(_ message: JSONValue) {
         switch message["type"]?.string {
         case "control_response":
             guard let response = message["response"], let requestID = response["request_id"]?.string else { return }
@@ -297,8 +299,10 @@ final class ClaudeSession: ProviderSession {
             stream.messageID = event["message"]?["id"]?.string ?? UUID().uuidString
             stream.blockIDs = [:]
         case "content_block_start":
-            guard let index = event["index"]?.int, let block = event["content_block"] else { return }
-            let id = "\(stream.messageID ?? "message")-\(index)"
+            guard let messageID = stream.messageID, let index = event["index"]?.int,
+                let block = event["content_block"]
+            else { return }
+            let id = "\(messageID)-\(index)"
             if block["type"]?.string == "text" || block["type"]?.string == "thinking" { stream.blockIDs[index] = id }
             if block["type"]?.string == "tool_use", let toolID = block["id"]?.string {
                 let name = block["name"]?.string ?? "Tool"
@@ -309,7 +313,11 @@ final class ClaudeSession: ProviderSession {
                 return
             }
             switch delta["type"]?.string {
-            case "text_delta": if let text = delta["text"]?.string { onEvent?(.messageDelta(id: id, text: text)) }
+            case "text_delta":
+                if let text = delta["text"]?.string {
+                    if !text.isEmpty { hasEmittedAssistantText = true }
+                    onEvent?(.messageDelta(id: id, text: text))
+                }
             case "thinking_delta":
                 if let text = delta["thinking"]?.string { onEvent?(.reasoningDelta(id: id, text: text)) }
             default: break
@@ -325,7 +333,10 @@ final class ClaudeSession: ProviderSession {
         for (index, block) in content.enumerated() {
             let blockID = stream.blockIDs[index] ?? "\(messageID)-\(index)"
             switch block["type"]?.string {
-            case "text": onEvent?(.messageCompleted(id: blockID, text: block["text"]?.string ?? ""))
+            case "text":
+                let text = block["text"]?.string ?? ""
+                if !text.isEmpty { hasEmittedAssistantText = true }
+                onEvent?(.messageCompleted(id: blockID, text: text))
             case "thinking": onEvent?(.reasoningCompleted(id: blockID, text: block["thinking"]?.string ?? ""))
             case "tool_use":
                 guard let toolID = block["id"]?.string else { continue }
@@ -357,6 +368,11 @@ final class ClaudeSession: ProviderSession {
         }
         let errors = (message["errors"]?.array ?? []).compactMap(\.string).joined(separator: "\n")
         let isError = message["is_error"]?.bool ?? (message["subtype"]?.string != "success")
+        if !isError, !hasEmittedAssistantText, let text = message["result"]?.string, !text.isEmpty {
+            onEvent?(.messageCompleted(id: "result-\(UUID().uuidString.lowercased())", text: text))
+        }
+        hasEmittedAssistantText = false
+        stream = StreamState()
         if interruptRequested {
             onEvent?(.turnCompleted(status: .interrupted, error: nil))
         } else if isError {
