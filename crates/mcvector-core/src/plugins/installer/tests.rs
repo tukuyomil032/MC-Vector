@@ -140,6 +140,31 @@ fn modrinth_selected_version_must_belong_to_the_project() {
 }
 
 #[test]
+fn prepare_modrinth_version_with_mismatched_game_versions_is_incompatible() {
+    let server = profile(Path::new("/not-used"));
+    let version = serde_json::json!({
+        "gameVersions": ["1.20.1"],
+        "loaders": ["paper"]
+    });
+
+    let error = validate_modrinth_version_compatibility(&version, &server).unwrap_err();
+
+    assert_eq!(error.kind, InstallErrorKind::Incompatible);
+    assert_eq!(
+        error.message,
+        "Modrinth version is incompatible with the server profile"
+    );
+}
+
+#[test]
+fn latest_modrinth_without_a_compatible_version_is_incompatible() {
+    let error = require_latest_modrinth_version(Value::Null).unwrap_err();
+
+    assert_eq!(error.kind, InstallErrorKind::Incompatible);
+    assert_eq!(error.message, "No compatible Modrinth version is available");
+}
+
+#[test]
 fn required_graph_collapses_cycles_and_duplicates_but_rejects_conflicts() {
     let mut seen = HashMap::new();
     assert!(add_graph_identity(&mut seen, "a", "v1").unwrap());

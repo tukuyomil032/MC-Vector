@@ -407,6 +407,15 @@ fn install_error(error: installer::InstallError, data: &Path) -> FfiError {
     core_error(code, redact(&error.message, data))
 }
 
+fn prepare_error(error: installer::InstallError, data: &Path) -> FfiError {
+    if error.kind == installer::InstallErrorKind::Unknown {
+        // Keep the existing provider-version classification for prepare errors.
+        plugin_error(error.message, data)
+    } else {
+        install_error(error, data)
+    }
+}
+
 fn allow_unverified(data: &Path) -> Result<bool, FfiError> {
     mcvector_core::config::app_settings(data)
         .map(|settings| settings.allow_unverified_plugin_downloads)
@@ -427,7 +436,7 @@ pub async fn prepare_plugin_install(
         .map_err(|e| plugin_error(e, &data))?;
     let allow = allow_unverified(&data)?;
     INSTALLER
-        .prepare(
+        .prepare_typed(
             &data,
             &registry,
             NATIVE_BUNDLE_ID,
@@ -440,7 +449,7 @@ pub async fn prepare_plugin_install(
         )
         .await
         .map(|preview| PluginInstallPreview::from_core(preview, allow))
-        .map_err(|e| plugin_error(e, &data))
+        .map_err(|error| prepare_error(error, &data))
 }
 
 struct CancellationRegistration(String);
@@ -852,6 +861,47 @@ mod tests {
             FfiError::Core { ref code, ref message, retryable: false }
                 if code == CoreErrorCode::PluginVersionNotFound.as_str()
                     && message == "Unknown Hangar version ID: missing"
+        ));
+    }
+
+    #[test]
+    fn prepare_maps_incompatible_as_nonretryable_and_keeps_other_failures_generic() {
+        let data_dir = Path::new("/private/ffi-plugin-data");
+        let incompatible = prepare_error(
+            installer::InstallError {
+                kind: installer::InstallErrorKind::Incompatible,
+                message: "Modrinth version is incompatible with the server profile".into(),
+            },
+            data_dir,
+        );
+        assert!(matches!(
+            incompatible,
+            FfiError::Core { ref code, retryable: false, .. }
+                if code == "plugin.incompatible"
+        ));
+
+        let unrelated = prepare_error(
+            installer::InstallError {
+                kind: installer::InstallErrorKind::Unknown,
+                message: "Unrelated provider failure".into(),
+            },
+            data_dir,
+        );
+        assert!(matches!(
+            unrelated,
+            FfiError::Core { ref code, .. } if code == "plugin.install_failed"
+        ));
+
+        let missing_version = prepare_error(
+            installer::InstallError {
+                kind: installer::InstallErrorKind::Unknown,
+                message: "Unknown Modrinth version ID: missing".into(),
+            },
+            data_dir,
+        );
+        assert!(matches!(
+            missing_version,
+            FfiError::Core { ref code, .. } if code == "plugin.version_not_found"
         ));
     }
 
