@@ -23,7 +23,10 @@
             }
         }
 
-        @State private var part: Part = .mark
+        /// The part a PLAYGROUND-assistant-<part> capture opens on.
+        static var capturePart: Part?
+
+        @State private var part: Part = Self.capturePart ?? .mark
         @State private var detail: ApprovalDetail = .detailed
         @State private var version: String? = "v3"
 
@@ -32,24 +35,20 @@
                 GlassSegmentedPicker(Part.allCases, selection: $part, title: \.title)
                     .fixedSize()
                 Group {
-                    if #available(macOS 26, *) {
-                        switch part {
-                        case .mark: marks
-                        case .cards: cards
-                        case .versions: versions
-                        case .failure: failure
-                        case .settings: AssistantSettingsPane(page: .general)
-                        }
-                    } else {
-                        Text(L10n.t("native.assistant.requiresMacOS26"))
+                    switch part {
+                    case .mark: marks
+                    case .cards: cards
+                    case .versions: versions
+                    case .failure: failure
+                    case .settings: AssistantSettingsPane(page: .general)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .assistantGlassFollowsGlassKit()
         }
 
         /// The mark above a new conversation, in each candidate style, over the title it sits on.
-        @available(macOS 26, *)
         private var marks: some View {
             HStack(alignment: .top, spacing: 40) {
                 ForEach(AssistantMark.Style.allCases) { style in
@@ -68,7 +67,6 @@
             .padding(.top, 20)
         }
 
-        @available(macOS 26, *)
         static func markName(_ style: AssistantMark.Style) -> String {
             switch style {
             case .gradient: playgroundText("1: 記号を色で塗る", "1: Swept symbol")
@@ -78,7 +76,6 @@
             }
         }
 
-        @available(macOS 26, *)
         private var cards: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

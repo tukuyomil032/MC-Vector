@@ -30,29 +30,25 @@ struct AssistantContent: View {
     @Environment(AssistantPresentation.self) private var assistant
 
     var body: some View {
-        if #available(macOS 26, *) {
-            let host = AssistantConversationHost(serverID: app.selectedServer?.id)
-            if !isWindow {
-                // The panel's own toolbar item gives the panel its own part of the window
-                // toolbar, so the content's items (the Files bar) stop at the panel's edge
-                // instead of running over it (WWDC23 "Inspectors in SwiftUI").
+        let host = AssistantConversationHost(serverID: app.selectedServer?.id)
+        if !isWindow {
+            // The panel's own toolbar item gives the panel its own part of the window
+            // toolbar, so the content's items (the Files bar) stop at the panel's edge
+            // instead of running over it (WWDC23 "Inspectors in SwiftUI").
+            if #available(macOS 26, *) {
                 host.toolbar {
                     ToolbarSpacer(.flexible)
                     ToolbarItem(placement: .automatic) { switchButton }
                 }
             } else {
                 host.toolbar {
-                    ToolbarItem(placement: .primaryAction) { switchButton }
+                    ToolbarItem(placement: .automatic) { switchButton }
                 }
             }
         } else {
-            // The toolbar hides the assistant before macOS 26; this only shows if a window
-            // was restored on an older system.
-            ContentUnavailableView(
-                L10n.t("native.assistant.title"),
-                systemImage: "sparkles",
-                description: Text(L10n.t("native.assistant.requiresMacOS26"))
-            )
+            host.toolbar {
+                ToolbarItem(placement: .primaryAction) { switchButton }
+            }
         }
     }
 

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
 import AppKit
 
 /// The small sound of a thread settling: two soft wooden notes stepping down, the way a
 /// checkbox ticks and the row comes to rest. Quieter and shorter than the finish chime,
 /// and the setting can silence it.
-@available(macOS 26, *)
 @MainActor
 enum SettleChime {
     /// Barely there: a tick under the sidebar's motion, not a notification.

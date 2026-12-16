@@ -2,17 +2,15 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming and localized controls. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming and localized controls. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 enum MarkdownSegment: Equatable {
     case prose([MarkdownBlock])
     case block(MarkdownBlock)
 }
 
-@available(macOS 26, *)
 struct MarkdownView: View, Equatable {
     let text: String
     static let warmCandidateLimit = 96
@@ -281,7 +279,6 @@ struct MarkdownView: View, Equatable {
     }
 }
 
-@available(macOS 26, *)
 struct MarkdownBlockView: View, Equatable {
     let block: MarkdownBlock
     /// The parser said this block is final: no later flush of the same streaming reply can
@@ -403,12 +400,10 @@ struct MarkdownBlockView: View, Equatable {
 }
 
 /// How many lists the block sits inside; the marker style follows it.
-@available(macOS 26, *)
 private struct MarkdownListDepthKey: EnvironmentKey {
     static let defaultValue = 0
 }
 
-@available(macOS 26, *)
 extension EnvironmentValues {
     var markdownListDepth: Int {
         get { self[MarkdownListDepthKey.self] }
@@ -421,7 +416,6 @@ extension EnvironmentValues {
 /// Bare URLs (`https://…`) used to fill the row. The rule: show the title
 /// (an explicit `[title](url)` or the host and path without a scheme) with the
 /// favicon in front.
-@available(macOS 26, *)
 enum RichLink {
     @MainActor private static var prettyCache = RecentCache<String, AttributedString>(limit: 1200)
     /// The paragraphs still being streamed, newest last, kept apart so their every flush
@@ -704,20 +698,17 @@ enum RichLink {
 /// Base point size for link paragraphs. SwiftUI's `.font` environment is
 /// opaque, so the two non-default contexts (thinking text, headings) set
 /// this explicitly; everything else reads the 13 pt chat default.
-@available(macOS 26, *)
 private struct MarkdownPointSizeKey: EnvironmentKey {
     static let defaultValue: CGFloat = 13
 }
 
 /// Whether the paragraph renders in secondary styling (quotes, thinking).
 /// Threaded explicitly for the same reason as the point size above.
-@available(macOS 26, *)
 private struct MarkdownDimmedKey: EnvironmentKey {
     static let defaultValue = false
 }
 
 /// Whether the paragraph's text is still arriving, so its parses bypass the shared caches.
-@available(macOS 26, *)
 private struct MarkdownStreamingKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -725,17 +716,14 @@ private struct MarkdownStreamingKey: EnvironmentKey {
 /// Whether each block selects its own text. On everywhere, replies included: a
 /// finished reply's blocks are copyable at all times, one paragraph at a time. Whole
 /// replies go to the clipboard through the row menu's Copy message (`MessageText`).
-@available(macOS 26, *)
 private struct MarkdownBlockSelectionKey: EnvironmentKey {
     static let defaultValue = true
 }
 
-@available(macOS 26, *)
 private struct MarkdownProseRunsKey: EnvironmentKey {
     static let defaultValue = true
 }
 
-@available(macOS 26, *)
 extension EnvironmentValues {
     var markdownPointSize: CGFloat {
         get { self[MarkdownPointSizeKey.self] }
@@ -760,7 +748,6 @@ extension EnvironmentValues {
 }
 
 /// `.textSelection(.enabled)` only while the environment allows blocks their own selection.
-@available(macOS 26, *)
 struct MarkdownBlockSelection: ViewModifier {
     @Environment(\.markdownBlockSelection) private var enabled
     func body(content: Content) -> some View {
@@ -772,7 +759,6 @@ struct MarkdownBlockSelection: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 @MainActor
 enum FaviconCache {
     private static var memory: [String: NSImage] = [:]
@@ -992,7 +978,6 @@ enum FaviconCache {
     }
 }
 
-@available(macOS 26, *)
 struct InlineText: View {
     let source: String
     /// Set when the caller already branched on containsLinks, so the check runs once.
@@ -1108,7 +1093,6 @@ struct InlineText: View {
 /// text, counts its lines and cuts its head off; running all of that again because the
 /// pointer crossed the block is what made the copy control feel sticky over a big dump.
 /// Only the control reads this, so only the control re-renders.
-@available(macOS 26, *)
 @MainActor
 @Observable
 private final class BlockHover {
@@ -1117,7 +1101,6 @@ private final class BlockHover {
 
 /// The copy control on a code block's header, in a view of its own so the hover that
 /// reveals it never reaches the block's text.
-@available(macOS 26, *)
 private struct CodeBlockCopyButton: View {
     let text: String
     let hover: BlockHover
@@ -1128,7 +1111,6 @@ private struct CodeBlockCopyButton: View {
     }
 }
 
-@available(macOS 26, *)
 struct CodeBlock: View {
     let language: String?
     let code: String
@@ -1210,7 +1192,6 @@ struct CodeBlock: View {
     }
 }
 
-@available(macOS 26, *)
 struct TableBlock: View {
     let header: [String]
     let rows: [[String]]
@@ -1288,7 +1269,6 @@ struct TableBlock: View {
 
 /// Unwraps prose that the model hard-wrapped at a fixed column before the text
 /// reaches the pasteboard. Anything that could be code is left untouched.
-@available(macOS 26, *)
 enum ProseReflow {
     static func reflowed(_ text: String) -> String {
         let lines = text.components(separatedBy: "\n")
@@ -1362,7 +1342,6 @@ enum ProseReflow {
     }
 }
 
-@available(macOS 26, *)
 struct CopyButton: View {
     let text: String
     @MainActor private var label: String { t("native.assistant.markdown.copy", "Copy") }

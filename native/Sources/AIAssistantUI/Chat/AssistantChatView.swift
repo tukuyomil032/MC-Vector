@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability and localized assistant labels; the conversation column of ChatView (timeline, chat box,
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later and localized assistant labels; the conversation column of ChatView (timeline, chat box,
 // jump button, top veil) without its side panels, terminal, Git status or chrome row; plus
 // JumpToLatestButton and WindowLiveResize moved here. Not the original Droppy Code.
 
@@ -11,7 +11,6 @@ import SwiftUI
 
 /// One conversation: the timeline with the chat box under it. A host app places it in a
 /// panel or a window and supplies `AssistantModel` through the environment.
-@available(macOS 26, *)
 public struct AssistantChatView: View {
     @Environment(AppModel.self) private var model
     @Bindable var runtime: ThreadRuntime
@@ -79,7 +78,6 @@ public struct AssistantChatView: View {
 }
 
 /// The "jump to latest" button floating above the chat box while the reader is scrolled up.
-@available(macOS 26, *)
 struct JumpToLatestButton: View {
     let scrollState: TimelineScrollState
 
@@ -102,7 +100,6 @@ struct JumpToLatestButton: View {
 
 /// Whether the window is being dragged to a new size right now. Views read it from the
 /// environment to hold their settle animations and heavier layout work until the drag ends.
-@available(macOS 26, *)
 @MainActor @Observable
 public final class WindowLiveResize {
     public private(set) var isActive = false
@@ -135,7 +132,6 @@ public final class WindowLiveResize {
 }
 
 /// Finds the hosting window and hands it to `WindowLiveResize`.
-@available(macOS 26, *)
 private struct WindowLiveResizeObserver: NSViewRepresentable {
     let liveResize: WindowLiveResize
 

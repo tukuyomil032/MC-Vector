@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained link titles and favicons. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained link titles and favicons. Not the original Droppy Code.
 import AIAssistantCore
 import Foundation
 import Synchronization
@@ -12,7 +12,6 @@ import Synchronization
 /// Titles come from YouTube's public oEmbed endpoint, which needs no key and answers with
 /// the title as JSON. The store is locked rather than `@MainActor` because `RichLink.build`
 /// reads it off the main actor when a paragraph is warmed for the cache.
-@available(macOS 26, *)
 enum LinkTitles {
     /// The video id a link carries, or nil for anything that is not a video link:
     /// `youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/shorts/…`, `/embed/…`, `/live/…`.

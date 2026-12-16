@@ -8,7 +8,6 @@ import Observation
 
 /// One live conversation per server (and one for "no server yet"), kept while the app runs so
 /// switching servers, or moving the assistant between its panel and window, keeps the chat.
-@available(macOS 26, *)
 @MainActor @Observable
 final class AssistantSessions {
     /// A server's conversation, or why there is none yet.

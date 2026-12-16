@@ -3,14 +3,13 @@ import AVFoundation
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AppKit
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Shared helpers for showing large image previews of attachments and files the agent read.
-@available(macOS 26, *)
 enum PreviewImages {
     static let extensions: Set<String> = [
         "png", "jpg", "jpeg", "gif", "webp", "heic", "heif",
@@ -109,7 +108,6 @@ enum PreviewImages {
 }
 
 /// Finder icons by extension, cached: one lookup per row per render stalled scrolling.
-@available(macOS 26, *)
 @MainActor
 enum FileIcons {
     private static var cache: [String: NSImage] = [:]
@@ -144,7 +142,6 @@ enum FileIcons {
 }
 
 /// Video/movie attachments, shown with the same photo container.
-@available(macOS 26, *)
 enum PreviewVideos {
     static let extensions: Set<String> = [
         "mov", "mp4", "m4v", "mpg", "mpeg", "avi", "mkv", "webm",
@@ -169,7 +166,6 @@ enum PreviewVideos {
     }
 }
 
-@available(macOS 26, *)
 extension Attachment {
     /// A movie by MIME type, or by extension when the MIME type is generic.
     var isVideo: Bool {
@@ -180,7 +176,6 @@ extension Attachment {
 
 /// The play badge drawn centered over a video thumbnail. It lives inside the
 /// same clipped container as the photo, so the container style is preserved.
-@available(macOS 26, *)
 struct AttachmentPlayBadge: View {
     var body: some View {
         ZStack {
@@ -200,7 +195,6 @@ struct AttachmentPlayBadge: View {
 /// `AttachmentThumbnail`: same `size` box, same 12pt continuous rounding, same
 /// `.quaternary` fill, same `.fill` image content, plus a centered play badge.
 /// The badge sits inside the clipped stack, so the rounding is untouched.
-@available(macOS 26, *)
 struct AttachmentVideoThumbnail: View {
     let attachment: Attachment
     var size: CGFloat = 56
@@ -235,7 +229,6 @@ struct AttachmentVideoThumbnail: View {
 /// The photo slot is sized up front (`imageSize`, see `imageDisplaySize`), so
 /// the spinner and the loaded photo take exactly the same room: the panel is
 /// sized once before it opens and never reflows under the arrow.
-@available(macOS 26, *)
 struct AttachmentLargePreview: View {
     let attachment: Attachment
     /// The photo's display size, precomputed by the panel. Nil for non-images.
@@ -413,7 +406,6 @@ struct AttachmentLargePreview: View {
 
 /// Full-width image preview at the top of an expanded read tool row,
 /// so it is clear which photo the agent looked at.
-@available(macOS 26, *)
 struct ToolImagePreview: View {
     let path: String
 

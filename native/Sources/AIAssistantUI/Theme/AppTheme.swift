@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; added modified-version attribution; retained chat presentation and localized theme labels. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; added modified-version attribution; retained chat presentation and localized theme labels. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -19,7 +19,6 @@ import SwiftUI
 /// themes use), so a theme feels like its namesake. The app stays Liquid
 /// Glass throughout: a theme tints the glass and recolors the accent and
 /// status hues, never paints opaque surfaces.
-@available(macOS 26, *)
 enum AppTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case system
     case light
@@ -221,7 +220,6 @@ enum AppTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
 /// What a theme paints: an optional fixed color scheme, an optional accent
 /// (nil keeps the system control accent), the glass tint, and status hues.
-@available(macOS 26, *)
 struct ThemeSpec {
     var scheme: ColorScheme?
     var accent: Color?
@@ -235,7 +233,6 @@ struct ThemeSpec {
 /// `AppSettings.theme`, which is the source of truth; views re-render
 /// through the settings they already observe, so the static read is always
 /// fresh on the main thread.
-@available(macOS 26, *)
 enum ThemeManager {
     /// Posted after the theme changes, for layer-backed views whose colours are set once
     /// rather than resolved on every draw (the spinners' cells), so they follow the theme
@@ -255,7 +252,6 @@ enum ThemeManager {
     nonisolated(unsafe) private(set) static var spec: ThemeSpec = AppTheme.system.spec
 }
 
-@available(macOS 26, *)
 extension Color {
     /// `"CBA6F7"` or `"#CBA6F7"` in sRGB.
     init(hex: String) {

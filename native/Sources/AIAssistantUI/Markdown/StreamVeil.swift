@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained streaming veil. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained streaming veil. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -27,7 +27,6 @@ import SwiftUI
 ///
 /// Offsets are in characters of the plain text the consumer hands over, so a SwiftUI
 /// `AttributedString` and an AppKit text storage each map them into their own ranges.
-@available(macOS 26, *)
 @MainActor
 final class StreamVeil {
     struct Span: Equatable {
@@ -148,12 +147,10 @@ final class StreamVeil {
 /// Whether the text under this view belongs to a reply that is still arriving, so its
 /// paragraphs veil what streams in. Set once per message, on every block of it, so a
 /// paragraph that stops being the last block keeps dissolving instead of snapping.
-@available(macOS 26, *)
 private struct MarkdownVeiledKey: EnvironmentKey {
     static let defaultValue = false
 }
 
-@available(macOS 26, *)
 extension EnvironmentValues {
     var markdownVeiled: Bool {
         get { self[MarkdownVeiledKey.self] }
@@ -166,7 +163,6 @@ extension EnvironmentValues {
 /// nothing else; the link is torn down the moment the last of them has settled. The
 /// `Text` itself stays a bare `Text` in its stack (no `TimelineView` around it), so a list
 /// marker keeps its first-baseline alignment with the paragraph mid-stream.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class VeilClock {
@@ -205,7 +201,6 @@ final class VeilClock {
 /// reply streams (and until the last chunk has settled after it) the veil clock repaints
 /// the text with the veil's opacities multiplied into the foreground colour of the
 /// arriving runs; a finished paragraph is one plain `Text` again and holds no veil at all.
-@available(macOS 26, *)
 struct VeiledText: View {
     /// Prose comes styled; code comes as the string it is, and is only made attributed
     /// for the frames that veil it, so a finished dump costs a hover nothing new.
@@ -350,7 +345,6 @@ struct VeiledText: View {
 /// The AppKit side of the veil, for `LinkTextView`: the same chunks, painted as temporary
 /// foreground colours on the layout manager, which change no glyph and no line. A display
 /// link repaints while anything is dissolving and is torn down the moment nothing is.
-@available(macOS 26, *)
 @MainActor
 final class LinkTextVeil {
     private let veil = StreamVeil()

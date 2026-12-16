@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Retain the composer's animated working indicator. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Retain the composer's animated working indicator. Not the original Droppy Code.
 import AppKit
 import QuartzCore
 import SwiftUI
@@ -14,7 +14,6 @@ import SwiftUI
 /// across the columns and rows with a per-instance delay, which is what makes the wave
 /// travel. Once on screen the render server plays it alone: no timer, no view update
 /// and no drawing on the main thread, however long a turn runs.
-@available(macOS 26, *)
 struct ComposerWorkingDots: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
@@ -33,7 +32,6 @@ struct ComposerWorkingDots: View {
 /// The same field over a whole surface, once: one wave of dots in `tint` flows through it
 /// from left to right and is gone, the way a head's panel marks its head finishing. With
 /// reduced motion nothing is drawn.
-@available(macOS 26, *)
 struct DotFieldSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let tint: NSColor
@@ -47,7 +45,6 @@ struct DotFieldSweep: View {
     }
 }
 
-@available(macOS 26, *)
 final class DotFieldLayerView: NSView {
     struct Representable: NSViewRepresentable {
         let color: NSColor

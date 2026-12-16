@@ -2,14 +2,13 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// Sets up the hosting window the way Droppy's settings window is built: a transparent title bar over
 /// a clear window, a SwiftUI glass pane underneath, and AppKit's own traffic lights pinned to the chrome,
 /// with the title bar kept reaching down to them so they take their clicks wherever they are pinned.
-@available(macOS 26, *)
 struct WindowChromeConfigurator: NSViewRepresentable {
     var sidebarVisible = true
     var sidebarDragging = false
@@ -28,7 +27,6 @@ struct WindowChromeConfigurator: NSViewRepresentable {
     }
 }
 
-@available(macOS 26, *)
 final class WindowChromeProbeView: NSView {
     var sidebarDragging = false
     var performanceMode = false {
@@ -181,7 +179,6 @@ final class WindowChromeProbeView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-@available(macOS 26, *)
 @MainActor
 enum WindowChrome {
     private static let leadingIdentifier = "droppycode.trafficLight.leading"
@@ -367,7 +364,6 @@ enum WindowChrome {
 
 /// The sidebar's width and visibility. Dragging its edge resizes it, and dragging past the
 /// collapse point hides it, the same interaction as Droppy's settings sidebar.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class SidebarLayout {
@@ -507,7 +503,6 @@ final class SidebarLayout {
 // MARK: - Resize handle
 
 /// The grab strip on the sidebar edge. AppKit gives it a real resize cursor and first-click tracking.
-@available(macOS 26, *)
 struct SidebarResizeHandle: View {
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
     static let hitWidth: CGFloat = 9

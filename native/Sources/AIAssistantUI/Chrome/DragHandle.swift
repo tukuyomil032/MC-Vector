@@ -2,13 +2,12 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// The AppKit strip behind every drag handle. Not a SwiftUI gesture: only a cursor rect shows
 /// the cursor before the press, and the first click must work when the window isn't key.
-@available(macOS 26, *)
 final class DragHandleView: NSView {
     /// Which way the handle reports the pointer's travel.
     enum Axis {
@@ -279,7 +278,6 @@ final class DragHandleView: NSView {
 }
 
 /// The SwiftUI face of `DragHandleView`: one configuration for every call site.
-@available(macOS 26, *)
 struct DragHandle: NSViewRepresentable {
     var axis: DragHandleView.Axis = .horizontal
     var grip: DragHandleView.Grip?

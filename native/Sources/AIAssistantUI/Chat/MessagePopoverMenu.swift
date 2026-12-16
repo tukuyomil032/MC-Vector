@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Retain generic right-click popovers; remove Hydra and Git review actions from chat UI. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Retain generic right-click popovers; remove Hydra and Git review actions from chat UI. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 private struct RightClickPopoverModifier: ViewModifier {
     let actions: () -> [RowAction]
     @State private var anchor: CGPoint?
@@ -26,7 +25,6 @@ private struct RightClickPopoverModifier: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 extension View {
     /// A right-click or control-click anywhere on the view opens a `PopoverMenu` of `actions` at the pointer.
     func rightClickPopover(actions: @escaping () -> [RowAction]) -> some View {
@@ -34,7 +32,6 @@ extension View {
     }
 }
 
-@available(macOS 26, *)
 private struct RightClickCatcher: NSViewRepresentable {
     var onRightClick: (CGPoint) -> Void
 
@@ -50,7 +47,6 @@ private struct RightClickCatcher: NSViewRepresentable {
 /// A transparent overlay that only claims secondary clicks. It returns nil from
 /// hit-testing for every other event, so text selection, links, buttons and
 /// drags in the SwiftUI content underneath behave exactly as if it were absent.
-@available(macOS 26, *)
 private final class RightClickCatcherView: NSView {
     var onRightClick: (CGPoint) -> Void
 

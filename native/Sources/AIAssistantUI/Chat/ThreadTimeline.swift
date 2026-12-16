@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize continuation and timeline controls; retain animated conversation timelines; remove project, Hydra, Git review, and rewind UI. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize continuation and timeline controls; retain animated conversation timelines; remove project, Hydra, Git review, and rewind UI. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct ThreadTimeline: View, Equatable {
     @Environment(AppModel.self) private var model
     @Environment(WindowLiveResize.self) private var liveResize
@@ -940,7 +939,6 @@ struct ThreadTimeline: View, Equatable {
 /// notifies its readers whether or not the value moved. It also keeps watch over the
 /// layout: which rows are on screen, whether a scroll phase has really ended, and when the
 /// timeline should check that it is showing anything at all.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class TimelineScrollTracking: ScrollActivityReporter {
@@ -1292,7 +1290,6 @@ final class TimelineScrollTracking: ScrollActivityReporter {
 
 /// A continued thread's provenance, compact enough for both the empty first screen and the
 /// head of a populated timeline. The source's title and nothing else.
-@available(macOS 26, *)
 private struct ContinuationSourceLabel: View {
     let sourceTitle: String
 
@@ -1314,7 +1311,6 @@ private struct ContinuationSourceLabel: View {
 
 /// A view of no size inside the scroll view's content, through which the scroll view is
 /// found (`TimelineScrollTracking.beginNudge`).
-@available(macOS 26, *)
 private struct ScrollViewProbe: NSViewRepresentable {
     let onResolve: (NSView) -> Void
 
@@ -1355,7 +1351,6 @@ private struct ScrollViewProbe: NSViewRepresentable {
 /// for its own window being uncovered checked itself each time one opened over the chat:
 /// a snap to the end, and its scroll view moved a point and back, under a reader who had
 /// not gone anywhere.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class FrontMonitor {
@@ -1424,7 +1419,6 @@ final class FrontMonitor {
 /// Scroll measurements, built by a plain initializer rather than an inline closure.
 /// Deliberately minimal: every stored field is compared every scroll frame, and any
 /// write to view state here would re-render the timeline mid-scroll.
-@available(macOS 26, *)
 private struct ScrollMetrics: Equatable {
     var contentHeight: CGFloat
     var containerHeight: CGFloat
@@ -1457,7 +1451,6 @@ private struct ScrollMetrics: Equatable {
     }
 }
 
-@available(macOS 26, *)
 enum TimelineGroup: Identifiable, Equatable {
     case single(TimelineEntry)
     /// A run of tool entries. `startsCollapsed` is true when reply text follows
@@ -1522,7 +1515,6 @@ enum TimelineGroup: Identifiable, Equatable {
 /// Equatable, so a rebuilt timeline can tell an unchanged block from a changed one and
 /// skip its row. Entries compare by identity: what a row shows of an entry it observes
 /// itself, so the same entry object always means the same row.
-@available(macOS 26, *)
 enum DisplayBlock: Identifiable, Equatable {
     /// A turn, with its entries in order (thinking and the end marker left out): folded
     /// once it has a summary, running (or ended without its marker) until then.
@@ -1648,7 +1640,6 @@ enum DisplayBlock: Identifiable, Equatable {
 /// never observes a streaming row through the key. The per-turn meta is the cache's own,
 /// built with the blocks. Nothing else reaches the blocks: they are handed straight to
 /// the stack, whose rows compare them.
-@available(macOS 26, *)
 @MainActor
 final class TimelineBlockCache {
     /// One cache per open thread, kept across the timeline view being rebuilt, so coming
@@ -1772,7 +1763,6 @@ final class TimelineBlockCache {
 /// frame — the bottom anchor needs the content's full height, and a block costs several
 /// milliseconds — so the window opens with a handful, grows to its resting size a beat
 /// later, and then a page at a time as the reader scrolls back.
-@available(macOS 26, *)
 enum TimelineWindow {
     static let firstPaint = 3
     static let initial = 24
@@ -1786,7 +1776,6 @@ enum TimelineWindow {
 /// find their own summary. `kind`, `id` and `turnID` are fixed for a row's lifetime,
 /// and finished turn summaries never change, so building this never costs renders
 /// while streaming.
-@available(macOS 26, *)
 struct TimelineMeta {
     var lastAssistantIDByTurn: [UUID: String] = [:]
     var summaryByTurn: [UUID: TurnSummary] = [:]
@@ -1840,14 +1829,12 @@ struct TimelineMeta {
 /// What a row needs from outside its block, as plain values. Rows never read the app
 /// model or the runtime's turn list themselves, so a change anywhere else in the app
 /// never re-renders them; only a change to these values does.
-@available(macOS 26, *)
 struct RowContext: Equatable {
     var workingDirectory: String?
     /// Whether the working line opens with all steps in arrival order (`chronologicalTimeline`).
     var chronological: Bool
 }
 
-@available(macOS 26, *)
 private struct DisplayBlockView: View, Equatable {
     let block: DisplayBlock
     let runtime: ThreadRuntime
@@ -1902,7 +1889,6 @@ private struct DisplayBlockView: View, Equatable {
 /// A running turn keeps every assistant message and tool step in its work container.
 /// Only the finished turn chooses a final answer; predicting one from the last tool call
 /// lets narration escape the card until another call arrives to take it back.
-@available(macOS 26, *)
 private struct TurnRunningBlock: View {
     let runtime: ThreadRuntime
     let entries: [TimelineEntry]
@@ -1956,7 +1942,6 @@ private struct TurnRunningBlock: View {
 
 /// A running turn's last partition, with the identities it was built from. An object, so
 /// handing the groups back is not a state write.
-@available(macOS 26, *)
 @MainActor
 private final class TurnGroupCache {
     private var identities: [ObjectIdentifier] = []
@@ -1974,7 +1959,6 @@ private final class TurnGroupCache {
 
 /// One row of a running turn. Equatable, so a new entry re-renders its own row and none
 /// of the rows above it.
-@available(macOS 26, *)
 private struct TurnRow: View, Equatable {
     let group: TimelineGroup
     let runtime: ThreadRuntime
@@ -1991,7 +1975,6 @@ private struct TurnRow: View, Equatable {
     }
 }
 
-@available(macOS 26, *)
 struct TimelineGroupView: View {
     let group: TimelineGroup
     let runtime: ThreadRuntime
@@ -2024,7 +2007,6 @@ struct TimelineGroupView: View {
 }
 
 /// The one line a running turn shows, with a time label and a chevron for its steps.
-@available(macOS 26, *)
 private struct WorkingIndicator: View {
     let runtime: ThreadRuntime
     let startedAt: Date
@@ -2209,14 +2191,12 @@ private struct WorkingIndicator: View {
 }
 
 /// One piece of the running turn's thinking, and whether it is still arriving.
-@available(macOS 26, *)
 struct ThinkingStep: Equatable {
     var text: String
     var isStreaming: Bool
 }
 
 /// Whether the reader has scrolled away from the latest message, shared with the composer that shows the jump button.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class TimelineScrollState {
@@ -2250,7 +2230,6 @@ final class TimelineScrollState {
 /// with an identity, like `PopoverCloseBox`: a bare closure in the environment would tell
 /// every row it is out of date on every update of the timeline; the box is made once and
 /// only its action is renewed. Outside a timeline it does nothing.
-@available(macOS 26, *)
 @MainActor
 final class TimelineRevealBox: Equatable {
     var action: () -> Void = {}
@@ -2263,12 +2242,10 @@ final class TimelineRevealBox: Equatable {
     }
 }
 
-@available(macOS 26, *)
 private struct RevealTimelineEndKey: EnvironmentKey {
     static let defaultValue: TimelineRevealBox? = nil
 }
 
-@available(macOS 26, *)
 extension EnvironmentValues {
     var revealTimelineEnd: TimelineRevealBox? {
         get { self[RevealTimelineEndKey.self] }
@@ -2280,7 +2257,6 @@ extension EnvironmentValues {
 /// chevron. The timeline appends and drops the block, so this holds no condition of its own
 /// and no transition: the row arrives and leaves exactly like every other block. The indicator
 /// is one row tall, like a reply, so the reply that takes its line begins where its text was.
-@available(macOS 26, *)
 private struct WorkingBlockView: View {
     @Environment(AppModel.self) private var model
     let runtime: ThreadRuntime
@@ -2341,7 +2317,6 @@ private struct WorkingBlockView: View {
 /// Applies the scroll freeze to the rows from a leaf of its own: the flag lives on the
 /// tracking object and only this modifier reads it, so its flips re-render nothing but
 /// this node, never the timeline's body.
-@available(macOS 26, *)
 private struct ScrollFreeze: ViewModifier {
     let tracking: TimelineScrollTracking
 

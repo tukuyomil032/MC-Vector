@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize link popover actions; remove Hydra mentions, delegation and merge actions; retain Markdown rendering and streaming. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize link popover actions; remove Hydra mentions, delegation and merge actions; retain Markdown rendering and streaming. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -10,7 +10,6 @@ import SwiftUI
 /// the house rows, under the link. A merge or pull request link gets "Merge" first, wearing
 /// the forge's favicon; every link gets Open Link and Copy Link. One popover serves every
 /// link paragraph; opening it on another link moves it there.
-@available(macOS 26, *)
 @MainActor
 final class LinkPopover: NSObject, NSPopoverDelegate {
     static let shared = LinkPopover()
@@ -67,7 +66,6 @@ final class LinkPopover: NSObject, NSPopoverDelegate {
     }
 }
 
-@available(macOS 26, *)
 private struct LinkPopoverContent: View {
     let url: URL
     var body: some View {

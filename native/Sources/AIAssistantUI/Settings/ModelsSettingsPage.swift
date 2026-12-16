@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; public entry point for a host's settings window; glass buttons go through AssistantGlassStyle. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; public entry point for a host's settings window; glass buttons go through AssistantGlassStyle. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
 /// Chooses the models the composer's picker offers, and each one's effort and fast mode for new chats.
-@available(macOS 26, *)
 public struct ModelsSettingsPage: View {
     @Environment(AppModel.self) private var model
     var query = ""
@@ -185,7 +184,6 @@ public struct ModelsSettingsPage: View {
     }
 }
 
-@available(macOS 26, *)
 private struct PinnedModelRow: View {
     @Environment(AppModel.self) private var model
     let pin: ModelPin
@@ -312,7 +310,6 @@ private struct PinnedModelRow: View {
     }
 }
 
-@available(macOS 26, *)
 private struct RowControl: View {
     let symbol: String
     let help: String
@@ -335,7 +332,6 @@ private struct RowControl: View {
     }
 }
 
-@available(macOS 26, *)
 private struct ProviderModelsSection: View {
     @Environment(AppModel.self) private var model
     let provider: ProviderKind
@@ -488,7 +484,6 @@ private struct ProviderModelsSection: View {
 }
 
 /// The disclosure header over one provider's settings or model card.
-@available(macOS 26, *)
 struct CollapsibleProviderHeader: View {
     let provider: ProviderKind
     @Binding var isExpanded: Bool

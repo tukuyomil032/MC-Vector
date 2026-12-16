@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming; a height measurement no longer leaves the text wrapping at the measured width. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming; a height measurement no longer leaves the text wrapping at the measured width. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -11,7 +11,6 @@ import SwiftUI
 /// pointing hand over links and the I-beam over prose, with click-to-open,
 /// exactly like every other Mac app. Plain paragraphs without links keep
 /// using `InlineText`'s `Text` path, so only link paragraphs pay for this.
-@available(macOS 26, *)
 struct LinkParagraphView: NSViewRepresentable {
     let source: String
     var pointSize: CGFloat = 13
@@ -163,7 +162,6 @@ struct LinkParagraphView: NSViewRepresentable {
 
 }
 
-@available(macOS 26, *)
 enum MarkdownLinkOpener {
     static func open(_ url: URL) {
         guard url.scheme == nil, url.host == nil, url.query == nil, url.fragment == nil,
@@ -192,7 +190,6 @@ enum MarkdownLinkOpener {
 
 /// Non-editable selectable text view that sizes itself to its content width.
 /// No continuous work: layout runs once per text or width change.
-@available(macOS 26, *)
 final class LinkTextView: NSTextView {
     private var lastLaidOutWidth: CGFloat = 0
     private var lastMeasuredHeight: CGFloat = 0

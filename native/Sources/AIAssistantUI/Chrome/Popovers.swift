@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 extension View {
     /// What every SwiftUI-presented tree (popover, sheet, hosted view) gets so its
     /// buttons match the window's capsules: the tree hangs off the window's own,
@@ -18,7 +17,6 @@ extension View {
     }
 }
 
-@available(macOS 26, *)
 extension NSPopover {
     /// Installs SwiftUI content at a fixed size and makes that size the only
     /// one the panel ever has. A hosting controller normally publishes its
@@ -59,7 +57,6 @@ extension NSPopover {
 /// top edge: the popover reads as sliding in from above. Given its `width`, the body
 /// lays the content out once before the popover opens, so the first size is the final
 /// one; the geometry read then only follows changes made while it is open.
-@available(macOS 26, *)
 struct PopoverScroll<Content: View>: View {
     var maxHeight: CGFloat = 460
     /// What the popover opens at before the content has laid out.
@@ -104,7 +101,6 @@ struct PopoverScroll<Content: View>: View {
 }
 
 /// The native popover every chrome and composer button opens, in place of a pull-down menu.
-@available(macOS 26, *)
 struct PopoverMenu<Content: View>: View {
     var maxHeight: CGFloat = 460
     /// Forces the popover open at this height. Needed because a ScrollView inside
@@ -127,7 +123,6 @@ struct PopoverMenu<Content: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct PopoverSectionHeader: View {
     let title: String
 
@@ -146,7 +141,6 @@ struct PopoverSectionHeader: View {
     }
 }
 
-@available(macOS 26, *)
 struct PopoverNote: View {
     let text: String
 
@@ -164,7 +158,6 @@ struct PopoverNote: View {
     }
 }
 
-@available(macOS 26, *)
 struct PopoverDivider: View {
     var body: some View {
         Divider()
@@ -177,7 +170,6 @@ struct PopoverDivider: View {
 /// itself, so an environment value holding one bare tells SwiftUI that every reader of
 /// the environment is out of date on every update; a box compares by reference and only
 /// the popover's own host ever makes a new one.
-@available(macOS 26, *)
 final class PopoverCloseBox: Equatable {
     let close: @MainActor () -> Void
 
@@ -192,7 +184,6 @@ final class PopoverCloseBox: Equatable {
 
 /// How a popover hosted by AppKit closes. SwiftUI's own popovers answer `dismiss`; one shown
 /// through an `NSPopover` sets this instead, and every row in it closes through it.
-@available(macOS 26, *)
 extension EnvironmentValues {
     @Entry var closePopoverBox: PopoverCloseBox?
 
@@ -205,7 +196,6 @@ extension EnvironmentValues {
 }
 
 /// One row. Pass `isChecked` (true or false) for choice lists so every row keeps the checkmark column.
-@available(macOS 26, *)
 struct PopoverItem: View {
     let title: String
     /// A styled title, such as a bold verb before a plain label, in place of the plain one.
@@ -358,7 +348,6 @@ struct PopoverItem: View {
 // MARK: - Row actions
 
 /// An action a sidebar row offers both from its ellipsis popover and its context menu.
-@available(macOS 26, *)
 struct RowAction: Identifiable {
     let title: String
     var symbol: String?
@@ -371,7 +360,6 @@ struct RowAction: Identifiable {
     var id: String { title }
 }
 
-@available(macOS 26, *)
 struct RowActionItems: View {
     let actions: [RowAction]
 
@@ -385,7 +373,6 @@ struct RowActionItems: View {
     }
 }
 
-@available(macOS 26, *)
 struct RowActionMenuButtons: View {
     let actions: [RowAction]
 
@@ -406,7 +393,6 @@ struct RowActionMenuButtons: View {
 }
 
 /// The ellipsis on a hovered sidebar row.
-@available(macOS 26, *)
 struct RowActionsButton: View {
     let actions: [RowAction]
     @Binding var isPresented: Bool

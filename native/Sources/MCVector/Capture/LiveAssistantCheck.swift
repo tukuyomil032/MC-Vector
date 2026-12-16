@@ -14,7 +14,6 @@
     /// gpt-6-luna), LIVE_PROMPT (prompts separated by "||"), LIVE_ROUTE (the view to show,
     /// dashboard by default), LIVE_TIMEOUT (seconds per prompt, 180 by default).
     /// The model choice is put back afterwards, so the user's own choice is kept.
-    @available(macOS 26, *)
     @MainActor
     enum LiveAssistantCheck {
         static func run(app: AppState, assistant: AssistantPresentation) async {

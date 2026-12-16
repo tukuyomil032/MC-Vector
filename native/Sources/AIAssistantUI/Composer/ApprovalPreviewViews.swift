@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localized preview labels;
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localized preview labels;
 // change lists, file lists, version changes and a plugin version picker the host can supply.
 // Part of a modified version of Droppy Code (see NOTICE.md).
 //
@@ -19,7 +19,6 @@ extension EnvironmentValues {
 }
 
 /// The body of an approval card for one `ApprovalPreview`.
-@available(macOS 26, *)
 struct ApprovalPreviewView: View {
     let preview: ApprovalPreview
     let detail: ApprovalDetail
@@ -53,7 +52,6 @@ struct ApprovalPreviewView: View {
 
 // MARK: - Command
 
-@available(macOS 26, *)
 private struct CommandPreviewView: View {
     let command: String
 
@@ -70,7 +68,6 @@ private struct CommandPreviewView: View {
 
 // MARK: - Changes (settings, player lists, renames, clones)
 
-@available(macOS 26, *)
 private struct ChangesPreviewView: View {
     let changes: PreviewChanges
 
@@ -112,7 +109,6 @@ private struct ChangesPreviewView: View {
 
 // MARK: - Files
 
-@available(macOS 26, *)
 private struct FilesPreviewView: View {
     let files: PreviewFiles
     @State private var showsAll = false
@@ -175,7 +171,6 @@ private struct FilesPreviewView: View {
 
 // MARK: - Version change (server jar upgrade)
 
-@available(macOS 26, *)
 private struct VersionChangePreviewView: View {
     let change: PreviewVersionChange
 
@@ -219,7 +214,6 @@ private struct VersionChangePreviewView: View {
 
 // MARK: - File change
 
-@available(macOS 26, *)
 private struct FileChangePreviewView: View {
     let change: PreviewFileChange
     let requestID: String
@@ -241,7 +235,6 @@ private struct FileChangePreviewView: View {
 
 // MARK: - Plugin
 
-@available(macOS 26, *)
 private struct PluginPreviewView: View {
     let plugin: PreviewPlugin
     let detail: ApprovalDetail
@@ -396,7 +389,6 @@ enum GameVersionText {
     }
 }
 
-@available(macOS 26, *)
 private struct PluginIcon: View {
     let url: URL?
 
@@ -430,7 +422,6 @@ private struct PluginIcon: View {
 }
 
 /// Where a plugin is published, in that site's colour.
-@available(macOS 26, *)
 private struct SourceBadge: View {
     let source: String
 
@@ -464,7 +455,6 @@ private struct SourceBadge: View {
 
 // MARK: - Server control
 
-@available(macOS 26, *)
 private struct ServerControlPreviewView: View {
     let control: PreviewServerControl
 
@@ -506,7 +496,6 @@ private struct ServerControlPreviewView: View {
 
 // MARK: - Server creation
 
-@available(macOS 26, *)
 private struct ServerCreationPreviewView: View {
     let creation: PreviewServerCreation
 
@@ -539,7 +528,6 @@ private struct ServerCreationPreviewView: View {
 // MARK: - Shared
 
 /// A label column and a value, for the plugin facts.
-@available(macOS 26, *)
 private struct PreviewRow<Value: View>: View {
     let label: String
     @ViewBuilder var value: Value

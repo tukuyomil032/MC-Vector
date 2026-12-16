@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct ProviderIcon: View {
     let provider: ProviderKind
     var size: CGFloat = 14
@@ -33,7 +32,6 @@ struct ProviderIcon: View {
     }
 }
 
-@available(macOS 26, *)
 @MainActor
 private enum ProviderIconAssets {
     private static let images: [String: NSImage] = Dictionary(
@@ -49,7 +47,6 @@ private enum ProviderIconAssets {
     }
 }
 
-@available(macOS 26, *)
 enum RelativeTime {
     /// Dates older than a week by their formatted day: every sidebar row past that age
     /// asked ICU again on each evaluation of the list.
@@ -83,7 +80,6 @@ enum RelativeTime {
     }
 }
 
-@available(macOS 26, *)
 struct DiffStatLabel: View {
     let additions: Int
     let deletions: Int
@@ -98,7 +94,6 @@ struct DiffStatLabel: View {
 }
 
 /// A compact, borderless control used inside glass surfaces, where nested glass would muddy the material.
-@available(macOS 26, *)
 struct ChipButtonStyle: ButtonStyle {
     var isActive = false
 
@@ -134,7 +129,6 @@ struct ChipButtonStyle: ButtonStyle {
     }
 }
 
-@available(macOS 26, *)
 extension ButtonStyle where Self == ChipButtonStyle {
     static var chip: ChipButtonStyle { ChipButtonStyle() }
 

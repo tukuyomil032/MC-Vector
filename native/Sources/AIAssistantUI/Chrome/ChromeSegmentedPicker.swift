@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation; public so the host can offer it as a segmented control style. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation; public so the host can offer it as a segmented control style. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
@@ -10,7 +10,6 @@ import SwiftUI
 // need no picture; an option may draw an SF Symbol in place of its word.
 
 /// One option of the strip: its title, read out and shown unless `symbol` draws in its place.
-@available(macOS 26, *)
 public struct ChromeSegmentedOption<Value: Hashable> {
     let value: Value
     let title: String
@@ -25,7 +24,6 @@ public struct ChromeSegmentedOption<Value: Hashable> {
 }
 
 /// The row control: one small button per option, the chosen one filled.
-@available(macOS 26, *)
 public struct ChromeSegmentedPicker<Value: Hashable>: View {
     let options: [ChromeSegmentedOption<Value>]
     @Binding var selection: Value
@@ -58,7 +56,6 @@ public struct ChromeSegmentedPicker<Value: Hashable>: View {
 }
 
 /// One segment: a small capsule button, filled while chosen.
-@available(macOS 26, *)
 private struct ChromeSegment: View {
     let title: String
     let symbol: String?

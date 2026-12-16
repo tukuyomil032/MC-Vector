@@ -9,7 +9,6 @@
 import AIAssistantCore
 import SwiftUI
 
-@available(macOS 26, *)
 public struct ApprovalPreviewSample: View {
     let title: String
     let preview: ApprovalPreview
