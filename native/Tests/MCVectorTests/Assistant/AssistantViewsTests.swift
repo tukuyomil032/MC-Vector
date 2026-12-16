@@ -17,4 +17,9 @@ struct AssistantViewsTests {
             #expect(entry?.english?.isEmpty == false && entry?.japanese?.isEmpty == false, "\(key)")
         }
     }
+
+    @Test func theSidebarButtonSaysWhatItWillDo() {
+        #expect(AssistantContent.sidebarTitleKey(showing: true) == "native.assistant.history.hideSidebar")
+        #expect(AssistantContent.sidebarTitleKey(showing: false) == "native.assistant.history.showSidebar")
+    }
 }
