@@ -8,7 +8,6 @@ import Testing
 struct RequestCardsTests {
     /// Claude and Codex name the approval buttons in English; the card shows them translated.
     @Test func theProvidersButtonTitlesHaveTranslations() {
-        guard #available(macOS 26, *) else { return }
         #expect(ApprovalCard.optionKey(forTitle: "Approve") == "native.assistant.approval.option.approve")
         #expect(
             ApprovalCard.optionKey(forTitle: "Approve for session")
@@ -18,7 +17,6 @@ struct RequestCardsTests {
     }
 
     @Test func otherTitlesAreShownAsTheyCome() {
-        guard #available(macOS 26, *) else { return }
         #expect(ApprovalCard.optionKey(forTitle: "Use version 2.1") == nil)
     }
 }

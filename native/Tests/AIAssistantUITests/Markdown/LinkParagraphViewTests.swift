@@ -8,7 +8,6 @@ import Testing
 
 @MainActor
 struct LinkParagraphViewTests {
-    @available(macOS 26, *)
     private func view(width: CGFloat) -> LinkTextView {
         let view = LinkTextView()
         view.frame = NSRect(x: 0, y: 0, width: width, height: 100)
@@ -17,7 +16,6 @@ struct LinkParagraphViewTests {
     }
 
     @Test func measuringAnotherWidthKeepsTheTextWrappingAtTheFrame() {
-        guard #available(macOS 26, *) else { return }
         let view = view(width: 400)
         _ = view.height(forWidth: 400)
         _ = view.height(forWidth: 150)
@@ -25,13 +23,11 @@ struct LinkParagraphViewTests {
     }
 
     @Test func aNarrowerWidthIsTaller() {
-        guard #available(macOS 26, *) else { return }
         let view = view(width: 400)
         #expect(view.height(forWidth: 150) > view.height(forWidth: 400))
     }
 
     @Test func theFramesOwnHeightMatchesAfterAProbe() {
-        guard #available(macOS 26, *) else { return }
         let view = view(width: 400)
         let atFrame = view.height(forWidth: 400)
         _ = view.height(forWidth: 150)
@@ -45,7 +41,6 @@ struct LinkParagraphViewTests {
     }
 
     @Test func aViewNotYetLaidOutMeasuresWithoutAFrame() {
-        guard #available(macOS 26, *) else { return }
         let view = view(width: 0)
         #expect(view.height(forWidth: 200) > 0)
         #expect(view.textContainer?.containerSize.width == 200)
