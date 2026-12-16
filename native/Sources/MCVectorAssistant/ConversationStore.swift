@@ -84,16 +84,18 @@ public actor ConversationStore {
     /// Loads a conversation, returning nil when it does not exist.
     public func load(serverID: String? = nil, threadID: UUID) throws -> ThreadDocument? {
         let location = try Location.make(serverID: serverID)
+        let document = try readDocument(threadID: threadID, at: location)
+        locations[threadID] = location
+        return document
+    }
+
+    private func readDocument(threadID: UUID, at location: Location) throws -> ThreadDocument? {
         let url = try documentURL(threadID: threadID, location: location)
-        guard fileManager.fileExists(atPath: url.path) else {
-            locations[threadID] = location
-            return nil
-        }
+        guard fileManager.fileExists(atPath: url.path) else { return nil }
 
         let data = try Data(contentsOf: url)
         let document = try decoder.decode(ThreadDocument.self, from: data)
         guard document.threadID == threadID else { throw ConversationStoreError.threadIDMismatch }
-        locations[threadID] = location
         return document
     }
 
@@ -130,6 +132,13 @@ public actor ConversationStore {
         }
         if locations[threadID]?.serverID == serverID { locations.removeValue(forKey: threadID) }
         return removed
+    }
+
+    /// Deletes a live thread at its current binding, which may have moved during server creation.
+    @discardableResult
+    public func deleteBound(threadID: UUID, fallbackServerID: String?) throws -> (removed: Bool, serverID: String?) {
+        let serverID = locations[threadID].map(\.serverID) ?? fallbackServerID
+        return (try delete(serverID: serverID, threadID: threadID), serverID)
     }
 
     /// Moves one conversation, including a not-yet-saved conversation binding.
@@ -188,11 +197,16 @@ public actor ConversationStore {
     /// Loads a thread's settings, nil when none were saved.
     public func loadThread(serverID: String? = nil, threadID: UUID) throws -> ChatThread? {
         let location = try Location.make(serverID: serverID)
+        guard let thread = try readThread(threadID: threadID, at: location) else { return nil }
+        locations[threadID] = location
+        return thread
+    }
+
+    private func readThread(threadID: UUID, at location: Location) throws -> ChatThread? {
         let url = try threadURL(threadID: threadID, location: location)
         guard fileManager.fileExists(atPath: url.path) else { return nil }
         let thread = try decoder.decode(ChatThread.self, from: Data(contentsOf: url))
         guard thread.id == threadID else { throw ConversationStoreError.threadIDMismatch }
-        locations[threadID] = location
         return thread
     }
 
@@ -210,7 +224,77 @@ public actor ConversationStore {
                 thread.id == id
             else { return nil }
             return thread
-        }.sorted { $0.updatedAt > $1.updatedAt }
+        }.sorted {
+            if $0.updatedAt == $1.updatedAt { return $0.id.uuidString < $1.id.uuidString }
+            return $0.updatedAt > $1.updatedAt
+        }
+    }
+
+    /// Reads history without changing the locations used by live sessions.
+    /// Search includes the untruncated text of every user and assistant message.
+    public func threadSummaries(serverID: String? = nil, query: String = "") throws -> [AssistantThreadSummary] {
+        let location = try Location.make(serverID: serverID)
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try listThreads(serverID: serverID).compactMap { thread in
+            let messages = historyMessages(threadID: thread.id, at: location)
+            let summary = makeSummary(thread, messages: messages)
+            guard
+                AssistantThreadGrouping.matches(summary, query: query)
+                    || messages.contains(where: {
+                        $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                    })
+            else { return nil }
+            return summary
+        }
+    }
+
+    /// Reads a single history row without changing the binding used by its live session.
+    public func threadSummary(serverID: String?, threadID: UUID) throws -> AssistantThreadSummary? {
+        let location = try Location.make(serverID: serverID)
+        guard let thread = try readThread(threadID: threadID, at: location) else { return nil }
+        return makeSummary(thread, messages: historyMessages(threadID: threadID, at: location))
+    }
+
+    private func historyMessages(threadID: UUID, at location: Location) -> [String] {
+        guard let document = try? readDocument(threadID: threadID, at: location) else { return [] }
+        return document.items.compactMap { item in
+            switch item.content {
+            case .user(let message): message.text
+            case .assistant(let message): message.text
+            default: nil
+            }
+        }
+    }
+
+    private func makeSummary(_ thread: ChatThread, messages: [String]) -> AssistantThreadSummary {
+        let preview =
+            messages.reversed().lazy
+            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .first(where: { !$0.isEmpty }) ?? ""
+        return AssistantThreadSummary(
+            id: thread.id, title: thread.title,
+            preview: String(preview.prefix(120)).trimmingCharacters(in: .whitespacesAndNewlines),
+            updatedAt: thread.updatedAt, provider: thread.provider, isPinned: thread.isPinned, activity: .idle)
+    }
+
+    @discardableResult
+    public func rename(threadID: UUID, to title: String, serverID: String?) throws -> ChatThread? {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, var thread = try loadThread(serverID: serverID, threadID: threadID) else {
+            return nil
+        }
+        thread.title = title
+        thread.hasCustomTitle = true
+        try saveThread(thread, serverID: serverID)
+        return thread
+    }
+
+    @discardableResult
+    public func setPinned(_ pinned: Bool, threadID: UUID, serverID: String?) throws -> ChatThread? {
+        guard var thread = try loadThread(serverID: serverID, threadID: threadID) else { return nil }
+        thread.isPinned = pinned
+        try saveThread(thread, serverID: serverID)
+        return thread
     }
 
     /// A folder the assistant's CLI can use as its working directory for this location.

@@ -7,6 +7,14 @@ import Testing
 @testable import AIAssistantCore
 
 @MainActor struct CodexConfigurationTests {
+    @Test func missingResumeThreadRequiresTheExactCodexDiagnostic() {
+        let diagnostic = "no rollout found for thread id saved-thread"
+        #expect(CodexSession.isMissingThread(RPCError(code: -32600, message: diagnostic), id: "saved-thread"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32600, message: diagnostic), id: "other"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32603, message: diagnostic), id: "saved-thread"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32600, message: "Invalid model"), id: "saved-thread"))
+    }
+
     private func session(policy: AssistantToolPolicy?) -> CodexSession {
         CodexSession(
             configuration: SessionConfiguration(

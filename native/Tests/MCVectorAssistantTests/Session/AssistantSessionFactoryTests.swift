@@ -103,15 +103,17 @@ struct AssistantSessionFactoryTests {
     @Test func aChangedConversationIsSavedUnderItsServerAndCanBeRestored() async throws {
         let harness = try Harness()
         defer { harness.cleanUp() }
-        let session = try await harness.factory.startSession(serverID: "srv", control: nil)
-        let threadID = session.threadID
-        #expect(try await harness.store.listThreads(serverID: "srv").isEmpty)
+        let thread = ChatThread(provider: .codex, model: nil, effort: nil, runtimeMode: .supervised)
+        try await harness.store.saveThread(thread, serverID: "srv")
+        let threadID = thread.id
+        let session = try await harness.factory.startSession(serverID: "srv", control: nil, threadID: threadID)
 
         session.model.updateThread(threadID) {
             $0.title = "Set up homes"
             $0.providerSessionID = "provider-session"
         }
-        let saved = try await eventually { try await harness.store.listThreads(serverID: "srv") }
+        await session.model.flushThreadPersistence()
+        let saved = try await harness.store.listThreads(serverID: "srv")
         #expect(saved.first?.title == "Set up homes")
         #expect(try await harness.store.listThreads().isEmpty)
         await session.end()
@@ -129,7 +131,10 @@ struct AssistantSessionFactoryTests {
     @Test func createServerBindsTheConversationAndMovesItToTheNewServer() async throws {
         let harness = try Harness()
         defer { harness.cleanUp() }
-        let session = try await harness.factory.startSession(serverID: nil, control: nil)
+        var thread = ChatThread(provider: .codex, model: nil, effort: nil, runtimeMode: .supervised)
+        thread.title = "First server"
+        try await harness.store.saveThread(thread, serverID: nil)
+        let session = try await harness.factory.startSession(serverID: nil, control: nil, threadID: thread.id)
         let control = FakeServerControl()
         let created = CreatedServerIDs()
         session.onServerCreated = { info in
@@ -146,9 +151,6 @@ struct AssistantSessionFactoryTests {
         let token = String(authorization.dropFirst(7))
         #expect(policy.instructions.contains("create_server"))
         #expect(session.serverID == nil)
-
-        session.model.updateThread(session.threadID) { $0.title = "First server" }
-        _ = try await eventually { try await harness.store.listThreads() }
 
         let reply = try await rpc(
             url: url, token: token, method: "tools/call",

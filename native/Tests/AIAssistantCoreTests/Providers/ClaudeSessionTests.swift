@@ -9,6 +9,13 @@ import Testing
 @testable import AIAssistantCore
 
 @MainActor struct ClaudeConfigurationTests {
+    @Test func missingResumeSessionRequiresTheExactClaudeDiagnostic() {
+        let id = "saved-session"
+        #expect(ClaudeSession.isMissingSession("No conversation found with session ID: \(id)", id: id))
+        #expect(!ClaudeSession.isMissingSession("No conversation found with session ID: other", id: id))
+        #expect(!ClaudeSession.isMissingSession("Could not read conversation \(id): permission denied", id: id))
+    }
+
     private func configuration(policy: AssistantToolPolicy?) -> SessionConfiguration {
         SessionConfiguration(
             provider: .claude,

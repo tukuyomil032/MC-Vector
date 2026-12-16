@@ -34,6 +34,7 @@ final class ClaudeSession: ProviderSession {
     private var pendingControl = PendingReplies<JSONValue>()
     private var controlCounter = 0
     private var turnActive = false
+    private var isInitializing = false
     private var hasEmittedAssistantText = false
     private var interruptRequested = false
     private var isStopping = false
@@ -126,6 +127,8 @@ final class ClaudeSession: ProviderSession {
             self?.didClose()
         }
         sessionID = id
+        isInitializing = true
+        defer { isInitializing = false }
         let initialization = try await control(["subtype": "initialize", "hooks": .null])
         let initialModels = Self.models(initialization)
         if !initialModels.isEmpty { onEvent?(.models(initialModels, current: configuration.model)) }
@@ -145,6 +148,9 @@ final class ClaudeSession: ProviderSession {
             activeModel = input.model
         }
         var content: [JSONValue] = []
+        if let context = input.contextPrefix {
+            content.append(["type": "text", "text": .string(context)])
+        }
         for (image, base64) in await Attachment.base64Images(input.images) {
             content.append([
                 "type": "image",
@@ -388,13 +394,19 @@ final class ClaudeSession: ProviderSession {
     }
 
     private func handleResult(_ message: JSONValue) {
+        let errors = (message["errors"]?.array ?? []).compactMap(\.string).joined(separator: "\n")
+        let isError = message["is_error"]?.bool ?? (message["subtype"]?.string != "success")
+        if isInitializing, isError, let id = configuration.resumeID,
+            Self.isMissingSession([message["result"]?.string ?? "", errors].joined(separator: "\n"), id: id)
+        {
+            pendingControl.failAll(ProviderError.resumeSessionMissing)
+            return
+        }
         turnActive = false
         if let usage = message["usage"] {
             let used = (usage["input_tokens"]?.int ?? 0) + (usage["output_tokens"]?.int ?? 0)
             if used > 0 { onEvent?(.usage(ContextUsage(usedTokens: used, windowTokens: nil))) }
         }
-        let errors = (message["errors"]?.array ?? []).compactMap(\.string).joined(separator: "\n")
-        let isError = message["is_error"]?.bool ?? (message["subtype"]?.string != "success")
         if !isError, !hasEmittedAssistantText, let text = message["result"]?.string, !text.isEmpty {
             onEvent?(.messageCompleted(id: "result-\(UUID().uuidString.lowercased())", text: text))
         }
@@ -483,11 +495,24 @@ final class ClaudeSession: ProviderSession {
     }
 
     private func didClose() {
-        pendingControl.failAll(ProviderError.failed(process?.errorTail.trimmed ?? "Claude exited."))
+        let reason = process?.errorTail.trimmed.nilIfEmpty
+        if isInitializing, let id = configuration.resumeID, Self.isMissingSession(reason ?? "", id: id) {
+            pendingControl.failAll(ProviderError.resumeSessionMissing)
+        } else {
+            pendingControl.failAll(ProviderError.failed(reason ?? "Claude exited."))
+        }
         MCPProviderConfig.removeSessionConfig(mcpConfigURL)
         mcpConfigURL = nil
         guard !isStopping else { return }
-        onEvent?(.exited(error: process?.errorTail.trimmed.nilIfEmpty))
+        onEvent?(.exited(error: reason))
+    }
+
+    static func isMissingSession(_ message: String, id: String) -> Bool {
+        message.split(whereSeparator: \.isNewline).contains {
+            $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(
+                "No conversation found with session ID: \(id)"
+            ) == .orderedSame
+        }
     }
 
     static func modeName(_ runtime: RuntimeMode, _ interaction: InteractionMode) -> String {
