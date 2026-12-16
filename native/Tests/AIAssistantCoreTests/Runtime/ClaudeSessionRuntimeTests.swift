@@ -41,6 +41,10 @@ struct ClaudeSessionRuntimeTests {
             }
           },
           {
+            "type": "stream_event",
+            "event": { "type": "message_stop" }
+          },
+          {
             "type": "user",
             "message": {
               "content": [ { "type": "tool_result", "tool_use_id": "tool-1", "content": "Installed." } ]
@@ -67,6 +71,10 @@ struct ClaudeSessionRuntimeTests {
               "id": "msg-final",
               "content": [ { "type": "text", "text": "Installation completed." } ]
             }
+          },
+          {
+            "type": "stream_event",
+            "event": { "type": "message_stop" }
           },
           {
             "type": "stream_event",

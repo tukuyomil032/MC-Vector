@@ -11,6 +11,12 @@ final class ClaudeSession: ProviderSession {
     private struct StreamState {
         var messageID: String?
         var blockIDs: [Int: String] = [:]
+        /// The CLI sends one API message as several `assistant` events, one block each
+        /// (thinking, then text), every block at index 0 of its own event. Counting the
+        /// blocks already seen gives each its place in the whole message, the index its
+        /// stream events used.
+        var assembledMessageID: String?
+        var assembledBlocks = 0
     }
 
     private struct PendingTool {
@@ -306,6 +312,10 @@ final class ClaudeSession: ProviderSession {
         case "message_start":
             stream.messageID = event["message"]?["id"]?.string ?? UUID().uuidString
             stream.blockIDs = [:]
+        case "message_stop":
+            // Blocks after this belong to a message that has not started yet; they are dropped.
+            stream.messageID = nil
+            stream.blockIDs = [:]
         case "content_block_start":
             guard let messageID = stream.messageID, let index = event["index"]?.int,
                 let block = event["content_block"]
@@ -338,8 +348,16 @@ final class ClaudeSession: ProviderSession {
         guard let body = message["message"], let content = body["content"]?.array else { return }
         let messageID = body["id"]?.string ?? UUID().uuidString
         if let uuid = message["uuid"]?.string { onEvent?(.assistantMessageID(uuid)) }
-        for (index, block) in content.enumerated() {
-            let blockID = stream.blockIDs[index] ?? "\(messageID)-\(index)"
+        if stream.assembledMessageID != messageID {
+            stream.assembledMessageID = messageID
+            stream.assembledBlocks = 0
+        }
+        let offset = stream.assembledBlocks
+        stream.assembledBlocks += content.count
+        let streamed = stream.messageID == messageID
+        for (local, block) in content.enumerated() {
+            let index = offset + local
+            let blockID = (streamed ? stream.blockIDs[index] : nil) ?? "\(messageID)-\(index)"
             switch block["type"]?.string {
             case "text":
                 let text = block["text"]?.string ?? ""
@@ -353,7 +371,8 @@ final class ClaudeSession: ProviderSession {
             default: break
             }
         }
-        stream = StreamState()
+        // The stream's block ids stay until the message stops: the rest of this message
+        // can still arrive as another `assistant` event (see `StreamState`).
     }
 
     private func handleToolResults(_ message: JSONValue) {

@@ -99,3 +99,65 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 }
+
+/// What the CLI really sends for a reply that thinks first (seen with Haiku 5.5): one API
+/// message as two `assistant` events, `[thinking]` then `[text]`, each block at index 0; the
+/// text block's stream starts after the thinking event, and the message ends with message_stop.
+@MainActor struct ClaudeStreamBlockTests {
+    private func events(_ lines: [String]) -> [ProviderEvent] {
+        let session = ClaudeSession(
+            configuration: SessionConfiguration(
+                provider: .claude, executable: URL(fileURLWithPath: "/lab/claude"),
+                workingDirectory: URL(fileURLWithPath: "/lab"), environment: [:], runtimeMode: .supervised,
+                interactionMode: .build, toolPolicy: nil))
+        var events: [ProviderEvent] = []
+        session.onEvent = { events.append($0) }
+        for line in lines { session.handle(JSONValue.parse(line) ?? .null) }
+        return events
+    }
+
+    private static func stream(_ event: String) -> String { #"{"type":"stream_event","event":"# + event + "}" }
+
+    @Test func aSplitReplyKeepsItsTextApartFromItsThinking() {
+        let events = events([
+            Self.stream(#"{"type":"message_start","message":{"id":"msg"}}"#),
+            Self.stream(#"{"type":"content_block_start","index":0,"content_block":{"type":"thinking"}}"#),
+            #"{"type":"assistant","message":{"id":"msg","content":[{"type":"thinking","thinking":""}]}}"#,
+            Self.stream(#"{"type":"content_block_stop","index":0}"#),
+            Self.stream(#"{"type":"content_block_start","index":1,"content_block":{"type":"text"}}"#),
+            Self.stream(#"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"OK"}}"#),
+            #"{"type":"assistant","message":{"id":"msg","content":[{"type":"text","text":"OK"}]}}"#,
+            Self.stream(#"{"type":"message_stop"}"#),
+            Self.stream(#"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"late"}}"#),
+        ])
+        var reasoning: [String] = []
+        var deltas: [String] = []
+        var completed: [String] = []
+        for event in events {
+            switch event {
+            case .reasoningCompleted(let id, _): reasoning.append(id)
+            case .messageDelta(let id, _): deltas.append(id)
+            case .messageCompleted(let id, _): completed.append(id)
+            default: break
+            }
+        }
+        #expect(reasoning == ["msg-0"])
+        #expect(deltas == ["msg-1"])
+        #expect(completed == ["msg-1"])
+    }
+
+    @Test func blocksOfASplitReplyWithoutStreamEventsStillGetTheirOwnIDs() {
+        let events = events([
+            #"{"type":"assistant","message":{"id":"msg","content":[{"type":"thinking","thinking":"hm"}]}}"#,
+            #"{"type":"assistant","message":{"id":"msg","content":[{"type":"text","text":"OK"}]}}"#,
+            #"{"type":"assistant","message":{"id":"next","content":[{"type":"text","text":"Again"}]}}"#,
+        ])
+        let ids = events.compactMap { event -> String? in
+            switch event {
+            case .reasoningCompleted(let id, _), .messageCompleted(let id, _): id
+            default: nil
+            }
+        }
+        #expect(ids == ["msg-0", "msg-1", "next-0"])
+    }
+}
