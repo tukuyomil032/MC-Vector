@@ -63,6 +63,10 @@
     "en": "Use a name without /, \\ or :.",
     "ja": "名前に /、\\、: は使えません。"
   },
+  "error.files.not_found": {
+    "en": "No file at {path}.",
+    "ja": "{path} が見つかりません。"
+  },
   "error.files.not_text": {
     "en": "The file is not UTF-8 text, so it cannot be edited.",
     "ja": "UTF-8 のテキストではないため、編集できません。"

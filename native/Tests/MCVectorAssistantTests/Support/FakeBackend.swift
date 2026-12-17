@@ -42,6 +42,7 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
         var failingProjectLookups: Set<String> = []
         var projectLookups: [String] = []
         var serverPropertiesFailure: (code: String, message: String)?
+        var readTextFailure: (code: String, message: String)?
         var prepared: PluginInstallPreview?
         var executeResult = PluginInstallResult(serverId: "srv", installedFileNames: [])
         var sentCommands: [String] = []
@@ -97,6 +98,9 @@ final class FakeBackend: AssistantBackend, @unchecked Sendable {
     }
 
     func readText(id: String, relative: String) async throws -> TextDocumentInfo {
+        if let failure = withState({ $0.readTextFailure }) {
+            throw CoreError(code: failure.code, message: failure.message, retryable: false)
+        }
         guard let document = withState({ $0.files[relative] }) else { throw Failure(message: "missing file") }
         return document
     }

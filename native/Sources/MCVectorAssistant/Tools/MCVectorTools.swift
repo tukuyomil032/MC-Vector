@@ -135,7 +135,9 @@ public enum MCVectorTools {
             let listed = updates.map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
             var text =
                 "Updated \(updates.count) \(updates.count == 1 ? "property" : "properties") (\(listed)). Restart the server for the changes to apply."
-            var structured: [String: MCPValue] = ["changed": .object(changes.mapValues(MCPValue.string))]
+            var structured: [String: MCPValue] = [
+                "changed": .object(changes.mapValues(MCPValue.string)), "restartRequired": .bool(true),
+            ]
             if let port = result.portChangedTo {
                 text += " The server port is now \(port)."
                 structured["port"] = .int(Int(port))
@@ -154,12 +156,25 @@ public enum MCVectorTools {
             context: context, readOnly: true
         ) { arguments in
             let path = try ServerPath.validated(try arguments.string("path"))
-            let document = try await context.backend.readText(id: try context.requireServerID(), relative: path)
+            let document: TextDocumentInfo
+            do {
+                document = try await context.backend.readText(id: try context.requireServerID(), relative: path)
+            } catch let error as CoreError {
+                guard error.code == "server.operation_failed",
+                    error.message.localizedCaseInsensitiveContains("no such file or directory")
+                        || error.message.localizedCaseInsensitiveContains("does not exist")
+                else { throw error }
+                let key = "error.files.not_found"
+                let localized = context.localizer(key, ["path": path])
+                throw ToolArgumentError(localized == key ? "No file at \(path)." : localized)
+            }
             let truncated = document.text.count > readLimit
             let text = truncated ? String(document.text.prefix(readLimit)) : document.text
             return MCPToolResult(
                 text: truncated ? text + "\n[truncated after \(readLimit) characters]" : text,
-                structuredContent: .object(["path": .string(path), "truncated": .bool(truncated)])
+                structuredContent: .object([
+                    "path": .string(path), "content": .string(text), "truncated": .bool(truncated),
+                ])
             )
         }
     }
@@ -300,7 +315,10 @@ public enum MCVectorTools {
         if !failures.isEmpty { lines.append("Some sources failed: " + failures.joined(separator: " ")) }
         return MCPToolResult(
             text: lines.joined(separator: "\n"),
-            structuredContent: .object(["query": .string(query), "results": .array(values)]))
+            structuredContent: .object([
+                "query": .string(query), "results": .array(values),
+                "failures": .array(failures.map(MCPValue.string)),
+            ]))
     }
 
     private static func describe(_ compatibility: PluginCompatibility) -> String {
@@ -385,7 +403,7 @@ public enum MCVectorTools {
                 text: text,
                 structuredContent: .object([
                     "id": .string(reference.id), "name": .string(name), "version": .string(main?.version ?? ""),
-                    "files": .array(files.map(MCPValue.string)),
+                    "files": .array(files.map(MCPValue.string)), "restartRequired": .bool(true),
                 ]))
         }
     }
@@ -541,7 +559,9 @@ public enum MCVectorTools {
             let lines = await control.recentLogLines(limit: count)
             return MCPToolResult(
                 text: lines.isEmpty ? "The console has no lines yet." : lines.joined(separator: "\n"),
-                structuredContent: .object(["lines": .int(lines.count)])
+                structuredContent: .object([
+                    "lines": .array(lines.map(MCPValue.string)), "count": .int(lines.count),
+                ])
             )
         }
     }
@@ -640,97 +660,193 @@ public enum MCVectorTools {
             && (version.loaders.isEmpty || version.loaders.contains { $0.lowercased() == loader })
     }
 
-    private static func managementTools(_ context: MCVectorToolContext) -> [MCPTool] {
+    private struct ManagementToolSpec {
+        let name: String
+        let description: String
+        let properties: [String: MCPValue]
+        let required: [String]
+        let readOnly: Bool
+    }
+
+    private static let managementSpecs: [ManagementToolSpec] = {
         let array: MCPValue = .object([
             "type": .string("array"), "items": .object(["type": .string("string")]), "minItems": .int(1),
         ])
-        // swiftlint:disable:next large_tuple
-        let specs: [(String, [String: MCPValue], [String], Bool)] = [
-            ("list_players", [:], [], true),
-            (
-                "update_player_list",
-                [
+        return [
+            .init(
+                name: "list_players",
+                description: "List the server's whitelist, operators, banned players and banned IPs.",
+                properties: [:], required: [], readOnly: true
+            ),
+            .init(
+                name: "update_player_list",
+                description: "Add or remove a player name or IP from whitelist, ops, banned_players or "
+                    + "banned_ips; list, action and value select the change.",
+                properties: [
                     "list": string("whitelist, ops, banned_players or banned_ips"), "action": string("add or remove"),
                     "value": string("Player name or IP"),
                 ],
-                ["list", "action", "value"], false
+                required: ["list", "action", "value"], readOnly: false
             ),
-            ("list_backups", [:], [], true), ("create_backup", ["name": string("Optional backup name")], [], false),
-            ("restore_backup", ["name": string("Backup name")], ["name"], false),
-            ("get_server_settings", [:], [], true),
-            (
-                "update_server_settings", ["changes": stringMap("Settings to change, using snake_case keys")],
-                ["changes"], false
+            .init(
+                name: "list_backups",
+                description: "List the server's available backups, including their names and restore details.",
+                properties: [:], required: [], readOnly: true
             ),
-            ("list_server_versions", ["software": string("Optional server software")], [], true),
-            (
-                "upgrade_server",
-                ["software": string("Optional target software"), "version": string("Optional target version")], [],
-                false
+            .init(
+                name: "create_backup",
+                description: "Create a backup of the conversation's server; name is an optional backup name.",
+                properties: ["name": string("Optional backup name")], required: [], readOnly: false
             ),
-            ("list_plugin_versions", ["id": string("Plugin project ID")], ["id"], true),
-            ("update_plugins", [:], [], false),
-            ("toggle_plugin", ["file_name": string("Installed jar name")], ["file_name"], false),
-            ("list_files", ["path": string("Relative directory; empty for server root")], [], true),
-            (
-                "create_file_entry",
-                [
+            .init(
+                name: "restore_backup",
+                description: "Restore the named backup to the conversation's server; name must match "
+                    + "an available backup.",
+                properties: ["name": string("Backup name")], required: ["name"], readOnly: false
+            ),
+            .init(
+                name: "get_server_settings",
+                description: "Return the conversation server's registered settings, including software, version, "
+                    + "memory and port.",
+                properties: [:], required: [], readOnly: true
+            ),
+            .init(
+                name: "update_server_settings",
+                description: "Change registered settings with changes keyed by memory_mb, port, java_path, "
+                    + "jvm_args, auto_restart_on_crash, max_auto_restarts, auto_restart_delay_sec, "
+                    + "auto_backup_enabled, auto_backup_interval_min, notify_on_crash, notify_on_start, "
+                    + "notify_on_high_cpu or notify_high_cpu_threshold; use upgrade_server for software or version changes.",
+                properties: ["changes": stringMap("Settings to change, using snake_case keys")],
+                required: ["changes"], readOnly: false
+            ),
+            .init(
+                name: "list_server_versions",
+                description: "List the current server version and available upgrade candidates; software optionally "
+                    + "selects a server software.",
+                properties: ["software": string("Optional server software")], required: [], readOnly: true
+            ),
+            .init(
+                name: "upgrade_server",
+                description: "Upgrade the server to an optional target software and version; omitted values keep "
+                    + "the current software or select the latest version.",
+                properties: [
+                    "software": string("Optional target software"), "version": string("Optional target version"),
+                ],
+                required: [], readOnly: false
+            ),
+            .init(
+                name: "list_plugin_versions",
+                description: "List available versions for a plugin project ID, with compatibility information for "
+                    + "this server.",
+                properties: ["id": string("Plugin project ID")], required: ["id"], readOnly: true
+            ),
+            .init(
+                name: "update_plugins",
+                description: "Update installed plugins that have a newer compatible version available.",
+                properties: [:], required: [], readOnly: false
+            ),
+            .init(
+                name: "toggle_plugin",
+                description: "Enable or disable an installed plugin by its file_name jar name.",
+                properties: ["file_name": string("Installed jar name")], required: ["file_name"], readOnly: false
+            ),
+            .init(
+                name: "list_files",
+                description: "List files and directories under the server folder; path is relative to that folder and "
+                    + "an empty path selects its root.",
+                properties: ["path": string("Relative directory; empty for server root")], required: [], readOnly: true
+            ),
+            .init(
+                name: "create_file_entry",
+                description: "Create a file or directory; parent is a relative directory, name is the new entry name, "
+                    + "and directory selects its type.",
+                properties: [
                     "parent": string("Relative parent directory"), "name": string("Entry name"),
                     "directory": .object(["type": .string("boolean")]),
                 ],
-                ["parent", "name", "directory"], false
+                required: ["parent", "name", "directory"], readOnly: false
             ),
-            (
-                "move_files", ["entries": array, "destination": string("Relative destination directory")],
-                ["entries", "destination"], false
+            .init(
+                name: "move_files",
+                description: "Move one or more relative file paths in entries into the relative destination directory.",
+                properties: ["entries": array, "destination": string("Relative destination directory")],
+                required: ["entries", "destination"], readOnly: false
             ),
-            (
-                "rename_file", ["path": string("Relative path"), "new_name": string("New entry name")],
-                ["path", "new_name"], false
+            .init(
+                name: "rename_file",
+                description: "Rename the relative file or directory at path to new_name within its parent directory.",
+                properties: ["path": string("Relative path"), "new_name": string("New entry name")],
+                required: ["path", "new_name"], readOnly: false
             ),
-            ("trash_files", ["entries": array], ["entries"], false),
-            ("clone_server", ["name": string("New server name")], ["name"], false),
-            ("delete_server", [:], [], false),
+            .init(
+                name: "trash_files",
+                description: "Move the relative file or directory paths in entries to the system trash.",
+                properties: ["entries": array], required: ["entries"], readOnly: false
+            ),
+            .init(
+                name: "clone_server",
+                description: "Clone the conversation's server under the supplied new name and return the created "
+                    + "server details.",
+                properties: ["name": string("New server name")], required: ["name"], readOnly: false
+            ),
+            .init(
+                name: "delete_server",
+                description: "Delete the conversation's server and its managed files.",
+                properties: [:], required: [], readOnly: false
+            ),
         ]
-        return specs.map { name, properties, required, readOnly in
-            tool(
-                name, name.replacingOccurrences(of: "_", with: " ") + ". Operates only on the conversation's server.",
-                properties: properties, required: required, context: context, readOnly: readOnly,
-                destructive: !readOnly
-            ) { args in
-                let serverID = try context.requireServerID()
-                try managementArguments(name, args)
-                let choice = await context.choices.take(toolName: name, arguments: args.json)
-                if ["restore_backup", "upgrade_server"].contains(name), choice?.backupFirst != false {
-                    _ = try await context.backend.management(
-                        "create_backup", id: serverID, arguments: ToolArguments(.object([:])))
-                }
-                let value: MCPValue
-                if name == "list_plugin_versions" {
-                    let reference = try PluginReference.parse(id: args.string("id"), source: nil)
-                    guard let project = reference.project else { throw ToolArgumentError("Invalid plugin project.") }
-                    let profile = try await context.backend.serverProfile(id: serverID)
-                    let versions = try await context.backend.pluginVersions(
-                        project: project, software: profile.software)
-                    value = .array(
-                        versions.map { version in
-                            var fields = toolValue(version).objectValue ?? [:]
-                            fields["compatible"] = .bool(
-                                compatible(version, profile: profile, backend: context.backend))
-                            return .object(fields)
-                        })
-                } else {
-                    value = try await context.backend.management(name, id: serverID, arguments: args)
-                }
-                let encoder = JSONEncoder()
-                encoder.outputFormatting = [.sortedKeys]
-                let encoded = try encoder.encode(value)
-                return MCPToolResult(
-                    text: String(decoding: encoded, as: UTF8.self),
-                    structuredContent: .object(["result": value])
-                )
-            }
+    }()
+
+    private static func managementTools(_ context: MCVectorToolContext) -> [MCPTool] {
+        managementSpecs.map { spec in managementTool(spec, context: context) }
+    }
+
+    private static func managementTool(_ spec: ManagementToolSpec, context: MCVectorToolContext) -> MCPTool {
+        tool(
+            spec.name, spec.description,
+            properties: spec.properties, required: spec.required, context: context, readOnly: spec.readOnly,
+            destructive: !spec.readOnly
+        ) { args in
+            try await executeManagement(spec.name, args: args, context: context)
         }
+    }
+
+    private static func executeManagement(
+        _ name: String, args: ToolArguments, context: MCVectorToolContext
+    ) async throws -> MCPToolResult {
+        let serverID = try context.requireServerID()
+        try managementArguments(name, args)
+        let choice = await context.choices.take(toolName: name, arguments: args.json)
+        if ["restore_backup", "upgrade_server"].contains(name), choice?.backupFirst != false {
+            _ = try await context.backend.management(
+                "create_backup", id: serverID, arguments: ToolArguments(.object([:])))
+        }
+        let value = try await managementValue(name, args: args, serverID: serverID, context: context)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let encoded = try encoder.encode(value)
+        return MCPToolResult(
+            text: String(decoding: encoded, as: UTF8.self),
+            structuredContent: .object(["result": value])
+        )
+    }
+
+    private static func managementValue(
+        _ name: String, args: ToolArguments, serverID: String, context: MCVectorToolContext
+    ) async throws -> MCPValue {
+        guard name == "list_plugin_versions" else {
+            return try await context.backend.management(name, id: serverID, arguments: args)
+        }
+        let reference = try PluginReference.parse(id: args.string("id"), source: nil)
+        guard let project = reference.project else { throw ToolArgumentError("Invalid plugin project.") }
+        let profile = try await context.backend.serverProfile(id: serverID)
+        let versions = try await context.backend.pluginVersions(project: project, software: profile.software)
+        return .array(
+            versions.map { version in
+                var fields = toolValue(version).objectValue ?? [:]
+                fields["compatible"] = .bool(compatible(version, profile: profile, backend: context.backend))
+                return .object(fields)
+            })
     }
 
     static func managementArguments(_ name: String, _ args: ToolArguments) throws {

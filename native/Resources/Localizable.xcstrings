@@ -4251,6 +4251,24 @@
         }
       }
     },
+    "error.files.not_found": {
+      "comment": "Placeholders: {path}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No file at {path}."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{path} が見つかりません。"
+          }
+        }
+      }
+    },
     "error.files.not_text": {
       "extractionState": "manual",
       "localizations": {
