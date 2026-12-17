@@ -17,6 +17,18 @@ struct FilesToolbarCatalogTests {
         #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil, "\(id): \(symbol)")
     }
 
+    /// arrow.forward.folder only exists from macOS 26; macOS 15 gets a folder instead of no icon.
+    @Test func moveUsesASymbolThisMacHas() {
+        let symbol = FilesToolbarCatalog.moveSymbol
+        #expect(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil, "\(symbol)")
+        #expect(FilesToolbarCatalog.symbol("move") == symbol)
+        if #available(macOS 26, *) {
+            #expect(symbol == "arrow.forward.folder")
+        } else {
+            #expect(symbol == "folder")
+        }
+    }
+
     @Test(arguments: buttons)
     func everyButtonHasATranslatedTitle(id: String) {
         let title = FilesToolbarCatalog.title(id)

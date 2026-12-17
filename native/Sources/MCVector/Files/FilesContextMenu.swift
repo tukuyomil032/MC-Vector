@@ -32,12 +32,12 @@ struct FilesContextMenu: View {
             Task { await model.paste(move: false) }
         }
         .disabled(!model.canPaste || model.isBusy)
-        Button(L10n.t("native.files.pasteMove"), systemImage: "arrow.forward.folder") {
+        Button(L10n.t("native.files.pasteMove"), systemImage: FilesToolbarCatalog.moveSymbol) {
             Task { await model.paste(move: true) }
         }
         .disabled(!model.canPaste || model.isBusy)
         Divider()
-        Button(L10n.t("files.contextMenu.move"), systemImage: "arrow.forward.folder") {
+        Button(L10n.t("files.contextMenu.move"), systemImage: FilesToolbarCatalog.moveSymbol) {
             model.requestMoveCurrentFolder()
         }
         .disabled(model.path.isEmpty)
@@ -86,7 +86,7 @@ struct FilesContextMenu: View {
             Task { await model.duplicate(names) }
         }
         .disabled(model.isBusy)
-        Button(L10n.t("files.contextMenu.moveItem"), systemImage: "arrow.forward.folder") {
+        Button(L10n.t("files.contextMenu.moveItem"), systemImage: FilesToolbarCatalog.moveSymbol) {
             model.requestMove(names)
         }
         Button(L10n.t("files.contextMenu.compressItem"), systemImage: "doc.zipper") {
