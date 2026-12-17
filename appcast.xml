@@ -7,6 +7,20 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.3</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.3/MC-Vector_Native_0.0.2-beta.3.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.3
+
+### Features
+- add Apple Intelligence as an on-device assistant provider (#320)
+- keep assistant conversations and reopen them (#319)
+- run the assistant on macOS 15 (#318)
+- UI parts capture for release art, assistant fixes (#317)</description>
+    <pubDate>Thu, 17 Dec 2026 12:22:21 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.3/MC-Vector_Native_0.0.2-beta.3.zip" sparkle:version="1163" sparkle:shortVersionString="0.0.2-beta.3" length="38903578" type="application/octet-stream" sparkle:edSignature="CcvJTQok5wKrNV4c6+KdsgGF2w5qEtLtelDPcyn25baCh9M4JUi9RXNbqSiH05z9ghbQCiW3w3hOIHUDL+m/DA==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.2</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.2/MC-Vector_Native_0.0.2-beta.2.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.2
