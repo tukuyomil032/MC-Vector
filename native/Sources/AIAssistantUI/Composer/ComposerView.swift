@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Keep the assistant composer and Minecraft server configuration file mentions; remove Hydra, commands, usage, projects, and Git. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Keep the assistant composer and Minecraft server configuration file mentions; remove Hydra, commands, usage, projects, and Git; no attachments for the on-device model. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -491,6 +491,8 @@ struct ComposerView: View {
     /// Files and images go through `Storage.attach`: the slots are counted here, the
     /// copies and transcodes run off the main actor, and what lands past the cap is said.
     private func attach(_ sources: [AttachmentSource]) {
+        // Pasted or dropped files too: the on-device model takes text only.
+        guard model.thread(runtime.threadID)?.provider.supportsImages != false else { return }
         let room = max(0, Self.maxAttachments - runtime.draft.attachments.count)
         let dropped = sources.count - min(sources.count, room)
         Storage.attach(sources, to: Bindable(runtime).draft.attachments)
@@ -621,36 +623,41 @@ private struct ComposerControls: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Button {
-                if recentDownloadsPicker {
-                    showingRecents.toggle()
-                } else {
-                    onChooseFiles()
-                }
-            } label: {
-                Image(systemName: "paperclip")
-                    .font(Chrome.iconFont)
-            }
-            .buttonStyle(.chip(active: showingRecents))
-            .focusable(false)
-            .help(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
-            .accessibilityLabel(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
-            .popover(isPresented: $showingRecents, arrowEdge: .bottom) {
-                DownloadsPopover(
-                    pick: {
-                        showingRecents = false
-                        onAttach([$0])
-                    },
-                    chooseOther: {
-                        showingRecents = false
-                        onChooseFiles()
-                    }
-                )
-            }
+            // The on-device model reads text only: no paperclip for it.
+            if thread.provider.supportsImages { attachButton }
             ModelEffortSlot(runtime: runtime, thread: thread, compact: compact)
             SendButton(runtime: runtime, send: onSend)
         }
         .fixedSize()
+    }
+
+    private var attachButton: some View {
+        Button {
+            if recentDownloadsPicker {
+                showingRecents.toggle()
+            } else {
+                onChooseFiles()
+            }
+        } label: {
+            Image(systemName: "paperclip")
+                .font(Chrome.iconFont)
+        }
+        .buttonStyle(.chip(active: showingRecents))
+        .focusable(false)
+        .help(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
+        .accessibilityLabel(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
+        .popover(isPresented: $showingRecents, arrowEdge: .bottom) {
+            DownloadsPopover(
+                pick: {
+                    showingRecents = false
+                    onAttach([$0])
+                },
+                chooseOther: {
+                    showingRecents = false
+                    onChooseFiles()
+                }
+            )
+        }
     }
 }
 

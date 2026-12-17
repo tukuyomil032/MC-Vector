@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers; the Apple Intelligence symbol for the on-device provider. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -17,7 +17,13 @@ struct ProviderIcon: View {
 
     @ViewBuilder
     private var icon: some View {
-        if let image = ProviderIconAssets.image(for: provider) {
+        if provider == .appleIntelligence {
+            // The system's Apple Intelligence symbol in the assistant mark's colours.
+            Image(systemName: AssistantMark.symbolName)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .foregroundStyle(AssistantMark.sweep)
+        } else if let image = ProviderIconAssets.image(for: provider) {
             Image(nsImage: image)
                 .resizable()
                 .renderingMode(provider == .codex ? .template : .original)

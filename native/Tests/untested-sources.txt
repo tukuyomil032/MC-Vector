@@ -72,7 +72,6 @@ AIAssistantUI/Composer/ComposerView.swift  # tests owed: the @ mention file inde
 AIAssistantUI/Composer/ComposerWorkingDots.swift  # SwiftUI animation
 AIAssistantUI/Composer/DownloadsPopover.swift  # SwiftUI view
 AIAssistantUI/Composer/EditorAttachments.swift  # SwiftUI view
-AIAssistantUI/Composer/EffortSlider.swift  # SwiftUI control
 AIAssistantUI/Composer/FollowUpEditor.swift  # SwiftUI view
 AIAssistantUI/Composer/FollowUpQueueTab.swift  # SwiftUI view
 AIAssistantUI/Composer/PromptEditor.swift  # SwiftUI view
@@ -94,5 +93,5 @@ AIAssistantUI/Sound/ToneSynth.swift  # synthesizes audio
 AIAssistantUI/Theme/AppTheme.swift  # theme palettes
 AIAssistantUI/Theme/Wallpaper.swift  # draws a wallpaper image
 MCVector/Assistant/AssistantConversationHost.swift  # SwiftUI view; the session it shows is tested in MCVectorAssistantTests
-AIAssistantUI/Settings/AssistantGeneralSettingsPage.swift  # SwiftUI page of Droppy settings rows over AssistantSettings, whose values are tested in Core
 AIAssistantUI/History/AssistantThreadList.swift  # SwiftUI rows and popovers; the sections and items it shows are built and tested in AssistantHistoryTests
+AIAssistantUI/Settings/OnDeviceStatusSample.swift  # SwiftUI sample of the status card and model rows for the UI Playground; their logic is tested in AssistantGeneralSettingsPageTests and EffortSliderTests

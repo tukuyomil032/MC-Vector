@@ -10,7 +10,7 @@
     /// the "could not start" screen, the Settings page and the conversation history. No CLI is started.
     struct AssistantSample: View {
         enum Part: String, CaseIterable, Identifiable {
-            case mark, cards, versions, failure, settings, history
+            case mark, cards, versions, failure, settings, history, onDevice
             var id: String { rawValue }
             var title: String {
                 switch self {
@@ -20,6 +20,7 @@
                 case .failure: playgroundText("開始に失敗", "Could Not Start")
                 case .settings: playgroundText("設定ページ", "Settings Page")
                 case .history: playgroundText("会話の履歴", "History")
+                case .onDevice: playgroundText("Apple Intelligence", "Apple Intelligence")
                 }
             }
         }
@@ -43,6 +44,7 @@
                     case .failure: failure
                     case .settings: AssistantSettingsPane(page: .general)
                     case .history: AssistantHistorySample()
+                    case .onDevice: ScrollView { OnDeviceStatusSample() }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
