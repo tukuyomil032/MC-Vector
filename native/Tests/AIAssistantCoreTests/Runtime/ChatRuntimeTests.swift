@@ -8,7 +8,7 @@ import Testing
 
 @MainActor
 struct ChatRuntimeTests {
-    private func runtime(previewProvider: (any ApprovalPreviewProvider)? = nil) async throws -> (
+    func runtime(previewProvider: (any ApprovalPreviewProvider)? = nil) async throws -> (
         AssistantModel, ChatRuntime
     ) {
         let model = AssistantModel(persistenceEnabled: false, previewProvider: previewProvider)
@@ -25,6 +25,7 @@ struct ChatRuntimeTests {
         }
         return nil
     }
+
     @Test func followUpQueueReordersAndBundlesWithoutLosingMessages() async throws {
         let (model, runtime) = try await runtime()
         _ = model

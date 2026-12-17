@@ -24,9 +24,14 @@ public final class AssistantModel {
     @ObservationIgnored let persistenceEnabled: Bool
     public var previewProvider: (any ApprovalPreviewProvider)?
     @ObservationIgnored let threadPersistence: (any ThreadPersistence)?
+    let resumeRecovery: SessionResumeRecovery?
+    @ObservationIgnored var providerSessionFactory: (@MainActor (SessionConfiguration) -> any ProviderSession)?
     @ObservationIgnored private var threadSaveChain: Task<Void, Never>?
+    @ObservationIgnored private var unsavedThreadIDs: Set<UUID>
+    @ObservationIgnored var titleGenerator: (@MainActor (String, ProviderKind) async -> String?)?
     /// `threads` seeds the model (a restored conversation); `threadPersistence` replaces the
     /// default file storage for thread histories and thread settings.
+    /// Pass the IDs of draft threads in `unsavedThreadIDs` to persist them only after a send.
     public init(
         settings: AssistantSettings = AssistantSettings(),
         workingDirectory: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
@@ -35,7 +40,9 @@ public final class AssistantModel {
         previewProvider: (any ApprovalPreviewProvider)? = nil,
         approvalChoiceStore: ApprovalChoiceStore = ApprovalChoiceStore(),
         threads: [ChatThread]? = nil,
-        threadPersistence: (any ThreadPersistence)? = nil
+        threadPersistence: (any ThreadPersistence)? = nil,
+        unsavedThreadIDs: Set<UUID> = [],
+        resumeRecovery: SessionResumeRecovery? = nil
     ) {
         self.settings = settings
         self.providers = ProviderRegistry(settings: settings)
@@ -45,6 +52,8 @@ public final class AssistantModel {
         self.previewProvider = previewProvider
         self.approvalChoiceStore = approvalChoiceStore
         self.threadPersistence = threadPersistence
+        self.resumeRecovery = resumeRecovery
+        self.unsavedThreadIDs = unsavedThreadIDs
         self.threads = threads ?? (persistenceEnabled && threadPersistence == nil ? Storage.loadLibrary().threads : [])
     }
     public func thread(_ id: UUID) -> ChatThread? { threads.first { $0.id == id } }
@@ -71,7 +80,7 @@ public final class AssistantModel {
         scheduleSave()
         return thread
     }
-    func rename(_ id: UUID, to title: String) {
+    public func rename(_ id: UUID, to title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
         updateThread(id) {
@@ -80,9 +89,11 @@ public final class AssistantModel {
         }
     }
     func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
-        let resolution = await providers.resolvedExecutable(for: thread.provider)
+        let executable =
+            providerSessionFactory == nil
+            ? await providers.resolvedExecutable(for: thread.provider)?.url : nil
         return SessionConfiguration(
-            provider: thread.provider, executable: resolution?.url, workingDirectory: workingDirectory,
+            provider: thread.provider, executable: executable, workingDirectory: workingDirectory,
             environment: providers.environment(for: thread.provider), resumeID: thread.providerSessionID,
             resumeAt: thread.providerResumeAt, model: thread.model, effort: thread.effort, fastMode: thread.fastMode,
             runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy)
@@ -97,11 +108,16 @@ public final class AssistantModel {
         }
         return nil
     }
+    func generateThreadTitle(for message: String, provider: ProviderKind) async -> String? {
+        if let titleGenerator { return await titleGenerator(message, provider) }
+        guard let engine = textEngine(preferring: provider) else { return nil }
+        return await TextGeneration.threadTitle(for: message, engine: engine)
+    }
     func scheduleSave() {
         guard persistenceEnabled else { return }
         if let threadPersistence {
             // Saves run one after another, so an older snapshot never lands after a newer one.
-            let snapshot = threads
+            let snapshot = threads.filter { !unsavedThreadIDs.contains($0.id) }
             let previous = threadSaveChain
             threadSaveChain = Task {
                 await previous?.value
@@ -110,8 +126,17 @@ public final class AssistantModel {
             return
         }
         var library = Library()
-        library.threads = threads
+        library.threads = threads.filter { !unsavedThreadIDs.contains($0.id) }
         DiskWriter.shared.encodeAndWrite(library, to: Storage.libraryURL)
+    }
+    func canPersistThread(_ id: UUID) -> Bool { !unsavedThreadIDs.contains(id) }
+
+    @discardableResult
+    func markThreadSent(_ id: UUID) -> Bool { unsavedThreadIDs.remove(id) != nil }
+
+    /// Wait for the currently queued thread settings to reach the host's store.
+    public func flushThreadPersistence() async {
+        await threadSaveChain?.value
     }
     func threadNeedsAttention(_ id: UUID) { updateThread(id) { $0.hasUnread = selectedThreadID != id } }
     func turnFinished(_ id: UUID, status: TurnStatus, continues: Bool) {

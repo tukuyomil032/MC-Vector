@@ -95,3 +95,4 @@ AIAssistantUI/Theme/AppTheme.swift  # theme palettes
 AIAssistantUI/Theme/Wallpaper.swift  # draws a wallpaper image
 MCVector/Assistant/AssistantConversationHost.swift  # SwiftUI view; the session it shows is tested in MCVectorAssistantTests
 AIAssistantUI/Settings/AssistantGeneralSettingsPage.swift  # SwiftUI page of Droppy settings rows over AssistantSettings, whose values are tested in Core
+AIAssistantUI/History/AssistantThreadList.swift  # SwiftUI rows and popovers; the sections and items it shows are built and tested in AssistantHistoryTests

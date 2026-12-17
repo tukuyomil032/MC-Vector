@@ -7,10 +7,10 @@
     import SwiftUI
 
     /// The AI assistant's parts with sample data: every approval card, the plugin version list,
-    /// the "could not start" screen and the Settings page. No CLI is started.
+    /// the "could not start" screen, the Settings page and the conversation history. No CLI is started.
     struct AssistantSample: View {
         enum Part: String, CaseIterable, Identifiable {
-            case mark, cards, versions, failure, settings
+            case mark, cards, versions, failure, settings, history
             var id: String { rawValue }
             var title: String {
                 switch self {
@@ -19,6 +19,7 @@
                 case .versions: playgroundText("版の一覧", "Version List")
                 case .failure: playgroundText("開始に失敗", "Could Not Start")
                 case .settings: playgroundText("設定ページ", "Settings Page")
+                case .history: playgroundText("会話の履歴", "History")
                 }
             }
         }
@@ -41,6 +42,7 @@
                     case .versions: versions
                     case .failure: failure
                     case .settings: AssistantSettingsPane(page: .general)
+                    case .history: AssistantHistorySample()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -77,7 +77,12 @@ final class CodexSession: ProviderSession {
             var resume = params
             resume["threadId"] = .string(resumeID)
             resume["excludeTurns"] = true
-            let result = try await connection.request("thread/resume", .object(resume))
+            let result: JSONValue
+            do {
+                result = try await connection.request("thread/resume", .object(resume))
+            } catch let error as RPCError where Self.isMissingThread(error, id: resumeID) {
+                throw ProviderError.resumeSessionMissing
+            }
             guard let id = result["thread"]?["id"]?.string, id == resumeID else {
                 throw ProviderError.failed("Codex could not resume the original conversation.")
             }
@@ -95,9 +100,20 @@ final class CodexSession: ProviderSession {
         started = true
         return id
     }
+    static func isMissingThread(_ error: RPCError, id: String) -> Bool {
+        error.code == -32600
+            && error.message.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(
+                "no rollout found for thread id \(id)"
+            ) == .orderedSame
+    }
+
     func send(_ input: TurnInput) async throws {
         guard let connection, !connection.isClosed, let threadID else { throw ProviderError.notRunning }
-        var content: [JSONValue] = [["type": "text", "text": .string(input.text)]]
+        var content: [JSONValue] = []
+        if let context = input.contextPrefix {
+            content.append(["type": "text", "text": .string(context)])
+        }
+        content.append(["type": "text", "text": .string(input.text)])
         for image in input.images where image.isImage {
             content.append(["type": "localImage", "path": .string(image.path)])
         }

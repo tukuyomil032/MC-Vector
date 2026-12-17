@@ -6,12 +6,24 @@ import Foundation
 
 struct TurnInput: Sendable {
     var text: String
+    /// Historical context for a replacement session, delivered before the current user message.
+    var contextPrefix: String? = nil
     var images: [Attachment]
     var model: String?
     var effort: String?
     var fastMode = false
     var runtimeMode: RuntimeMode
     var interactionMode: InteractionMode
+}
+
+public struct SessionResumeRecovery: Sendable {
+    let rebuild: @Sendable ([TimelineItem]) -> String
+    let notice: String
+
+    public init(rebuild: @escaping @Sendable ([TimelineItem]) -> String, notice: String) {
+        self.rebuild = rebuild
+        self.notice = notice
+    }
 }
 
 struct SessionConfiguration: Sendable {
@@ -81,6 +93,7 @@ protocol ProviderSession: AnyObject {
 enum ProviderError: LocalizedError {
     case notInstalled(ProviderKind)
     case notRunning
+    case resumeSessionMissing
     case failed(String)
 
     var errorDescription: String? {
@@ -88,6 +101,7 @@ enum ProviderError: LocalizedError {
         case .notInstalled(let provider):
             "\(provider.displayName) CLI was not found. Set its executable path in Settings."
         case .notRunning: "The provider session is not running."
+        case .resumeSessionMissing: "The provider could not find the earlier conversation."
         case .failed(let message): message
         }
     }

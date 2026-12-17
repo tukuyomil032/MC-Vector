@@ -19,10 +19,12 @@ public struct ChatThread: Codable, Identifiable, Hashable, Sendable {
     public var interactionMode: InteractionMode
     public var providerSessionID: String?
     public var providerResumeAt: String?
+    var needsContextRebuild = false
     public var isPinned: Bool
     public var isArchived: Bool
     public var hasUnread: Bool
     public var hasCustomTitle: Bool
+    var didAttemptTitleGeneration = false
     public var lastStatus: TurnStatus?
     public init(
         provider: ProviderKind, model: String?, effort: String?, runtimeMode: RuntimeMode, fastMode: Bool = false
@@ -60,10 +62,12 @@ public struct ChatThread: Codable, Identifiable, Hashable, Sendable {
         interactionMode = container.value(.interactionMode, default: .build)
         providerSessionID = container.value(.providerSessionID, default: nil)
         providerResumeAt = container.value(.providerResumeAt, default: nil)
+        needsContextRebuild = container.value(.needsContextRebuild, default: false)
         isPinned = container.value(.isPinned, default: false)
         isArchived = container.value(.isArchived, default: false)
         hasUnread = container.value(.hasUnread, default: false)
         hasCustomTitle = container.value(.hasCustomTitle, default: false)
+        didAttemptTitleGeneration = container.value(.didAttemptTitleGeneration, default: false)
         lastStatus = container.value(.lastStatus, default: nil)
 
     }

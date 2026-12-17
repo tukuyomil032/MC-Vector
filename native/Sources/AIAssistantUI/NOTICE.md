@@ -26,3 +26,7 @@ section 7 reproduced in `LICENSE`. Third-party notices are preserved in
   checkout's files; the diff view shows proposed configuration changes.
 - Liquid Glass surfaces go through `AssistantGlassStyle` so a host app can supply
   its own glass.
+- Brought back the sidebar's thread rows, rename and delete popovers and day headers
+  as `History/AssistantThreadList`, a list of one server's conversations; projects,
+  helpers, settling, archive and drag reordering stay removed.
+- Runs on macOS 15 and later; Liquid Glass falls back to a material on macOS 15.

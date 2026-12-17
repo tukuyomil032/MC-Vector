@@ -11,7 +11,7 @@ struct AssistantWindow: View {
 
     var body: some View {
         AssistantContent(isWindow: true)
-            .frame(minWidth: 420, minHeight: 520)
+            .frame(minWidth: 680, minHeight: 520)
             .onDisappear { assistant.windowClosed() }
     }
 }
@@ -28,28 +28,69 @@ struct AssistantContent: View {
 
     @Environment(AppState.self) private var app
     @Environment(AssistantPresentation.self) private var assistant
+    /// The window's history sidebar, shown or folded away; kept across launches.
+    @AppStorage("assistant.historySidebar") private var showsSidebar = true
 
     var body: some View {
-        let host = AssistantConversationHost(serverID: app.selectedServer?.id)
+        let serverID = app.selectedServer?.id
+        let host = AssistantConversationHost(serverID: serverID)
         if !isWindow {
-            // The panel's own toolbar item gives the panel its own part of the window
+            // The panel's own toolbar items give the panel its own part of the window
             // toolbar, so the content's items (the Files bar) stop at the panel's edge
             // instead of running over it (WWDC23 "Inspectors in SwiftUI").
             if #available(macOS 26, *) {
                 host.toolbar {
                     ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .automatic) { switchButton }
+                    ToolbarItemGroup(placement: .automatic) { panelItems(serverID: serverID) }
                 }
             } else {
                 host.toolbar {
-                    ToolbarItem(placement: .automatic) { switchButton }
+                    ToolbarItemGroup(placement: .automatic) { panelItems(serverID: serverID) }
                 }
             }
         } else {
-            host.toolbar {
-                ToolbarItem(placement: .primaryAction) { switchButton }
+            HStack(spacing: 0) {
+                if showsSidebar {
+                    AssistantHistoryList(serverID: serverID)
+                        .frame(width: 250)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    Divider()
+                }
+                host
+            }
+            .toolbar {
+                ToolbarItem(placement: .navigation) { sidebarButton }
+                ToolbarItemGroup(placement: .primaryAction) {
+                    AssistantNewConversationButton(serverID: serverID)
+                    switchButton
+                }
             }
         }
+    }
+
+    /// The inspector keeps its content's toolbar items in the window while it is closed,
+    /// so they are only given while the panel shows.
+    @ViewBuilder
+    private func panelItems(serverID: String?) -> some View {
+        if assistant.showsPanel {
+            AssistantHistoryButton(serverID: serverID)
+            AssistantNewConversationButton(serverID: serverID)
+            switchButton
+        }
+    }
+
+    /// Folds the window's history sidebar away or brings it back.
+    private var sidebarButton: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.28)) { showsSidebar.toggle() }
+        } label: {
+            Label(L10n.t(Self.sidebarTitleKey(showing: showsSidebar)), systemImage: "sidebar.left")
+        }
+        .help(L10n.t(Self.sidebarTitleKey(showing: showsSidebar)))
+    }
+
+    nonisolated static func sidebarTitleKey(showing: Bool) -> String {
+        showing ? "native.assistant.history.hideSidebar" : "native.assistant.history.showSidebar"
     }
 
     /// Moves the assistant to the other place for now; pressing it again puts it back.

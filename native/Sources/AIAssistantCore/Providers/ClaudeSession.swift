@@ -11,6 +11,12 @@ final class ClaudeSession: ProviderSession {
     private struct StreamState {
         var messageID: String?
         var blockIDs: [Int: String] = [:]
+        /// The CLI sends one API message as several `assistant` events, one block each
+        /// (thinking, then text), every block at index 0 of its own event. Counting the
+        /// blocks already seen gives each its place in the whole message, the index its
+        /// stream events used.
+        var assembledMessageID: String?
+        var assembledBlocks = 0
     }
 
     private struct PendingTool {
@@ -28,6 +34,7 @@ final class ClaudeSession: ProviderSession {
     private var pendingControl = PendingReplies<JSONValue>()
     private var controlCounter = 0
     private var turnActive = false
+    private var isInitializing = false
     private var hasEmittedAssistantText = false
     private var interruptRequested = false
     private var isStopping = false
@@ -120,6 +127,8 @@ final class ClaudeSession: ProviderSession {
             self?.didClose()
         }
         sessionID = id
+        isInitializing = true
+        defer { isInitializing = false }
         let initialization = try await control(["subtype": "initialize", "hooks": .null])
         let initialModels = Self.models(initialization)
         if !initialModels.isEmpty { onEvent?(.models(initialModels, current: configuration.model)) }
@@ -139,6 +148,9 @@ final class ClaudeSession: ProviderSession {
             activeModel = input.model
         }
         var content: [JSONValue] = []
+        if let context = input.contextPrefix {
+            content.append(["type": "text", "text": .string(context)])
+        }
         for (image, base64) in await Attachment.base64Images(input.images) {
             content.append([
                 "type": "image",
@@ -306,6 +318,10 @@ final class ClaudeSession: ProviderSession {
         case "message_start":
             stream.messageID = event["message"]?["id"]?.string ?? UUID().uuidString
             stream.blockIDs = [:]
+        case "message_stop":
+            // Blocks after this belong to a message that has not started yet; they are dropped.
+            stream.messageID = nil
+            stream.blockIDs = [:]
         case "content_block_start":
             guard let messageID = stream.messageID, let index = event["index"]?.int,
                 let block = event["content_block"]
@@ -338,8 +354,16 @@ final class ClaudeSession: ProviderSession {
         guard let body = message["message"], let content = body["content"]?.array else { return }
         let messageID = body["id"]?.string ?? UUID().uuidString
         if let uuid = message["uuid"]?.string { onEvent?(.assistantMessageID(uuid)) }
-        for (index, block) in content.enumerated() {
-            let blockID = stream.blockIDs[index] ?? "\(messageID)-\(index)"
+        if stream.assembledMessageID != messageID {
+            stream.assembledMessageID = messageID
+            stream.assembledBlocks = 0
+        }
+        let offset = stream.assembledBlocks
+        stream.assembledBlocks += content.count
+        let streamed = stream.messageID == messageID
+        for (local, block) in content.enumerated() {
+            let index = offset + local
+            let blockID = (streamed ? stream.blockIDs[index] : nil) ?? "\(messageID)-\(index)"
             switch block["type"]?.string {
             case "text":
                 let text = block["text"]?.string ?? ""
@@ -353,7 +377,8 @@ final class ClaudeSession: ProviderSession {
             default: break
             }
         }
-        stream = StreamState()
+        // The stream's block ids stay until the message stops: the rest of this message
+        // can still arrive as another `assistant` event (see `StreamState`).
     }
 
     private func handleToolResults(_ message: JSONValue) {
@@ -369,13 +394,19 @@ final class ClaudeSession: ProviderSession {
     }
 
     private func handleResult(_ message: JSONValue) {
+        let errors = (message["errors"]?.array ?? []).compactMap(\.string).joined(separator: "\n")
+        let isError = message["is_error"]?.bool ?? (message["subtype"]?.string != "success")
+        if isInitializing, isError, let id = configuration.resumeID,
+            Self.isMissingSession([message["result"]?.string ?? "", errors].joined(separator: "\n"), id: id)
+        {
+            pendingControl.failAll(ProviderError.resumeSessionMissing)
+            return
+        }
         turnActive = false
         if let usage = message["usage"] {
             let used = (usage["input_tokens"]?.int ?? 0) + (usage["output_tokens"]?.int ?? 0)
             if used > 0 { onEvent?(.usage(ContextUsage(usedTokens: used, windowTokens: nil))) }
         }
-        let errors = (message["errors"]?.array ?? []).compactMap(\.string).joined(separator: "\n")
-        let isError = message["is_error"]?.bool ?? (message["subtype"]?.string != "success")
         if !isError, !hasEmittedAssistantText, let text = message["result"]?.string, !text.isEmpty {
             onEvent?(.messageCompleted(id: "result-\(UUID().uuidString.lowercased())", text: text))
         }
@@ -464,11 +495,24 @@ final class ClaudeSession: ProviderSession {
     }
 
     private func didClose() {
-        pendingControl.failAll(ProviderError.failed(process?.errorTail.trimmed ?? "Claude exited."))
+        let reason = process?.errorTail.trimmed.nilIfEmpty
+        if isInitializing, let id = configuration.resumeID, Self.isMissingSession(reason ?? "", id: id) {
+            pendingControl.failAll(ProviderError.resumeSessionMissing)
+        } else {
+            pendingControl.failAll(ProviderError.failed(reason ?? "Claude exited."))
+        }
         MCPProviderConfig.removeSessionConfig(mcpConfigURL)
         mcpConfigURL = nil
         guard !isStopping else { return }
-        onEvent?(.exited(error: process?.errorTail.trimmed.nilIfEmpty))
+        onEvent?(.exited(error: reason))
+    }
+
+    static func isMissingSession(_ message: String, id: String) -> Bool {
+        message.split(whereSeparator: \.isNewline).contains {
+            $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(
+                "No conversation found with session ID: \(id)"
+            ) == .orderedSame
+        }
     }
 
     static func modeName(_ runtime: RuntimeMode, _ interaction: InteractionMode) -> String {

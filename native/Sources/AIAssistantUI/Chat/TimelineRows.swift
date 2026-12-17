@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize chat actions, work labels, and statuses; retain message and tool rows; remove Hydra, Git change review, and revert UI. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize chat actions, work labels, and statuses; retain message and tool rows; remove Hydra, Git change review, and revert UI; info notices stay outside the work fold. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -1349,9 +1349,9 @@ struct TurnFinishedBlock: View {
                 case .plan:
                     collapsedPlans.append(entry)
                 case .notice:
-                    if case .notice(let notice) = entry.item.content, notice.level != .info {
-                        collapsedNotices.append(entry)
-                    }
+                    // Info notices stay in view too: "Continued from the earlier
+                    // conversation" and "Context compacted" say what happened to the chat.
+                    collapsedNotices.append(entry)
                 case .tool:
                     // Reaching for a tool ends the answer so far: whatever the model says
                     // next is about the work, until it stops calling tools and concludes.
