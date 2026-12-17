@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.0.2-beta.3
+
+### Features
+- add Apple Intelligence as an on-device assistant provider (#320)
+- keep assistant conversations and reopen them (#319)
+- run the assistant on macOS 15 (#318)
+- UI parts capture for release art, assistant fixes (#317)
+
 ## v0.0.2-beta.2
 
 ### Features
