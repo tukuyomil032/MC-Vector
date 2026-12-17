@@ -95,3 +95,12 @@ AIAssistantUI/Theme/Wallpaper.swift  # draws a wallpaper image
 MCVector/Assistant/AssistantConversationHost.swift  # SwiftUI view; the session it shows is tested in MCVectorAssistantTests
 AIAssistantUI/History/AssistantThreadList.swift  # SwiftUI rows and popovers; the sections and items it shows are built and tested in AssistantHistoryTests
 AIAssistantUI/Settings/OnDeviceStatusSample.swift  # SwiftUI sample of the status card and model rows for the UI Playground; their logic is tested in AssistantGeneralSettingsPageTests and EffortSliderTests
+
+MCVector/Assistant/LiveToolVerifier+Settings.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Files.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Runtime.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Players.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Backups.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Plugins.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+ServerManagement.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+MCVector/Assistant/LiveToolVerifier+Helpers.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
