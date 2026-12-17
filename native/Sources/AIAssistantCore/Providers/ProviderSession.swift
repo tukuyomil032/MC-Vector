@@ -8,6 +8,7 @@ struct TurnInput: Sendable {
     var text: String
     /// Historical context for a replacement session, delivered before the current user message.
     var contextPrefix: String? = nil
+    var onDeviceOverflowContext: String? = nil
     var images: [Attachment]
     var model: String?
     var effort: String?
@@ -26,9 +27,9 @@ public struct SessionResumeRecovery: Sendable {
     }
 }
 
-struct SessionConfiguration: Sendable {
-    var provider: ProviderKind
-    var executable: URL?
+package struct SessionConfiguration: Sendable {
+    package var provider: ProviderKind
+    package var executable: URL?
     var workingDirectory: URL
     var environment: [String: String]
     var resumeID: String? = nil
@@ -38,7 +39,11 @@ struct SessionConfiguration: Sendable {
     var fastMode = false
     var runtimeMode: RuntimeMode
     var interactionMode: InteractionMode
-    var toolPolicy: AssistantToolPolicy? = nil
+    package var toolPolicy: AssistantToolPolicy? = nil
+    package var onDeviceTools: (any Sendable)? = nil
+    var onDeviceServerName: String? = nil
+    var onDeviceLocalizer: OnDeviceLocalizer? = nil
+    var onDevicePolicy: (@MainActor @Sendable () -> AssistantToolPolicy)? = nil
 }
 
 enum ProviderEvent: Sendable {

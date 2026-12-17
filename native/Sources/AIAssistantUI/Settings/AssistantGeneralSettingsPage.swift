@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): added; the General and Providers settings pages rebuilt from Droppy Code's own settings components for the host's settings window (placement, default CLI, approval cards, mark, CLI status and path, history). Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): added; the General and Providers settings pages rebuilt from Droppy Code's own settings components for the host's settings window (placement, default CLI, approval cards, mark, CLI status and path, history); an Apple Intelligence section with its availability. Not the original Droppy Code.
 import AIAssistantCore
 import AppKit
 import SwiftUI
@@ -49,7 +49,9 @@ public struct AssistantGeneralSettingsPage: View {
                         )
                     ) {
                         GlassPickerButton(
-                            options: ProviderKind.allCases.map { ($0, $0.displayName) },
+                            options: Self.defaultProviderChoices(
+                                current: settings.defaultProvider, registry: model.providers
+                            ).map { ($0, $0.displayName) },
                             selection: $settings.defaultProvider)
                     }
                     ChromeRowDivider()
@@ -85,11 +87,14 @@ public struct AssistantGeneralSettingsPage: View {
             }
 
             ForEach(ProviderKind.allCases) { provider in
-                AssistantProviderSection(
-                    provider: provider,
-                    isExpanded: Binding(
-                        get: { providerExpansion[provider] ?? true },
-                        set: { providerExpansion[provider] = $0 }))
+                let isExpanded = Binding(
+                    get: { providerExpansion[provider] ?? true },
+                    set: { providerExpansion[provider] = $0 })
+                if provider.usesExecutable {
+                    AssistantProviderSection(provider: provider, isExpanded: isExpanded)
+                } else {
+                    AssistantOnDeviceSection(provider: provider, isExpanded: isExpanded)
+                }
             }
 
             ChromeSection(title: t("native.assistant.settings.history", "Conversation history")) {
@@ -110,6 +115,13 @@ public struct AssistantGeneralSettingsPage: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The CLIs, and Apple Intelligence only while it can run (or when it is already the choice).
+    static func defaultProviderChoices(current: ProviderKind, registry: ProviderRegistry) -> [ProviderKind] {
+        ProviderKind.allCases.filter { provider in
+            provider.usesExecutable || provider == current || registry.status(provider).isAvailable
         }
     }
 
@@ -175,13 +187,13 @@ private struct AssistantProviderSection: View {
                         title: t("native.assistant.settings.binaryPath", "Binary path"),
                         detail: found?.url.path
                     ) {
-                        TextField("", text: $binaryPath, prompt: Text(provider.executableName))
+                        TextField("", text: $binaryPath, prompt: Text(provider.executableName ?? ""))
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12, design: .monospaced))
                             .frame(width: 200)
                             .onSubmit { Task { await check() } }
                     }
-                    if !isChecking, found == nil {
+                    if !isChecking, found == nil, let installURL = provider.installURL {
                         ChromeRowDivider()
                         ChromeRow(
                             title: t("native.assistant.settings.install", "Install"),
@@ -189,7 +201,7 @@ private struct AssistantProviderSection: View {
                                 "native.assistant.settings.install.detail", "{name} was not found on your PATH.",
                                 ["name": provider.displayName])
                         ) {
-                            Link(destination: provider.installURL) {
+                            Link(destination: installURL) {
                                 Text(
                                     verbatim: t(
                                         "native.assistant.settings.install.get", "Get {name}",
@@ -229,5 +241,99 @@ private struct AssistantProviderSection: View {
         found = await model.providers.resolvedExecutable(for: provider)
         isChecking = false
         if found != nil { await model.providers.loadCatalog(provider, force: true) }
+    }
+}
+
+/// Apple Intelligence: whether the on-device model can run here, and where to turn it on.
+private struct AssistantOnDeviceSection: View {
+    @Environment(AppModel.self) private var model
+    let provider: ProviderKind
+    @Binding var isExpanded: Bool
+
+    @State private var availability: OnDeviceAvailability?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Chrome.sectionHeaderSpacing) {
+            CollapsibleProviderHeader(
+                provider: provider, isExpanded: $isExpanded,
+                subject: t("native.assistant.settings.onDeviceSubject", "On-device model"))
+            ChromeRevealLayout(fraction: isExpanded ? 1 : 0) {
+                OnDeviceStatusCard(availability: availability, onCheck: check)
+            }
+            .clipped()
+            .disabled(!isExpanded)
+            .allowsHitTesting(isExpanded)
+            .accessibilityHidden(!isExpanded)
+        }
+        .onAppear(perform: check)
+    }
+
+    private func check() {
+        availability = model.providers.refreshOnDeviceAvailability().onDeviceAvailability
+    }
+}
+
+/// The Apple Intelligence card: its state, a check-again button, and System Settings when
+/// that is where it gets turned on.
+struct OnDeviceStatusCard: View {
+    let availability: OnDeviceAvailability?
+    let onCheck: () -> Void
+
+    /// Apple Intelligence & Siri in System Settings.
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension")!
+
+    var body: some View {
+        ChromeCard {
+            HStack(spacing: 12) {
+                AssistantMark(style: .gradient, size: 18)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: Self.statusText(availability))
+                        .font(.system(size: 13))
+                    Text(
+                        verbatim: t(
+                            "native.assistant.settings.onDevice.detail",
+                            "Runs on this Mac. Nothing you write leaves it.")
+                    )
+                    .font(.system(size: 11))
+                    .foregroundStyle(Chrome.secondaryText)
+                }
+                Spacer()
+                ChromeCapsule {
+                    ChromeIconButton(
+                        symbol: "arrow.clockwise", isEnabled: true,
+                        help: t("native.assistant.settings.checkAgain", "Check again"), action: onCheck)
+                }
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, Chrome.rowControlTrailingPadding)
+            .padding(.vertical, 11)
+            if Self.offersSettings(availability) {
+                ChromeRowDivider()
+                ChromeRow(
+                    title: t("native.assistant.settings.onDevice.turnOn", "Turn on Apple Intelligence"),
+                    detail: t(
+                        "native.assistant.settings.onDevice.turnOn.detail",
+                        "In System Settings › Apple Intelligence & Siri")
+                ) {
+                    Link(destination: Self.settingsURL) {
+                        Text(verbatim: t("native.assistant.settings.onDevice.openSettings", "Open Settings"))
+                            .frame(height: Chrome.rowButtonLabelHeight)
+                    }
+                    .assistantGlassButton()
+                }
+            }
+        }
+    }
+
+    static func statusText(_ availability: OnDeviceAvailability?) -> String {
+        guard let availability else { return t("native.assistant.settings.checking", "Checking…") }
+        return t(availability.localizationKey, availability.defaultMessage)
+    }
+
+    /// System Settings helps only while Apple Intelligence is off; a model still downloading
+    /// only needs time.
+    static func offersSettings(_ availability: OnDeviceAvailability?) -> Bool {
+        availability == .appleIntelligenceNotEnabled
     }
 }

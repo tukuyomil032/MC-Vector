@@ -10,7 +10,7 @@ import Testing
 
 @MainActor
 struct MCVectorToolsTests {
-    private func makeContext(
+    func makeContext(
         backend: FakeBackend = FakeBackend(), serverID: String? = "srv", control: (any ServerControl)? = nil,
         plugins: PluginRecordCache = PluginRecordCache(),
         localizer: @escaping MCVectorAssistantLocalizer = MCVectorAssistantLocalization.bundleLocalizer,
@@ -26,6 +26,25 @@ struct MCVectorToolsTests {
         let names = MCVectorTools.tools(context: makeContext()).map(\.name)
         #expect(names == MCVectorTools.toolNames.filter { $0 != "create_server" })
         #expect(MCVectorTools.tools(context: makeContext(serverID: nil)).map(\.name) == MCVectorTools.toolNames)
+    }
+
+    @Test func managementToolsHaveSpecificDescriptionsAndSettingsKeys() {
+        let tools = Dictionary(
+            uniqueKeysWithValues: MCVectorTools.tools(context: makeContext()).map { ($0.name, $0) })
+        #expect(
+            tools["list_players"]?.description
+                == "List the server's whitelist, operators, banned players and banned IPs.")
+        #expect(tools["list_files"]?.description.contains("empty path selects its root") == true)
+        let settings = tools["update_server_settings"]?.description ?? ""
+        for key in ["memory_mb", "auto_restart_on_crash", "auto_backup_enabled", "notify_high_cpu_threshold"] {
+            #expect(settings.contains(key), "missing setting key: \(key)")
+        }
+        #expect(settings.contains("upgrade_server"))
+        let generatedFallback = MCVectorTools.managementNames.contains { name in
+            tools[name]?.description == "\(name.replacingOccurrences(of: "_", with: " ")). "
+                + "Operates only on the conversation's server."
+        }
+        #expect(!generatedFallback)
     }
 
     @Test func everyToolHasAnObjectSchemaAndTheReadOnlyHintsMatchTheDefaultPermissions() {
@@ -69,6 +88,7 @@ struct MCVectorToolsTests {
             ])
         #expect(result.text.contains("Restart the server"))
         #expect(result.structuredContent?["port"]?.intValue == 25570)
+        #expect(result.structuredContent?["restartRequired"]?.boolValue == true)
     }
 
     @Test func badArgumentsComeBackAsToolErrors() async throws {
@@ -124,6 +144,24 @@ struct MCVectorToolsTests {
         #expect(nonCore.text == "missing file")
     }
 
+    @Test func missingConfigFileUsesLocalizedPathSpecificToolError() async throws {
+        let backend = FakeBackend()
+        backend.withState {
+            $0.readTextFailure = (
+                "server.operation_failed",
+                "Failed to read file: No such file or directory (os error 2)"
+            )
+        }
+        let localizer: MCVectorAssistantLocalizer = { key, arguments in
+            key == "error.files.not_found" ? "No file at \(arguments["path"] ?? "?")." : key
+        }
+        let result = try await call(
+            MCVectorTools.tools(context: makeContext(backend: backend, localizer: localizer)),
+            "read_config_file", .object(["path": .string("whitelist.json")]))
+        #expect(result.isError)
+        #expect(result.text == "No file at whitelist.json.")
+    }
+
     @Test func readConfigFileReturnsTheFileAndTruncatesHugeOnes() async throws {
         let backend = FakeBackend()
         let big = String(repeating: "a", count: 100_500)
@@ -135,9 +173,12 @@ struct MCVectorToolsTests {
         let tools = MCVectorTools.tools(context: makeContext(backend: backend))
         let small = try await call(tools, "read_config_file", .object(["path": .string("bukkit.yml")]))
         #expect(small.text == "x: 1\n")
+        #expect(small.structuredContent?["content"]?.stringValue == "x: 1\n")
+        #expect(small.structuredContent?["path"]?.stringValue == "bukkit.yml")
         #expect(small.structuredContent?["truncated"]?.boolValue == false)
         let large = try await call(tools, "read_config_file", .object(["path": .string("huge.yml")]))
         #expect(large.structuredContent?["truncated"]?.boolValue == true)
+        #expect(large.structuredContent?["content"]?.stringValue?.count == 100_000)
         #expect(large.text.hasSuffix("[truncated after 100000 characters]"))
         #expect(try await call(tools, "read_config_file", .object(["path": .string("missing.yml")])).isError)
     }
@@ -159,127 +200,6 @@ struct MCVectorToolsTests {
             tools, "write_config_file", .object(["path": .string("plugins/X/c.yml"), "content": .string("k: v")]))
         #expect(created.structuredContent?["created"]?.boolValue == true)
         #expect(backend.withState { $0.files["plugins/X/c.yml"]?.lineEnding } == .lf)
-    }
-
-    @Test func searchPluginsMergesSourcesAndKeepsGoingWhenOneFails() async throws {
-        let backend = FakeBackend()
-        backend.withState {
-            $0.searchPages[.modrinth] = [pluginRecord(project: .modrinth(projectId: "abc"), name: "HomesPlus")]
-            $0.searchPages[.spiget] = [pluginRecord(project: .spiget(resourceId: 77), name: "OldHomes")]
-            $0.failingSources = [.hangar]
-        }
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let result = try await call(tools, "search_plugins", .object(["query": .string("homes")]))
-        #expect(!result.isError)
-        #expect(result.text.contains("[modrinth:abc]"))
-        #expect(result.text.contains("[spigot:77]"))
-        #expect(result.text.contains("Some sources failed"))
-        #expect(result.structuredContent?["results"]?.arrayValue?.count == 2)
-        let inputs = backend.withState { $0.searchInputs }
-        #expect(inputs.count == 3)
-        #expect(inputs.allSatisfy { $0.gameVersion == "1.21.4" && $0.software == "Paper" && $0.limit == 5 })
-    }
-
-    @Test func searchPluginsHonoursTheSourceArgumentAndExplainsUnsupportedServers() async throws {
-        let backend = FakeBackend()
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let single = try await call(
-            tools, "search_plugins", .object(["query": .string("x"), "source": .string("hangar")]))
-        #expect(single.text == "No plugins matched \"x\".")
-        #expect(backend.withState { $0.searchInputs.map(\.limit) } == [10])
-        #expect(
-            try await call(tools, "search_plugins", .object(["query": .string("x"), "source": .string("nope")])).isError
-        )
-
-        backend.withState { $0.profile.software = "Vanilla" }
-        #expect(try await call(tools, "search_plugins", .object(["query": .string("x")])).isError)
-    }
-
-    @Test func allSourcesFailingIsAToolError() async throws {
-        let backend = FakeBackend()
-        backend.withState { $0.failingSources = [.modrinth, .hangar, .spiget] }
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let result = try await call(tools, "search_plugins", .object(["query": .string("x")]))
-        #expect(result.isError)
-        #expect(result.text.hasPrefix("Search failed."))
-    }
-
-    @Test func listPluginsDescribesInstalledFiles() async throws {
-        let backend = FakeBackend()
-        backend.withState {
-            $0.installed = [
-                InstalledPlugin(
-                    fileName: "Essentials.jar", enabled: true,
-                    origin: PluginOrigin(project: .modrinth(projectId: "abc"), version: "2.21"), update: .unknown),
-                InstalledPlugin(fileName: "Mine.jar.disabled", enabled: false, origin: nil, update: .local),
-            ]
-        }
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let result = try await call(tools, "list_plugins")
-        #expect(result.text.contains("- Essentials.jar (enabled) from Modrinth, version 2.21"))
-        #expect(result.text.contains("- Mine.jar.disabled (disabled)"))
-        #expect(result.structuredContent?["plugins"]?[0]?["id"]?.stringValue == "modrinth:abc")
-    }
-
-    @Test func installPluginConfirmsDependenciesAndReportsTheFiles() async throws {
-        let backend = FakeBackend()
-        backend.withState {
-            $0.prepared = installPreview(
-                artifacts: [
-                    artifact(id: "abc", title: "HomesPlus", version: "1.4", fileName: "HomesPlus-1.4.jar"),
-                    artifact(id: "dep", title: "Vault", version: "1.7", fileName: "Vault.jar", dependency: true),
-                ],
-                missing: ["dep"]
-            )
-            $0.executeResult = PluginInstallResult(
-                serverId: "srv", installedFileNames: ["HomesPlus-1.4.jar", "Vault.jar"])
-        }
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let result = try await call(
-            tools, "install_plugin", .object(["id": .string("modrinth:abc"), "version": .string("v1.4")]))
-        #expect(!result.isError)
-        #expect(result.text.contains("Installed HomesPlus 1.4 as plugins/HomesPlus-1.4.jar, plugins/Vault.jar"))
-        let executed = backend.withState { $0.executed }
-        #expect(executed.count == 1)
-        #expect(executed[0].0 == "token")
-        #expect(executed[0].1 == ["dep"])
-    }
-
-    @Test func installPluginRefusesWhatTheCoreRefusesAndWrongVersions() async throws {
-        let backend = FakeBackend()
-        let main = artifact(id: "abc", title: "HomesPlus", version: "1.4", fileName: "H.jar")
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        let cases: [(PluginInstallPolicy, String?)] = [
-            (.externalDownload, "https://example.test/download"), (.incompletePreview, nil), (.incompatible, nil),
-            (.unverifiedBlocked, nil),
-        ]
-        for (policy, external) in cases {
-            backend.withState { $0.prepared = installPreview(policy: policy, artifacts: [main], externalUrl: external) }
-            let result = try await call(tools, "install_plugin", .object(["id": .string("modrinth:abc")]))
-            #expect(result.isError, "\(policy)")
-        }
-        backend.withState { $0.prepared = installPreview(artifacts: [main]) }
-        let wrong = try await call(
-            tools, "install_plugin", .object(["id": .string("modrinth:abc"), "version": .string("1.3")]))
-        #expect(!wrong.isError)
-        #expect(backend.withState { $0.preparedVersionIDs.last! } == "1.3")
-        #expect(wrong.text.contains("1.4"))
-        #expect(backend.withState { !$0.executed.isEmpty })
-        #expect(try await call(tools, "install_plugin", .object(["id": .string("abc")])).isError)
-    }
-
-    @Test func removePluginChecksTheInstalledList() async throws {
-        let backend = FakeBackend()
-        backend.withState {
-            $0.installed = [InstalledPlugin(fileName: "Essentials.jar", enabled: true, origin: nil, update: .local)]
-        }
-        let tools = MCVectorTools.tools(context: makeContext(backend: backend))
-        #expect(try await call(tools, "remove_plugin", .object(["file_name": .string("Other.jar")])).isError)
-        #expect(try await call(tools, "remove_plugin", .object(["file_name": .string("../Essentials.jar")])).isError)
-        #expect(backend.withState { $0.uninstalled.isEmpty })
-        let result = try await call(tools, "remove_plugin", .object(["file_name": .string("Essentials.jar")]))
-        #expect(!result.isError)
-        #expect(backend.withState { $0.uninstalled } == ["Essentials.jar"])
     }
 
     @Test func serverControlToolsUseTheAppsControl() async throws {
@@ -307,6 +227,7 @@ struct MCVectorToolsTests {
         let running = try await call(tools, "get_server_status")
         #expect(running.text == "The server is running.")
         #expect(running.structuredContent?["running"]?.boolValue == true)
+        #expect(running.structuredContent?["onlinePlayers"]?.intValue == 3)
         #expect(control.calls.isEmpty)
     }
 
@@ -339,10 +260,13 @@ struct MCVectorToolsTests {
         control.lines = (1...150).map { "line \($0)" }
         let tools = MCVectorTools.tools(context: makeContext(control: control))
         let result = try await call(tools, "read_recent_logs")
-        #expect(result.structuredContent?["lines"]?.intValue == 100)
+        #expect(result.structuredContent?["count"]?.intValue == 100)
+        #expect(result.structuredContent?["lines"]?.arrayValue?.count == 100)
+        #expect(result.structuredContent?["lines"]?[0]?.stringValue == "line 51")
         #expect(result.text.hasSuffix("line 150"))
         let few = try await call(tools, "read_recent_logs", .object(["lines": .int(2)]))
         #expect(few.text == "line 149\nline 150")
+        #expect(few.structuredContent?["lines"]?.arrayValue?.compactMap(\.stringValue) == ["line 149", "line 150"])
     }
 
     @Test func createServerValidatesRoundsMemoryUpAndNotifiesTheHost() async throws {

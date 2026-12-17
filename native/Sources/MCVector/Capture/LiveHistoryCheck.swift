@@ -24,7 +24,7 @@
             defer { CaptureState.signal("[capture] ready: LIVE-history") }
             NSApp.activate()
 
-            let provider: ProviderKind = env["LIVE_PROVIDER"] == "codex" ? .codex : .claude
+            let provider = ProviderKind(rawValue: env["LIVE_PROVIDER"] ?? "") ?? .claude
             let settings = assistant.settings
             let savedProvider = settings.defaultProvider
             let savedModel = settings.lastModel(for: provider)
@@ -110,6 +110,11 @@
             let start = Date()
             try? await Task.sleep(for: .seconds(2))
             while Date().timeIntervalSince(start) < 180, runtime.isRunning {
+                // Nothing here should need approval; a card means the model reached for an action.
+                if let approval = runtime.approvals.first {
+                    log("unexpected approval: \(approval.title)")
+                    break
+                }
                 try? await Task.sleep(for: .seconds(1))
             }
             for entry in runtime.entries.dropFirst(before) {

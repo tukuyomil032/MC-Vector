@@ -177,29 +177,35 @@ public final class AssistantSessionFactory {
             await onHistoryChange?(serverID)
             await onHistoryChange?(created.server.id)
         }
-        await MCVectorTools.register(on: mcp, context: toolContext)
-
-        let url: URL
-        let token: String
-        do {
-            url = try await mcp.start()
-            guard let started = await mcp.bearerToken else {
-                throw AssistantSessionError.toolServerFailed("no access token")
+        let policy: AssistantToolPolicy?
+        let onDeviceTools = thread.provider == .appleIntelligence ? Self.onDeviceTools(context: toolContext) : nil
+        if thread.provider == .appleIntelligence {
+            policy = nil
+        } else {
+            await MCVectorTools.register(on: mcp, context: toolContext)
+            let url: URL
+            let token: String
+            do {
+                url = try await mcp.start()
+                guard let started = await mcp.bearerToken else {
+                    throw AssistantSessionError.toolServerFailed("no access token")
+                }
+                token = started
+            } catch {
+                await mcp.stop()
+                throw AssistantSessionError.toolServerFailed(error.localizedDescription)
             }
-            token = started
-        } catch {
-            await mcp.stop()
-            throw AssistantSessionError.toolServerFailed(error.localizedDescription)
+            policy = AssistantToolPolicy(
+                mcpServers: [
+                    .http(
+                        name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"]
+                    )
+                ],
+                disableBuiltInTools: true,
+                instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
+                permissions: settings.toolPermissions
+            )
         }
-
-        let policy = AssistantToolPolicy(
-            mcpServers: [
-                .http(name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"])
-            ],
-            disableBuiltInTools: true,
-            instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
-            permissions: settings.toolPermissions
-        )
         let persistence = StoreThreadPersistence(store: store, binding: binding, onHistoryChange: onHistoryChange)
         let model = AssistantModel(
             settings: settings,
@@ -214,12 +220,23 @@ public final class AssistantSessionFactory {
             unsavedThreadIDs: restored == nil ? [thread.id] : [],
             resumeRecovery: SessionResumeRecovery(
                 rebuild: { ContextRebuilder.prompt(from: $0) },
-                notice: localizer("native.assistant.history.continued", [:]))
+                notice: localizer("native.assistant.history.continued", [:])),
+            onDeviceTools: onDeviceTools,
+            onDeviceServerName: serverName,
+            onDeviceLocalizer: localizer
         )
         model.selectedThreadID = thread.id
         return AssistantSession(
             model: model, runtime: model.runtime(for: thread.id), mcp: mcp, binding: binding, hooks: hooks
         )
+    }
+
+    /// The tools Apple Intelligence calls in the app, where the system has the model.
+    static func onDeviceTools(context: MCVectorToolContext) -> (any Sendable)? {
+        #if canImport(FoundationModels)
+            if #available(macOS 26, *) { return MCVectorOnDeviceTools(context: context) }
+        #endif
+        return nil
     }
 
     /// The system instructions for the conversation: the tools are the only way to reach the server.

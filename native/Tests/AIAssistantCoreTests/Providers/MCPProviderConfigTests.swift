@@ -76,6 +76,12 @@ struct HTTPServerConfigurationTests {
         disableBuiltInTools: true
     )
 
+    @Test func appleIntelligenceDoesNotWriteMCPConfiguration() throws {
+        let configuration = try MCPProviderConfig.writeSessionConfig(for: .appleIntelligence, policy: policy)
+        defer { MCPProviderConfig.removeSessionConfig(configuration) }
+        #expect(configuration == nil)
+    }
+
     @Test func codexPassesTheBearerTokenByEnvironmentVariableOnly() {
         let config = MCPProviderConfig.codex(policy.mcpServers, policy: policy)
         let entry = config["mcp_servers"]?["mcvector"]

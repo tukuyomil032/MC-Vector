@@ -63,6 +63,10 @@
     "en": "Use a name without /, \\ or :.",
     "ja": "名前に /、\\、: は使えません。"
   },
+  "error.files.not_found": {
+    "en": "No file at {path}.",
+    "ja": "{path} が見つかりません。"
+  },
   "error.files.not_text": {
     "en": "The file is not UTF-8 text, so it cannot be edited.",
     "ja": "UTF-8 のテキストではないため、編集できません。"
@@ -472,6 +476,82 @@
   "native.addServer.savePath": {
     "en": "Saved in a new folder inside MC-Vector's servers folder. The folder name is chosen automatically.",
     "ja": "MC-Vector のサーバー用フォルダーの中に、新しいフォルダーを作って保存します。フォルダー名は自動で決まります。"
+  },
+  "native.assistant.onDevice.appleIntelligenceNotEnabled": {
+    "en": "Turn on Apple Intelligence in System Settings",
+    "ja": "システム設定で Apple Intelligence をオンにしてください"
+  },
+  "native.assistant.onDevice.available": {
+    "en": "Ready on this Mac",
+    "ja": "この Mac で使えます"
+  },
+  "native.assistant.onDevice.compacted": {
+    "en": "Summarized the conversation to continue",
+    "ja": "会話を要約して続けました"
+  },
+  "native.assistant.onDevice.contextOverflow": {
+    "en": "This turn was too long for Apple Intelligence.",
+    "ja": "このやり取りは Apple Intelligence が扱える長さを超えました。"
+  },
+  "native.assistant.onDevice.deviceNotEligible": {
+    "en": "This Mac does not support Apple Intelligence",
+    "ja": "この Mac は Apple Intelligence に対応していません"
+  },
+  "native.assistant.onDevice.guardrail": {
+    "en": "Apple Intelligence could not answer this because of its safety rules.",
+    "ja": "Apple Intelligence の安全基準により、答えられませんでした。"
+  },
+  "native.assistant.onDevice.modelNotReady": {
+    "en": "The model is still downloading",
+    "ja": "モデルを準備しています"
+  },
+  "native.assistant.onDevice.requiresNewerOS": {
+    "en": "Requires macOS 26 or later",
+    "ja": "macOS 26 以降が必要です"
+  },
+  "native.assistant.onDevice.short.requiresNewerOS": {
+    "en": "Needs macOS 26",
+    "ja": "macOS 26 以降が必要"
+  },
+  "native.assistant.onDevice.short.deviceNotEligible": {
+    "en": "Not on this Mac",
+    "ja": "この Mac は非対応"
+  },
+  "native.assistant.onDevice.short.appleIntelligenceNotEnabled": {
+    "en": "Turned off",
+    "ja": "オフになっています"
+  },
+  "native.assistant.onDevice.short.modelNotReady": {
+    "en": "Downloading",
+    "ja": "モデルを準備中"
+  },
+  "native.assistant.onDevice.short.onThisMac": {
+    "en": "On this Mac",
+    "ja": "この Mac で動作"
+  },
+  "native.assistant.onDevice.unsupportedLanguage": {
+    "en": "Apple Intelligence does not support this language.",
+    "ja": "Apple Intelligence はこの言語に対応していません。"
+  },
+  "native.assistant.settings.onDeviceSubject": {
+    "en": "On-device model",
+    "ja": "オンデバイスモデル"
+  },
+  "native.assistant.settings.onDevice.detail": {
+    "en": "Runs on this Mac. Nothing you write leaves it.",
+    "ja": "この Mac の中で動きます。書いた内容は外に出ません。"
+  },
+  "native.assistant.settings.onDevice.turnOn": {
+    "en": "Turn on Apple Intelligence",
+    "ja": "Apple Intelligence をオンにする"
+  },
+  "native.assistant.settings.onDevice.turnOn.detail": {
+    "en": "In System Settings › Apple Intelligence & Siri",
+    "ja": "システム設定の「Apple Intelligence と Siri」で設定します"
+  },
+  "native.assistant.settings.onDevice.openSettings": {
+    "en": "Open Settings",
+    "ja": "設定を開く"
   },
   "native.backups.ascending": {
     "en": "Ascending",

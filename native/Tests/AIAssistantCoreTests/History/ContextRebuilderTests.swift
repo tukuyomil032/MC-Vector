@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
-import MCVectorAssistant
 import Testing
 
 @testable import AIAssistantCore
@@ -29,6 +28,22 @@ struct ContextRebuilderTests {
         #expect(prompt.contains("Some earlier answer."))
         #expect(prompt.contains("Tool already executed. Do not rerun: Restart server"))
         #expect(prompt.hasSuffix(recentText))
+    }
+
+    /// Apple Intelligence's small budget: two long recent notes must not push out a fact said
+    /// at the start (seen on device: "favourite block is OBSIDIAN" was lost after a rebuild).
+    @Test func aRecentLineLimitKeepsTheStartOfTheConversation() {
+        let note = String(repeating: "The village has a farm and a well. ", count: 90)
+        let timeline = [
+            TimelineItem(turnID: UUID(), content: .user(UserMessage(text: "My favourite block is OBSIDIAN."))),
+            TimelineItem(turnID: UUID(), content: .user(UserMessage(text: note))),
+            TimelineItem(turnID: UUID(), content: .user(UserMessage(text: note))),
+        ]
+        let unlimited = ContextRebuilder.prompt(from: timeline, characterBudget: 2_500)
+        let limited = ContextRebuilder.prompt(from: timeline, characterBudget: 2_500, recentLineLimit: 400)
+        #expect(!unlimited.contains("OBSIDIAN"))
+        #expect(limited.contains("OBSIDIAN"))
+        #expect(limited.count <= 2_500)
     }
 
     @Test func strictBudgetIncludesHeaderAndUnicodeClusters() {
