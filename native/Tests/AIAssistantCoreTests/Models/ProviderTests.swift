@@ -1,37 +1,66 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Part of a modified version of Droppy Code (see NOTICE.md).
-// Modified for MC-Vector (2026-12): Tests for the composer chip's model name and effort. Not the original Droppy Code.
+import Foundation
 import Testing
 
 @testable import AIAssistantCore
 
 struct ProviderTests {
-    private func option(_ id: String, name: String, detail: String?) -> ModelOption {
-        ModelOption(
-            id: id, name: name, detail: detail, efforts: ["low", "high"], defaultEffort: nil, isDefault: id == "default"
-        )
+    @Test func providerIdentityAndCapabilities() {
+        let codex = ProviderKind.codex
+        let claude = ProviderKind.claude
+        let apple = ProviderKind.appleIntelligence
+
+        #expect(Set(ProviderKind.allCases) == Set([codex, claude, apple]))
+        #expect(codex.displayName == "Codex")
+        #expect(claude.displayName == "Claude")
+        #expect(apple.displayName == "Apple Intelligence")
+        #expect(apple.rawValue == "apple")
+        #expect(apple.iconName == "provider-apple")
+        #expect(apple.executableName == nil)
+        #expect(apple.loginCommand == nil)
+        #expect(apple.installURL == nil)
+        #expect(apple.supportsRewind)
+        #expect(!apple.usesExecutable)
+        #expect(!apple.supportsModels)
+        #expect(!apple.supportsEffort)
+        #expect(!apple.supportsFastMode)
+        #expect(!apple.supportsPlanMode)
+        #expect(!apple.supportsSandbox)
+        #expect(!apple.supportsImages)
+        #expect(!apple.requiresSignIn)
+        for provider in [codex, claude] {
+            #expect(provider.executableName == provider.rawValue)
+            #expect(provider.loginCommand != nil)
+            #expect(provider.installURL != nil)
+            #expect(provider.usesExecutable)
+            #expect(provider.supportsModels)
+            #expect(provider.supportsEffort)
+            #expect(provider.supportsFastMode)
+            #expect(provider.supportsPlanMode)
+            #expect(provider.supportsSandbox)
+            #expect(provider.supportsImages)
+            #expect(provider.requiresSignIn)
+        }
     }
 
-    @Test func theDefaultModelShowsTheModelItStandsFor() {
-        let model = option(
-            "default", name: "Default (recommended)", detail: "Opus 5.5 · Best for everyday, complex tasks")
-        #expect(model.resolvedChipName == "Opus 5.5")
-    }
+    @Test(arguments: ["claude", "codex"])
+    @MainActor func decodesLegacyThreadAndProviderSettings(rawValue: String) throws {
+        let threadJSON = """
+            {"id":"12345678-1234-1234-1234-123456789ABC","title":"Old thread","provider":"\(rawValue)","model":"default"}
+            """
+        let thread = try JSONDecoder().decode(ChatThread.self, from: Data(threadJSON.utf8))
+        #expect(thread.provider.rawValue == rawValue)
+        #expect(thread.model == "default")
 
-    @Test func otherModelsKeepTheirShortName() {
-        #expect(option("opus", name: "Opus 5.5", detail: "For complex work").resolvedChipName == "Opus 5.5")
-        #expect(option("default", name: "Default (recommended)", detail: nil).resolvedChipName == "Default")
-        #expect(option("default", name: "Default (recommended)", detail: "No separator").resolvedChipName == "Default")
-    }
-
-    @Test func anUnsetEffortShowsNothing() {
-        #expect(ModelOption.chipEffortTitle(nil, defaultEffort: nil) == nil)
-        #expect(ModelOption.chipEffortTitle("", defaultEffort: nil) == nil)
-    }
-
-    @Test func aPickedOrDefaultEffortShowsItsTitle() {
-        #expect(ModelOption.chipEffortTitle("high", defaultEffort: nil) == "High")
-        #expect(ModelOption.chipEffortTitle(nil, defaultEffort: "xhigh") == "Extra High")
-        #expect(ModelOption.chipEffortTitle("low", defaultEffort: "high") == "Low")
+        let suite = "provider-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(rawValue, forKey: "assistant.defaultProvider")
+        defaults.set(
+            Data("[{\"provider\":\"\(rawValue)\",\"modelID\":\"default\"}]".utf8),
+            forKey: "assistant.models")
+        let settings = AssistantSettings(defaults: defaults)
+        #expect(settings.defaultProvider == thread.provider)
+        #expect(settings.modelList == [ModelPin(provider: thread.provider, modelID: "default")])
     }
 }

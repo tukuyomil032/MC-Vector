@@ -14,6 +14,39 @@ import Testing
         ModelOption(id: "opus", name: "Opus 5.5"),
     ]
 
+    @Test func onDeviceStatusAndSessionDoNotDependOnTheCLI() async throws {
+        let environment = try Environment()
+        defer { environment.cleanUp() }
+        environment.settings.setBinaryPath("/bin/sh", for: .appleIntelligence)
+        environment.settings.rememberCatalog(fetched, for: .appleIntelligence)
+        let registry = environment.makeRegistry { _, _, _ in
+            Issue.record("Apple Intelligence attempted to fetch a CLI catalog")
+            return self.fetched
+        }
+
+        #expect(registry.availableProviders.contains(.appleIntelligence))
+        let initial = registry.status(.appleIntelligence)
+        #expect(initial.executable == nil)
+        #expect(initial.onDeviceAvailability != nil)
+        #expect(initial.isAvailable == (initial.onDeviceAvailability == .available))
+        #expect(!initial.isInstalled)
+        let refreshed = registry.refreshOnDeviceAvailability()
+        #expect(registry.status(.appleIntelligence) == refreshed)
+        #expect(registry.status(.claude).onDeviceAvailability == nil)
+        #expect(registry.status(.codex).onDeviceAvailability == nil)
+        #expect(registry.executable(for: .appleIntelligence) == nil)
+        #expect(await registry.resolvedExecutable(for: .appleIntelligence) == nil)
+        #expect(registry.environment(for: .appleIntelligence).isEmpty)
+        await registry.loadCatalog(.appleIntelligence, force: true)
+        // One fixed entry, so the model list can offer it; no CLI catalog is ever loaded.
+        #expect(registry.models(for: .appleIntelligence).map(\.id) == ["system"])
+
+        let configuration = SessionConfiguration(
+            provider: .appleIntelligence, executable: nil, workingDirectory: environment.root,
+            environment: [:], runtimeMode: .supervised, interactionMode: .build)
+        #expect(registry.makeSession(configuration: configuration) is FoundationModelsSession)
+    }
+
     @Test func catalogComesFromTheProviderAndIsCachedInTheSettings() async throws {
         let environment = try Environment()
         defer { environment.cleanUp() }

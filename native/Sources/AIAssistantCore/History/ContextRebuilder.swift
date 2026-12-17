@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import AIAssistantCore
 import Foundation
 
 public enum ContextRebuilder {
     /// Builds historical context for a replacement session, bounded in Swift characters.
-    public static func prompt(from timeline: [TimelineItem], characterBudget: Int = 12_000) -> String {
+    /// `recentLineLimit` also shortens the latest turns, so a small budget keeps older lines
+    /// (a fact said at the start) instead of spending it all on two long recent messages.
+    public static func prompt(
+        from timeline: [TimelineItem], characterBudget: Int = 12_000, recentLineLimit: Int? = nil
+    ) -> String {
         let budget = max(0, characterBudget)
         let header =
             "This continues an earlier conversation. Summary of what was said follows. "
@@ -20,7 +23,7 @@ public enum ContextRebuilder {
             guard let line = describe(item.content) else { continue }
             if let turnID = item.turnID, recentTurns.count < 2 { recentTurns.insert(turnID) }
             let isRecent = item.turnID.map { recentTurns.contains($0) } ?? false
-            let limit = min(remaining - 1, isRecent ? remaining : 240)
+            let limit = min(remaining - 1, isRecent ? (recentLineLimit ?? remaining) : 240)
             guard limit > 0 else { break }
             let excerpt = line.count <= limit ? line : String(line.prefix(limit - 1)) + "…"
             lines.append(excerpt)

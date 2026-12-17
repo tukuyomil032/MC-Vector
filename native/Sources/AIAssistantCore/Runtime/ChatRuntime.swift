@@ -221,6 +221,7 @@ public final class ChatRuntime {
     public var draftIsEmpty: Bool { draft.isEmpty }
     public private(set) var autoStartedTurnToken = 0
     @ObservationIgnored private var session: (any ProviderSession)?
+    @ObservationIgnored private var onDeviceNeedsContext = true
     @ObservationIgnored private var sessionStart: Task<Void, Error>?
     @ObservationIgnored private var currentTurnID: UUID?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -355,7 +356,9 @@ public final class ChatRuntime {
         do {
             do {
                 try await ensureSession()
-            } catch ProviderError.resumeSessionMissing where app.resumeRecovery != nil {
+            } catch ProviderError.resumeSessionMissing
+                where thread.provider.usesExecutable && app.resumeRecovery != nil
+            {
                 guard !isClosed, currentTurnID == turn.id else { return }
                 app.updateThread(threadID) {
                     $0.providerSessionID = nil
@@ -371,13 +374,25 @@ public final class ChatRuntime {
             phase = .running
             let forwarded = turns.count == 1 ? continuation : nil
             let outgoing = forwarded.map { $0.prompt + "\n\n" + prompt.text } ?? prompt.text
-            let recovery = self.thread?.needsContextRebuild == true ? app.resumeRecovery : nil
-            let context = recovery.map { recovery in
-                recovery.rebuild(entries.map(\.item).filter { $0.turnID != turn.id })
-            }
+            let isOnDevice = thread.provider == .appleIntelligence
+            let recovery = !isOnDevice && self.thread?.needsContextRebuild == true ? app.resumeRecovery : nil
+            // The current prompt is sent separately, including on an overflow retry.
+            let timeline: [TimelineItem] =
+                isOnDevice || recovery != nil
+                ? entries.compactMap { $0.turnID != turn.id ? $0.item : nil } : []
+            let onDeviceContext =
+                isOnDevice && !timeline.isEmpty
+                ? ContextRebuilder.prompt(from: timeline, characterBudget: 2_500, recentLineLimit: 400) : nil
+            let context =
+                if isOnDevice {
+                    onDeviceNeedsContext && !timeline.isEmpty ? onDeviceContext : nil
+                } else {
+                    recovery?.rebuild(timeline)
+                }
+            if isOnDevice { onDeviceNeedsContext = false }
             try await session.send(
                 TurnInput(
-                    text: outgoing, contextPrefix: context,
+                    text: outgoing, contextPrefix: context, onDeviceOverflowContext: onDeviceContext,
                     images: (forwarded?.attachments ?? []) + prompt.attachments, model: thread.model,
                     effort: thread.effort, fastMode: thread.fastMode, runtimeMode: thread.runtimeMode,
                     interactionMode: thread.interactionMode))
@@ -387,6 +402,7 @@ public final class ChatRuntime {
             }
         } catch {
             guard !isClosed, currentTurnID == turn.id else { return }
+            if thread.provider == .appleIntelligence { stopSession() }
             handle(.notice(Notice(level: .error, message: error.localizedDescription)))
             finishTurn(.failed)
         }
@@ -410,7 +426,15 @@ public final class ChatRuntime {
             do {
                 let id = try await provider.start()
                 try Task.checkCancellation()
-                app.updateThread(threadID) { $0.providerSessionID = id }
+                app.updateThread(threadID) {
+                    if thread.provider == .appleIntelligence {
+                        $0.providerSessionID = nil
+                        $0.providerResumeAt = nil
+                        $0.needsContextRebuild = false
+                    } else {
+                        $0.providerSessionID = id
+                    }
+                }
             } catch {
                 provider.onEvent = nil
                 provider.stop()
@@ -424,6 +448,8 @@ public final class ChatRuntime {
     public func warmSession() {
         Task { [weak self] in
             guard let self, !isRunning else { return }
+            // On-device sessions are created when sending, with context from the loaded timeline.
+            guard thread?.provider != .appleIntelligence else { return }
             // Restore a saved CLI session on send, where an expired session can be recovered.
             if app?.resumeRecovery != nil, thread?.providerSessionID != nil { return }
             try? await ensureSession()
@@ -445,6 +471,7 @@ public final class ChatRuntime {
         }
     }
     public func stopSession() {
+        if thread?.provider == .appleIntelligence { onDeviceNeedsContext = true }
         sessionStart?.cancel()
         sessionStart = nil
         session?.onEvent = nil
@@ -490,7 +517,8 @@ public final class ChatRuntime {
     }
     private func rewindConversation(at index: Int) async throws {
         guard let app, let thread else { throw ProviderError.notRunning }
-        if thread.provider == .codex {
+        switch thread.provider {
+        case .codex:
             if let target = turns[index...].compactMap(\.providerTurnID).first {
                 try await ensureSession()
                 guard let codex = session as? CodexSession else { throw ProviderError.notRunning }
@@ -499,12 +527,12 @@ public final class ChatRuntime {
             } else if thread.providerSessionID != nil {
                 throw ProviderError.failed("The message has no provider turn ID. Conversation kept.")
             }
-        } else if index > 0 {
+        case .claude where index > 0:
             guard thread.providerSessionID != nil, let anchor = turns[index - 1].providerAnchor else {
                 throw ProviderError.failed("Claude has no resume point before this message. Conversation kept.")
             }
             app.updateThread(threadID) { $0.providerResumeAt = anchor }
-        } else {
+        case .claude, .appleIntelligence:
             app.updateThread(threadID) {
                 $0.providerSessionID = nil
                 $0.providerResumeAt = nil
@@ -627,7 +655,9 @@ public final class ChatRuntime {
             entry.item.content = .tool(call)
         case .approval(let request):
             var request = request
-            if let name = request.toolName, name.hasPrefix("mcp__") {
+            if thread?.provider != .appleIntelligence,
+                let name = request.toolName, name.hasPrefix("mcp__")
+            {
                 let bareName = AssistantToolPolicy.bareToolName(name)
                 let permission =
                     app?.toolPolicy?.permission(for: name) ?? ToolPermission.defaultPermission(for: bareName)
@@ -681,7 +711,10 @@ public final class ChatRuntime {
         case .backgroundTasks(let value): backgroundTasks = value
         case .notice(let notice): complete(UUID().uuidString, content: .notice(notice))
         case .todos(let steps): complete("todos-" + (currentTurnID?.uuidString ?? "idle"), content: .todos(steps))
-        case .sessionReady(let id): app?.updateThread(threadID) { $0.providerSessionID = id }
+        case .sessionReady(let id):
+            if thread?.provider != .appleIntelligence {
+                app?.updateThread(threadID) { $0.providerSessionID = id }
+            }
         case .turnStarted(let id):
             phase = .running
             if let index = turns.firstIndex(where: { $0.id == currentTurnID }) { turns[index].providerTurnID = id }

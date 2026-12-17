@@ -6,6 +6,17 @@ import Testing
 
 @testable import AIAssistantCore
 
+private struct RestoredHistory: ThreadPersistence {
+    let document: ThreadDocument
+
+    func loadDocument(threadID: UUID) async -> ThreadDocument? {
+        document.threadID == threadID ? document : nil
+    }
+
+    func saveDocument(_ document: ThreadDocument) async {}
+    func saveThread(_ thread: ChatThread) async {}
+}
+
 @MainActor
 final class TitleTestProvider: ProviderSession {
     var onEvent: ((ProviderEvent) -> Void)?
@@ -47,7 +58,89 @@ extension ChatRuntimeTests {
         }
     }
 
-    @Test(arguments: ProviderKind.allCases)
+    @Test func onDeviceReopenAndRewindBuildContextFromKeptEntries() async throws {
+        var thread = ChatThread(provider: .appleIntelligence, model: nil, effort: nil, runtimeMode: .supervised)
+        thread.hasCustomTitle = true
+        thread.providerSessionID = "obsolete"
+        thread.providerResumeAt = "obsolete-anchor"
+        var kept = TurnRecord(index: 0)
+        kept.status = .completed
+        let keptAnswer = TimelineItem(
+            turnID: kept.id, content: .assistant(AssistantMessage(text: "The server is running.")))
+        var executed = ToolCall(kind: .mcp, title: "Create a backup")
+        executed.finish(.completed)
+        let action = TimelineItem(turnID: kept.id, content: .tool(executed))
+        var document = ThreadDocument(threadID: thread.id)
+        document.turns = [kept]
+        document.items = [keptAnswer, action]
+
+        let model = AssistantModel(threads: [thread], threadPersistence: RestoredHistory(document: document))
+        let reopened = ResumeTestSession(startupError: nil)
+        let rewound = ResumeTestSession(startupError: nil)
+        var configurations: [SessionConfiguration] = []
+        model.providerSessionFactory = {
+            configurations.append($0)
+            return configurations.count == 1 ? reopened : rewound
+        }
+        let runtime = model.runtime(for: thread.id)
+        runtime.draft.text = "What happened to the backup?"
+        runtime.send()
+        for _ in 0..<100 where reopened.inputs.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        let expected = ContextRebuilder.prompt(from: document.items, characterBudget: 2_500)
+        let reopenedInput = try #require(reopened.inputs.first)
+        #expect(reopenedInput.contextPrefix == expected)
+        #expect(reopenedInput.onDeviceOverflowContext == expected)
+        #expect(expected.contains("Tool already executed. Do not rerun: Create a backup"))
+        #expect(reopenedInput.contextPrefix?.contains(reopenedInput.text) == false)
+        #expect(runtime.thread?.providerSessionID == nil)
+
+        reopened.onEvent?(.messageCompleted(id: "discarded", text: "This response will be removed."))
+        reopened.onEvent?(.turnCompleted(status: .completed, error: nil))
+        let replacedTurn = try #require(runtime.turns.last?.id)
+        try await runtime.resend(
+            replacedTurn, text: "What are the recent backups?", attachments: [], restoreFiles: false)
+        let rewoundInput = try #require(rewound.inputs.first)
+        #expect(reopened.stopped)
+        #expect(configurations.count == 2)
+        #expect(configurations.allSatisfy { $0.resumeID == nil && $0.resumeAt == nil })
+        #expect(rewoundInput.contextPrefix == expected)
+        #expect(rewoundInput.onDeviceOverflowContext == expected)
+        #expect(rewoundInput.text == "What are the recent backups?")
+        #expect(!runtime.entries.contains { $0.id == "discarded" })
+        #expect(runtime.thread?.providerSessionID == nil)
+
+        rewound.onEvent?(.turnCompleted(status: .completed, error: nil))
+        runtime.draft.text = "When was it taken?"
+        runtime.send()
+        for _ in 0..<100 where rewound.inputs.count < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(rewound.inputs.count == 2)
+        #expect(rewound.inputs.last?.contextPrefix == nil)
+        #expect(rewound.inputs.last?.onDeviceOverflowContext?.contains(rewoundInput.text) == true)
+        await runtime.close()
+    }
+
+    @Test func onDeviceApprovalKeepsHostDecisionWhenCLIPolicyDisagrees() {
+        let thread = ChatThread(provider: .appleIntelligence, model: nil, effort: nil, runtimeMode: .supervised)
+        let model = AssistantModel(
+            toolPolicy: AssistantToolPolicy(permissions: ["start_server": .auto]),
+            persistenceEnabled: false, threads: [thread])
+        let runtime = model.runtime(for: thread.id)
+        let request = ApprovalRequest(
+            id: "on-device-start", kind: .tool, title: "Start server",
+            options: [.init(id: "approve", title: "Approve", role: .approve)],
+            toolName: "mcp__mcvector__start_server", toolInput: .object([:]))
+
+        runtime.handle(.approval(request))
+
+        #expect(runtime.approvals.map(\.id) == [request.id])
+    }
+
+    @Test(arguments: [ProviderKind.codex, .claude])
     func missingResumeSessionStartsFreshWithContextBeforeCurrentMessage(provider: ProviderKind) async throws {
         var thread = ChatThread(provider: provider, model: nil, effort: nil, runtimeMode: .supervised)
         thread.providerSessionID = "missing"

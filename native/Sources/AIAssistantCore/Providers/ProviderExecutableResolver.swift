@@ -71,9 +71,12 @@ struct ProviderExecutableResolver {
         settingsOverride: String,
         environmentOverride: String?
     ) async -> ProviderExecutableResolution {
+        guard let executableName = provider.executableName else {
+            return ProviderExecutableResolution(executable: nil, loginPath: nil)
+        }
         // Keep this to one login-shell process per resolution. It supplies both the provider
         // command lookup and the PATH that child CLI processes need after launch.
-        let login = await shellLookup(provider.executableName)
+        let login = await shellLookup(executableName)
         let loginPath = login?.path.nilIfBlank
         let searchPath = loginPath ?? environment["PATH"] ?? ""
         let knownDirectories = knownExecutableDirectories(login: login)
@@ -101,7 +104,7 @@ struct ProviderExecutableResolver {
 
         for directory in knownDirectories {
             let candidate = URL(fileURLWithPath: directory, isDirectory: true)
-                .appendingPathComponent(provider.executableName)
+                .appendingPathComponent(executableName)
             if executableFileCheck(candidate.path) {
                 return await resolved(candidate, source: .knownLocation, loginPath: loginPath)
             }
@@ -109,7 +112,7 @@ struct ProviderExecutableResolver {
 
         for directory in pathDirectories {
             let candidate = URL(fileURLWithPath: directory, isDirectory: true)
-                .appendingPathComponent(provider.executableName)
+                .appendingPathComponent(executableName)
             if executableFileCheck(candidate.path) {
                 return await resolved(candidate, source: .path, loginPath: loginPath)
             }

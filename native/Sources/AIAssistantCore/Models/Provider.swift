@@ -6,20 +6,43 @@ import Foundation
 
 public enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case codex, claude
+    case appleIntelligence = "apple"
+
     public var id: String { rawValue }
-    public var displayName: String { self == .codex ? "Codex" : "Claude" }
-    public var executableName: String { rawValue }
+    public var displayName: String {
+        switch self {
+        case .codex: "Codex"
+        case .claude: "Claude"
+        case .appleIntelligence: "Apple Intelligence"
+        }
+    }
+    public var executableName: String? { usesExecutable ? rawValue : nil }
     public var iconName: String { "provider-" + rawValue }
-    public var loginCommand: String { self == .codex ? "codex login" : "claude auth login" }
-    public var installURL: URL {
-        URL(
-            string: self == .codex
-                ? "https://developers.openai.com/codex/cli" : "https://claude.com/product/claude-code")!
+    public var loginCommand: String? {
+        switch self {
+        case .codex: "codex login"
+        case .claude: "claude auth login"
+        case .appleIntelligence: nil
+        }
+    }
+    public var installURL: URL? {
+        switch self {
+        case .codex: URL(string: "https://developers.openai.com/codex/cli")
+        case .claude: URL(string: "https://claude.com/product/claude-code")
+        case .appleIntelligence: nil
+        }
     }
     var isAPIKeyBased: Bool { false }
     var acceptsAPIKey: Bool { false }
+    public var usesExecutable: Bool { self != .appleIntelligence }
+    public var supportsModels: Bool { self != .appleIntelligence }
+    public var supportsEffort: Bool { self != .appleIntelligence }
+    public var supportsFastMode: Bool { self != .appleIntelligence }
+    public var supportsPlanMode: Bool { self != .appleIntelligence }
+    public var supportsSandbox: Bool { self != .appleIntelligence }
+    public var supportsImages: Bool { self != .appleIntelligence }
+    public var requiresSignIn: Bool { self != .appleIntelligence }
     public var supportsRewind: Bool { true }
-    public var supportsImages: Bool { true }
 }
 
 public enum RuntimeMode: String, Codable, CaseIterable, Identifiable, Sendable {

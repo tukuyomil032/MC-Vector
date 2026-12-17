@@ -17,6 +17,9 @@ public final class AssistantModel {
     public private(set) var threads: [ChatThread]
     public var selectedThreadID: UUID?
     var alert: AppAlert?
+    @ObservationIgnored public var onDeviceTools: (any Sendable)?
+    @ObservationIgnored public var onDeviceServerName: String?
+    @ObservationIgnored public var onDeviceLocalizer: OnDeviceLocalizer?
     public var toolPolicy: AssistantToolPolicy?
     public var workingDirectory: URL
     @ObservationIgnored public let approvalChoiceStore: ApprovalChoiceStore
@@ -42,12 +45,18 @@ public final class AssistantModel {
         threads: [ChatThread]? = nil,
         threadPersistence: (any ThreadPersistence)? = nil,
         unsavedThreadIDs: Set<UUID> = [],
-        resumeRecovery: SessionResumeRecovery? = nil
+        resumeRecovery: SessionResumeRecovery? = nil,
+        onDeviceTools: (any Sendable)? = nil,
+        onDeviceServerName: String? = nil,
+        onDeviceLocalizer: OnDeviceLocalizer? = nil
     ) {
         self.settings = settings
         self.providers = ProviderRegistry(settings: settings)
         self.workingDirectory = workingDirectory
         self.toolPolicy = toolPolicy
+        self.onDeviceTools = onDeviceTools
+        self.onDeviceServerName = onDeviceServerName
+        self.onDeviceLocalizer = onDeviceLocalizer
         self.persistenceEnabled = persistenceEnabled
         self.previewProvider = previewProvider
         self.approvalChoiceStore = approvalChoiceStore
@@ -88,28 +97,45 @@ public final class AssistantModel {
             $0.hasCustomTitle = true
         }
     }
-    func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
+    package func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
         let executable =
             providerSessionFactory == nil
             ? await providers.resolvedExecutable(for: thread.provider)?.url : nil
+        let onDevice = thread.provider == .appleIntelligence
         return SessionConfiguration(
             provider: thread.provider, executable: executable, workingDirectory: workingDirectory,
-            environment: providers.environment(for: thread.provider), resumeID: thread.providerSessionID,
-            resumeAt: thread.providerResumeAt, model: thread.model, effort: thread.effort, fastMode: thread.fastMode,
-            runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy)
+            environment: providers.environment(for: thread.provider),
+            resumeID: onDevice ? nil : thread.providerSessionID,
+            resumeAt: onDevice ? nil : thread.providerResumeAt, model: thread.model, effort: thread.effort,
+            fastMode: thread.fastMode,
+            runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy,
+            onDeviceTools: onDeviceTools, onDeviceServerName: onDeviceServerName,
+            onDeviceLocalizer: onDeviceLocalizer,
+            onDevicePolicy: { [weak self] in
+                var policy = self?.toolPolicy ?? AssistantToolPolicy()
+                policy.permissions.merge(self?.settings.toolPermissions ?? [:]) { _, setting in setting }
+                return policy
+            })
     }
     func textEngine(preferring provider: ProviderKind?) -> TextGeneration.Engine? {
-        for kind in [provider ?? settings.defaultProvider] + ProviderKind.allCases {
+        let preferred = provider ?? settings.defaultProvider
+        if preferred == .appleIntelligence { return .appleIntelligence }
+        for kind in [preferred] + ProviderKind.allCases {
             guard let executable = providers.executable(for: kind) else { continue }
             let environment = providers.environment(for: kind)
-            if kind == .claude { return .claude(executable: executable, environment: environment) }
-            return .codex(
-                executable: executable, environment: environment, model: settings.lastModel(for: kind) ?? "default")
+            switch kind {
+            case .claude: return .claude(executable: executable, environment: environment)
+            case .codex:
+                return .codex(
+                    executable: executable, environment: environment,
+                    model: settings.lastModel(for: kind) ?? "default")
+            case .appleIntelligence: continue
+            }
         }
         return nil
     }
     func generateThreadTitle(for message: String, provider: ProviderKind) async -> String? {
-        if let titleGenerator { return await titleGenerator(message, provider) }
+        if provider != .appleIntelligence, let titleGenerator { return await titleGenerator(message, provider) }
         guard let engine = textEngine(preferring: provider) else { return nil }
         return await TextGeneration.threadTitle(for: message, engine: engine)
     }
