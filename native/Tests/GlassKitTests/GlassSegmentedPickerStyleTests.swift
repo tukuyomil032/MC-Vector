@@ -14,8 +14,13 @@ struct GlassSegmentedPickerStyleTests {
                 == .glassKit)
     }
 
+    /// Without Liquid Glass (macOS 15) the system control has no glass, so `.system` becomes GlassKit's strip.
+    private static var systemOnThisMac: GlassSegmentedPickerStyle {
+        GlassAppearance().usesLiquidGlass ? .system : .glassKit
+    }
+
     @Test func systemStyleResolvesForCurrentAndFallbackAppearances() {
-        #expect(GlassSegmentedPickerStyle.resolved(.system, appearance: GlassAppearance()) == .system)
+        #expect(GlassSegmentedPickerStyle.resolved(.system, appearance: GlassAppearance()) == Self.systemOnThisMac)
         #expect(
             GlassSegmentedPickerStyle.resolved(.system, appearance: GlassAppearance(forcesFallback: true)) == .glassKit)
     }
@@ -35,6 +40,6 @@ struct GlassSegmentedPickerStyleTests {
     @Test func explicitStyleResolvesToRequestedStyle() {
         let appearance = GlassAppearance()
         #expect(GlassSegmentedPickerStyle.resolved(.glassKit, appearance: appearance) == .glassKit)
-        #expect(GlassSegmentedPickerStyle.resolved(.system, appearance: appearance) == .system)
+        #expect(GlassSegmentedPickerStyle.resolved(.system, appearance: appearance) == Self.systemOnThisMac)
     }
 }
