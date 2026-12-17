@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import AIAssistantCore
 import Foundation
 import MCVectorCore
 import Testing
 
+@testable import AIAssistantCore
 @testable import MCVectorAssistant
 
 @MainActor
@@ -70,6 +70,48 @@ struct AssistantSessionFactoryTests {
         await session.end()
         await #expect(throws: (any Error).self) {
             _ = try await rpc(url: url, token: String(authorization.dropFirst(7)), method: "tools/list")
+        }
+    }
+
+    @Test func appleIntelligenceDoesNotStartAnMCPListenerOrCreateAnMCPConfig() async throws {
+        let harness = try Harness()
+        defer { harness.cleanUp() }
+        harness.settings.defaultProvider = .appleIntelligence
+
+        let session = try await harness.factory.startSession(
+            serverID: "srv", serverName: "Survival", control: FakeServerControl())
+        #expect(session.model.toolPolicy == nil)
+        // The on-device session names the server and speaks the app's language in its notices.
+        #expect(session.model.onDeviceServerName == "Survival")
+        #expect(session.model.onDeviceLocalizer != nil)
+        let config = await session.model.sessionConfiguration(for: try #require(session.model.thread(session.threadID)))
+        #expect(config.provider == .appleIntelligence)
+        #expect(config.executable == nil)
+        #expect(config.toolPolicy?.mcpServers.isEmpty ?? true)
+        #if canImport(FoundationModels)
+            if #available(macOS 26, *) {
+                #expect(config.onDeviceTools is MCVectorOnDeviceTools)
+            }
+        #else
+            #expect(config.onDeviceTools == nil)
+        #endif
+
+        await session.end()
+    }
+
+    @Test func claudeAndCodexStillStartTheirMCPListenersAndBuildConfigs() async throws {
+        for provider in [ProviderKind.claude, .codex] {
+            let harness = try Harness()
+            defer { harness.cleanUp() }
+            harness.settings.defaultProvider = provider
+            let session = try await harness.factory.startSession(serverID: "srv", control: nil)
+            let policy = try #require(session.model.toolPolicy)
+            #expect(policy.mcpServers.count == 1)
+            #expect(policy.mcpServers.first?.id == AssistantSessionFactory.mcpServerName)
+            #expect(
+                await session.model.sessionConfiguration(for: try #require(session.model.thread(session.threadID)))
+                    .toolPolicy == policy)
+            await session.end()
         }
     }
 
