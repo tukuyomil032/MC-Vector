@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localized generic chat badge accessibility labels; retain generic chat badges and popovers; remove Hydra-specific UI. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localized generic chat badge accessibility labels; retain generic chat badges and popovers; remove Hydra-specific UI. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -11,7 +11,6 @@ import SwiftUI
 /// `needsAttention` means the reader has to do something here: the accent dot
 /// wave runs along the badge's top quarter, in the theme's accent, until it is
 /// dealt with.
-@available(macOS 26, *)
 struct ChatBadge<Glyph: View, Detail: View>: View {
     let title: String
     var caption: String? = nil
@@ -91,7 +90,6 @@ struct ChatBadge<Glyph: View, Detail: View>: View {
     }
 }
 
-@available(macOS 26, *)
 extension View {
     /// `detail` as the anchored popover the chat's pills open (see `BadgePopoverCoordinator`),
     /// for a pill that draws itself rather than through `ChatBadge`: it hangs from this
@@ -102,7 +100,6 @@ extension View {
     }
 }
 
-@available(macOS 26, *)
 private struct BadgePopoverModifier: ViewModifier {
     @Binding var isPresented: Bool
     let detail: () -> AnyView
@@ -126,7 +123,6 @@ private struct BadgePopoverModifier: ViewModifier {
 /// The badge's detail as an anchored popover instead of a SwiftUI popover, so
 /// the arrow starts on the badge: measured once and frozen (see
 /// setFixedContent), it never resizes off the badge while shown.
-@available(macOS 26, *)
 @MainActor
 final class BadgePopoverCoordinator: NSObject, NSPopoverDelegate {
     private let popover = NSPopover()

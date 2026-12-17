@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -21,7 +21,6 @@ import SwiftUI
 /// their target, and the panel closes on its own monitors instead — a tap
 /// outside the strip dismisses it, as does Escape, the window losing key or
 /// moving, tapping the same thumbnail again, or the strip going away.
-@available(macOS 26, *)
 @MainActor
 final class AttachmentPreviewCoordinator: NSObject, NSPopoverDelegate {
     private let popover = NSPopover()
@@ -269,7 +268,6 @@ final class AttachmentPreviewCoordinator: NSObject, NSPopoverDelegate {
 }
 
 /// A weak box for an NSView anchor, so coordinators never keep views alive.
-@available(macOS 26, *)
 final class WeakView {
     weak var value: NSView?
     init(_ value: NSView? = nil) { self.value = value }
@@ -282,7 +280,6 @@ final class WeakView {
 /// made an `NSPopover` for every tool row on every rebuild of the timeline, hundreds at a
 /// time, for a panel almost none of them ever shows. This box is a pointer and a weak
 /// pointer; the panel behind it is made the first time one is opened.
-@available(macOS 26, *)
 @MainActor
 final class AttachmentPreviewSlot {
     /// The view the panel anchors to, captured while the row is under the pointer.
@@ -333,7 +330,6 @@ final class AttachmentPreviewSlot {
 /// buttons had opted out) forever, and the main thread stood still until a force quit
 /// (the Sept 15 2026 freezes). The tab holds nothing the walk can visit now; this is how
 /// its popovers still find their place.
-@available(macOS 26, *)
 enum WindowRectAnchor {
     /// The window's content view and `rect` (a `.global` SwiftUI frame, in the hosting
     /// view's flipped coordinates) converted into it. The window is the one the current
@@ -353,7 +349,6 @@ enum WindowRectAnchor {
     }
 }
 
-@available(macOS 26, *)
 extension View {
     /// Reports this view's frame in its window (the hosting view's coordinates) whenever
     /// it changes, for a `WindowRectAnchor` target. Costs a geometry read, never a view.
@@ -364,7 +359,6 @@ extension View {
 
 /// Captures the strip's own NSView so the preview panel can anchor to it.
 /// Mounted as the strip's background, so it fills exactly the strip.
-@available(macOS 26, *)
 struct AttachmentAnchorCapture: NSViewRepresentable {
     let onResolve: (NSView) -> Void
 

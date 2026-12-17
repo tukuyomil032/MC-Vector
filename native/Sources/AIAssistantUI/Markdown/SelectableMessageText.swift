@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming. Not the original Droppy Code.
 import AIAssistantCore
 import Foundation
 
@@ -11,7 +11,6 @@ import Foundation
 /// `AssistantMessageRow.messageActions`). The file keeps the name of the selectable text
 /// view it used to hold, which left with the whole-reply drag mode; this enum is all that
 /// stayed.
-@available(macOS 26, *)
 enum MessageText {
     static func plain(_ markdown: String) -> String {
         var lines: [String] = []

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; added modified-version attribution; retained chat presentation and used verbatim accessibility text. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; added modified-version attribution; retained chat presentation and used verbatim accessibility text. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
 /// An info mark that opens its explainer on hover and keeps it open while the
 /// pointer is over the popover, closing a beat after the pointer leaves both.
-@available(macOS 26, *)
 struct InfoHoverButton<Content: View>: View {
     let help: String
     var width: CGFloat = 360

@@ -55,7 +55,8 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // The AI assistant's chat engine and UI: a modified version of Droppy Code, AGPL-3.0-only
-        // with the section 7 terms in each folder's LICENSE (see NOTICE.md there). macOS 26 only.
+        // with the section 7 terms in each folder's LICENSE (see NOTICE.md there). macOS 15+;
+        // Apple Intelligence features will require macOS 26+.
         .target(
             name: "AIAssistantCore",
             path: "Sources/AIAssistantCore",

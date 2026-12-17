@@ -30,7 +30,6 @@ public struct AssistantToolGroup: Identifiable, Sendable {
 
 /// Settings › Tool permissions: for each tool, whether it runs on its own, asks, asks every
 /// time, or never runs. A tool that is never allowed by default asks once before it can be.
-@available(macOS 26, *)
 public struct AssistantToolPermissionsPage: View {
     @Environment(AppModel.self) private var model
     let groups: [AssistantToolGroup]

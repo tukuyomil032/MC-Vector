@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module with macOS 26 availability; Retain shared editing for sent messages and queued follow-ups. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Retain shared editing for sent messages and queued follow-ups. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -10,7 +10,6 @@ import SwiftUI
 /// the text, its files with a way to add more, and a row of buttons. Return submits and
 /// Escape cancels, as in the chat box; what those do, and what sits between the files and
 /// the buttons, is the caller's.
-@available(macOS 26, *)
 struct PromptEditor<Extra: View, Actions: View>: View {
     let title: String
     @Binding var text: String
@@ -144,7 +143,6 @@ struct PromptEditor<Extra: View, Actions: View>: View {
 /// Escape, the pencil again and a click elsewhere in the chat window all clear that,
 /// which closes it; its row going away closes the popover alone and leaves the edit for
 /// the row's return.
-@available(macOS 26, *)
 @MainActor
 final class PromptEditorPopover<Content: View>: NSObject {
     /// Made on the first show. Every row that can be edited owns one of these, and a

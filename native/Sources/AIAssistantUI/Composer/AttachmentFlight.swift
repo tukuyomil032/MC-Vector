@@ -2,14 +2,13 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Retain the animated attachment handoff for the assistant composer. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Retain the animated attachment handoff for the assistant composer. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// Hands one armed drop from the picker to the chip that is about to appear for it.
 /// The row arms the drop before its popover closes; the new chip's arrival wrapper
 /// takes it once, draws its screen frame, and the flight hands over to the chip.
-@available(macOS 26, *)
 @MainActor
 final class AttachmentDrops {
     static let shared = AttachmentDrops()
@@ -44,7 +43,6 @@ final class AttachmentDrops {
 /// One-shot ghost flight between two screen rects: a small borderless window holding
 /// a single layer, three Core Animation springs moving it from the row's rect to the
 /// chip's rect, and nothing left running afterwards. Removed when it lands.
-@available(macOS 26, *)
 @MainActor
 final class AttachmentFlight {
     static let shared = AttachmentFlight()
@@ -132,7 +130,6 @@ final class AttachmentFlight {
 }
 
 /// The flight's surface. Never key, never main, never clickable.
-@available(macOS 26, *)
 private final class FlightWindow: NSWindow {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -150,7 +147,6 @@ private final class FlightWindow: NSWindow {
 }
 
 /// Reports the frame the wrapped view draws on screen, whenever it lays out.
-@available(macOS 26, *)
 struct ScreenFrameReader: NSViewRepresentable {
     let onChange: (CGRect) -> Void
 
@@ -196,7 +192,6 @@ struct ScreenFrameReader: NSViewRepresentable {
 /// Wraps a newly appearing attachment cell so an armed drop flies into the exact
 /// frame the cell draws. `isNew` is true only the first time a given cell appears,
 /// so one flight happens per pick and later relayouts take nothing.
-@available(macOS 26, *)
 struct AttachmentArrival<Content: View>: View {
     let isNew: Bool
     @ViewBuilder var content: Content

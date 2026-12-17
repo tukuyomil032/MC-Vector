@@ -2,12 +2,11 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Retain the native composer, attachments, and @ file mentions; remove slash commands. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Retain the native composer, attachments, and @ file mentions; remove slash commands. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-@available(macOS 26, *)
 enum ComposerKey {
     case up
     case down
@@ -21,7 +20,6 @@ enum ComposerKey {
 }
 
 /// Lets SwiftUI reach into the text view for focus and in-place replacements.
-@available(macOS 26, *)
 @MainActor
 final class ComposerController {
     fileprivate weak var textView: ComposerNSTextView?
@@ -121,7 +119,6 @@ final class ComposerController {
     }
 }
 
-@available(macOS 26, *)
 final class ComposerNSTextView: NSTextView {
     var placeholder = "" {
         didSet { needsDisplay = true }
@@ -228,7 +225,6 @@ final class ComposerNSTextView: NSTextView {
     }
 }
 
-@available(macOS 26, *)
 struct ComposerTextView: NSViewRepresentable {
     @Binding var text: String
     @Binding var height: CGFloat

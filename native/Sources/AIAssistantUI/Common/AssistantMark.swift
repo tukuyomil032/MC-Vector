@@ -4,10 +4,10 @@
 // Modified for MC-Vector (2026-12): added; the assistant's mark above a new conversation, drawn from the system's Apple Intelligence symbol. Not the original Droppy Code.
 
 import AIAssistantCore
+import AppKit
 import SwiftUI
 
 /// The assistant's mark: the Apple Intelligence symbol in its warm-to-cool colours.
-@available(macOS 26, *)
 public struct AssistantMark: View {
     /// The styles live in the settings (`AssistantSettings.markStyle`).
     public typealias Style = AssistantMarkStyle
@@ -48,7 +48,7 @@ public struct AssistantMark: View {
         case .glassBadge:
             symbol(fill: AnyShapeStyle(Self.sweep), scale: 0.55)
                 .frame(width: size, height: size)
-                .glassEffect(.regular, in: .circle)
+                .assistantGlass(.circle)
         case .tile:
             symbol(fill: AnyShapeStyle(.white), scale: 0.58)
                 .frame(width: size, height: size)
@@ -57,8 +57,13 @@ public struct AssistantMark: View {
         }
     }
 
+    /// `apple.intelligence` arrived with macOS 15.1; before it the mark falls back to sparkles.
+    static let symbolName: String =
+        NSImage(systemSymbolName: "apple.intelligence", accessibilityDescription: nil) != nil
+        ? "apple.intelligence" : "sparkles"
+
     private func symbol(fill: AnyShapeStyle, scale: CGFloat) -> some View {
-        Image(systemName: "apple.intelligence")
+        Image(systemName: Self.symbolName)
             .resizable()
             .scaledToFit()
             .frame(width: size * scale, height: size * scale)

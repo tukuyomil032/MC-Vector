@@ -9,7 +9,6 @@ import SwiftUI
 
 /// One server's conversation with the assistant, or the "new server" conversation when no
 /// server is selected. The same conversation shows in the panel and in the window.
-@available(macOS 26, *)
 struct AssistantConversationHost: View {
     let serverID: String?
 
@@ -35,6 +34,7 @@ struct AssistantConversationHost: View {
                             choices: versions.map(PluginVersionChoice.init(preview:)), selection: selection,
                             maxVisibleRows: 4))
                 }
+                .assistantGlassFollowsGlassKit()
             case .failed(let message):
                 failure(message, sessions: sessions)
             case .starting, nil:

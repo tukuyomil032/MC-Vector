@@ -47,20 +47,17 @@ struct ServerToolbar: ViewModifier {
         }
     }
 
-    /// The AI assistant: open and close. Hidden before
-    /// macOS 26, where the assistant does not run.
+    /// The AI assistant: open and close.
     @ToolbarContentBuilder
     private var assistantActions: some CustomizableToolbarContent {
         ToolbarItem(id: "assistant.open", placement: .primaryAction) {
-            if #available(macOS 26, *) {
-                Button {
-                    assistant.toggleOpen()
-                } label: {
-                    Label(L10n.t("native.assistant.title"), systemImage: "sparkles")
-                        .symbolEffect(.bounce, value: assistant.isOpen)
-                }
-                .help(L10n.t(assistant.isOpen ? "native.assistant.close" : "native.assistant.open"))
+            Button {
+                assistant.toggleOpen()
+            } label: {
+                Label(L10n.t("native.assistant.title"), systemImage: "sparkles")
+                    .symbolEffect(.bounce, value: assistant.isOpen)
             }
+            .help(L10n.t(assistant.isOpen ? "native.assistant.close" : "native.assistant.open"))
         }
         // Switching between the panel and the window is the assistant's own toolbar button
         // (AssistantContent), over the panel or in the window.

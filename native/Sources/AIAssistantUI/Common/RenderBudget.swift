@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
@@ -13,7 +13,6 @@ import SwiftUI
 /// reads it re-renders at the start and at the end, never per frame. Motion that has no
 /// business running under a moving finger (a progress sweep, a shimmer, a breathing ring)
 /// pauses on it and gives the frame back to the scroll.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class ScrollActivity {
@@ -75,7 +74,6 @@ final class ScrollActivity {
 }
 
 /// A timeline's scroll tracking, asked by `ScrollActivity` whether its reader still scrolls.
-@available(macOS 26, *)
 @MainActor
 protocol ScrollActivityReporter: AnyObject {
     var isScrollingNow: Bool { get }
@@ -83,7 +81,6 @@ protocol ScrollActivityReporter: AnyObject {
 
 // MARK: - Glass budget
 
-@available(macOS 26, *)
 extension EnvironmentValues {
     /// True for everything inside a floating glass panel: a helper's, the team's, the
     /// usage panel. Liquid Glass samples what lies behind it on every frame that content
@@ -94,7 +91,6 @@ extension EnvironmentValues {
     @Entry var isOnGlassPanel = false
 }
 
-@available(macOS 26, *)
 extension Chrome {
     /// The fill of a control drawn flat on a glass panel (see `isOnGlassPanel`): the
     /// theme's tint over the panel's scrim, lifted a touch, and brighter under the

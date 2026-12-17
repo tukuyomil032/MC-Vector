@@ -16,6 +16,13 @@ enum FilesToolbarCatalog {
         }
     }
 
+    /// The Move symbol, also used by the context menus. arrow.forward.folder is new in
+    /// macOS 26 (SF Symbols 7); before that the button would have no icon.
+    static let moveSymbol: String = {
+        if #available(macOS 26, *) { return "arrow.forward.folder" }
+        return "folder"
+    }()
+
     private static let table: [String: Entry] = [
         "back": Entry("chevron.left", "native.files.back"),
         "forward": Entry("chevron.right", "native.files.forward"),
@@ -27,7 +34,7 @@ enum FilesToolbarCatalog {
         "new": Entry("plus", "native.files.new"),
         "rename": Entry("pencil", "files.contextMenu.rename"),
         "duplicate": Entry("plus.square.on.square", "native.files.duplicate"),
-        "move": Entry("arrow.forward.folder", "files.toolbar.move"),
+        "move": Entry(moveSymbol, "files.toolbar.move"),
         "compress": Entry("doc.zipper", "files.toolbar.compress"),
         "extract": Entry("arrow.up.bin", "files.toolbar.extract"),
         "trash": Entry("trash", "native.files.moveToTrash"),

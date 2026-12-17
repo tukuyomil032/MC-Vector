@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
 import AppKit
 
 /// The soft two-note chime that marks a turn finishing: a rising fifth with a celesta-like
 /// tone, synthesized on first use so no sound file ships with the app and the tone is
 /// tunable right here.
-@available(macOS 26, *)
 @MainActor
 enum FinishChime {
     /// How loud the chime plays relative to the system volume. Well under a stock alert:

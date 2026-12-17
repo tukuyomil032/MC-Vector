@@ -94,7 +94,7 @@ struct RootView: View {
             #if DEBUG
                 if CaptureState.requestedID == "STRESS-assistant-toolbar" {
                     await assistantToolbarStress()
-                } else if CaptureState.requestedID == "LIVE-assistant", #available(macOS 26, *) {
+                } else if CaptureState.requestedID == "LIVE-assistant" {
                     await LiveAssistantCheck.run(app: app, assistant: assistant)
                 } else if let requested = CaptureState.requestedID {
                     // "<ID>-assistant" captures <ID> with the assistant's panel open.

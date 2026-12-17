@@ -9,7 +9,6 @@
 
     /// Capture tooling: the runtime's pending approvals as the real `ApprovalCard`s, without the
     /// rest of the chat. The host supplies `AssistantModel` through the environment.
-    @available(macOS 26, *)
     public struct ApprovalCardCapture: View {
         let runtime: ChatRuntime
 

@@ -8,7 +8,6 @@ import SwiftUI
 
 /// Settings › AI Assistant: where it opens, the default CLI, the approval cards and the mark,
 /// then each CLI the way Droppy Code's Providers page shows it, then the history folder.
-@available(macOS 26, *)
 public struct AssistantGeneralSettingsPage: View {
     @Environment(AppModel.self) private var model
     let historyFolder: URL
@@ -107,7 +106,7 @@ public struct AssistantGeneralSettingsPage: View {
                             Text(verbatim: t("native.assistant.settings.history.show", "Show in Finder"))
                                 .frame(height: Chrome.rowButtonLabelHeight)
                         }
-                        .buttonStyle(.glass)
+                        .assistantGlassButton()
                     }
                 }
             }
@@ -126,7 +125,6 @@ public struct AssistantGeneralSettingsPage: View {
 
 /// One CLI, as Droppy Code's Providers page shows it: a collapsible header, then a card with
 /// its status and version, the path to use, and where to get it when it is missing.
-@available(macOS 26, *)
 private struct AssistantProviderSection: View {
     @Environment(AppModel.self) private var model
     let provider: ProviderKind
@@ -199,7 +197,7 @@ private struct AssistantProviderSection: View {
                                 )
                                 .frame(height: Chrome.rowButtonLabelHeight)
                             }
-                            .buttonStyle(.glass)
+                            .assistantGlassButton()
                         }
                     }
                 }
