@@ -224,12 +224,17 @@ enum MCPProviderConfig {
     /// returned directory when the provider process stops.
     static func writeSessionConfig(for provider: ProviderKind, policy: AssistantToolPolicy?) throws -> URL? {
         guard let policy else { return nil }
+        let config: JSONValue
+        switch provider {
+        case .claude: config = claude(policy.mcpServers)
+        case .codex: config = codex(policy.mcpServers, policy: policy)
+        case .appleIntelligence: return nil
+        }
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("assistant-lab-mcp-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(
             at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let file = root.appendingPathComponent("config.json")
-        let config = provider == .claude ? claude(policy.mcpServers) : codex(policy.mcpServers, policy: policy)
         do {
             try config.data(pretty: true).write(to: file, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)

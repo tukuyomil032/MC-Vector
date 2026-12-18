@@ -38,31 +38,40 @@ struct LoginShellSnapshot: Equatable, Sendable {
 struct ProviderExecutableResolution: Sendable {
     var executable: ResolvedExecutable?
     var loginPath: String?
+    var environmentPath: String? = nil
 }
 
 /// Looks up provider CLIs in app settings, the user's login shell, and common installer locations.
 struct ProviderExecutableResolver {
     typealias ShellLookup = @Sendable (String) async -> LoginShellSnapshot?
     typealias VersionLookup = @Sendable (URL) async -> String?
+    typealias VersionLookupWithEnvironment = @Sendable (URL, [String: String]) async -> String?
     typealias ExecutableFileCheck = @Sendable (String) -> Bool
 
     private let homeDirectory: URL
     private let environment: [String: String]
     private let shellLookup: ShellLookup
-    private let versionLookup: VersionLookup
+    private let versionLookup: VersionLookupWithEnvironment
     private let executableFileCheck: ExecutableFileCheck
 
     init(
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        environment: [String: String] = ProcessInfo.processInfo.environment,
+        environment: [String: String] = LoginEnvironment.current,
         shellLookup: ShellLookup? = nil,
         versionLookup: VersionLookup? = nil,
+        versionLookupWithEnvironment: VersionLookupWithEnvironment? = nil,
         executableFileCheck: ExecutableFileCheck? = nil
     ) {
         self.homeDirectory = homeDirectory
         self.environment = environment
         self.shellLookup = shellLookup ?? LoginShellLookup.snapshot
-        self.versionLookup = versionLookup ?? ProviderExecutableResolver.readVersion
+        if let versionLookup {
+            // Keep the test-facing URL-only hook while allowing the production lookup to use
+            // the exact child environment that provider sessions receive.
+            self.versionLookup = { url, _ in await versionLookup(url) }
+        } else {
+            self.versionLookup = versionLookupWithEnvironment ?? ProviderExecutableResolver.readVersion
+        }
         self.executableFileCheck = executableFileCheck ?? ExecutableFileCache.shared.isExecutableFile(atPath:)
     }
 
@@ -71,51 +80,76 @@ struct ProviderExecutableResolver {
         settingsOverride: String,
         environmentOverride: String?
     ) async -> ProviderExecutableResolution {
+        guard let executableName = provider.executableName else {
+            return ProviderExecutableResolution(executable: nil, loginPath: nil)
+        }
         // Keep this to one login-shell process per resolution. It supplies both the provider
         // command lookup and the PATH that child CLI processes need after launch.
-        let login = await shellLookup(provider.executableName)
+        let login = await shellLookup(executableName)
         let loginPath = login?.path.nilIfBlank
-        let searchPath = loginPath ?? environment["PATH"] ?? ""
+        let basePath = loginPath ?? environment["PATH"] ?? ""
         let knownDirectories = knownExecutableDirectories(login: login)
+        let searchPath = pathForProvider(provider, basePath: basePath, knownDirectories: knownDirectories)
         let pathDirectories =
             searchPath
             .split(separator: ":", omittingEmptySubsequences: true)
             .map(String.init)
 
         if let executable = resolveReference(settingsOverride, searchDirectories: knownDirectories + pathDirectories) {
-            return await resolved(executable, source: .settingsOverride, loginPath: loginPath)
+            return await resolved(
+                executable, source: .settingsOverride, loginPath: loginPath, environmentPath: searchPath)
         }
 
         if let environmentOverride,
             let executable = resolveReference(
                 environmentOverride, searchDirectories: knownDirectories + pathDirectories)
         {
-            return await resolved(executable, source: .environmentOverride, loginPath: loginPath)
+            return await resolved(
+                executable, source: .environmentOverride, loginPath: loginPath, environmentPath: searchPath)
         }
 
         if let commandPath = login?.commandPath,
             let executable = resolveReference(commandPath, searchDirectories: pathDirectories)
         {
-            return await resolved(executable, source: .loginShell, loginPath: loginPath)
+            return await resolved(executable, source: .loginShell, loginPath: loginPath, environmentPath: searchPath)
         }
 
         for directory in knownDirectories {
             let candidate = URL(fileURLWithPath: directory, isDirectory: true)
-                .appendingPathComponent(provider.executableName)
+                .appendingPathComponent(executableName)
             if executableFileCheck(candidate.path) {
-                return await resolved(candidate, source: .knownLocation, loginPath: loginPath)
+                return await resolved(
+                    candidate, source: .knownLocation, loginPath: loginPath, environmentPath: searchPath)
             }
         }
 
         for directory in pathDirectories {
             let candidate = URL(fileURLWithPath: directory, isDirectory: true)
-                .appendingPathComponent(provider.executableName)
+                .appendingPathComponent(executableName)
             if executableFileCheck(candidate.path) {
-                return await resolved(candidate, source: .path, loginPath: loginPath)
+                return await resolved(candidate, source: .path, loginPath: loginPath, environmentPath: searchPath)
             }
         }
 
-        return ProviderExecutableResolution(executable: nil, loginPath: loginPath)
+        return ProviderExecutableResolution(executable: nil, loginPath: loginPath, environmentPath: searchPath)
+    }
+
+    private func pathForProvider(_ provider: ProviderKind, basePath: String, knownDirectories: [String]) -> String {
+        guard provider == .codex, !containsExecutable(named: "node", in: basePath),
+            let nodeDirectory = knownDirectories.first(where: {
+                executableFileCheck(URL(fileURLWithPath: $0, isDirectory: true).appendingPathComponent("node").path)
+            })
+        else { return basePath }
+
+        return basePath.isEmpty ? nodeDirectory : "\(basePath):\(nodeDirectory)"
+    }
+
+    private func containsExecutable(named name: String, in path: String) -> Bool {
+        path.split(separator: ":", omittingEmptySubsequences: true).contains { directory in
+            executableFileCheck(
+                URL(fileURLWithPath: String(directory), isDirectory: true)
+                    .appendingPathComponent(name).path)
+        }
     }
 
     private func resolveReference(_ rawValue: String, searchDirectories: [String]) -> URL? {
@@ -140,14 +174,16 @@ struct ProviderExecutableResolver {
     private func resolved(
         _ url: URL,
         source: ExecutableResolutionSource,
-        loginPath: String?
+        loginPath: String?,
+        environmentPath: String
     ) async -> ProviderExecutableResolution {
         let executable = ResolvedExecutable(
             url: url.standardizedFileURL,
-            version: await versionLookup(url),
+            version: await versionLookup(url, environment.merging(["PATH": environmentPath]) { _, new in new }),
             source: source
         )
-        return ProviderExecutableResolution(executable: executable, loginPath: loginPath)
+        return ProviderExecutableResolution(
+            executable: executable, loginPath: loginPath, environmentPath: environmentPath)
     }
 
     private func knownExecutableDirectories(login: LoginShellSnapshot?) -> [String] {
@@ -252,11 +288,11 @@ struct ProviderExecutableResolver {
         }
     }
 
-    private static func readVersion(_ url: URL) async -> String? {
+    private static func readVersion(_ url: URL, environment: [String: String]) async -> String? {
         let process = ProcessOutputRunner(
             executableURL: url,
             arguments: ["--version"],
-            environment: ProcessInfo.processInfo.environment,
+            environment: environment,
             timeout: 1.5
         )
         guard let result = await Task.detached(priority: .utility, operation: { process.run() }).value,
@@ -326,92 +362,6 @@ private final class ExecutableFileCache: @unchecked Sendable {
         let result = FileManager.default.isExecutableFile(atPath: key as String)
         cache.setObject(NSNumber(value: result), forKey: key)
         return result
-    }
-}
-
-private struct ProcessOutput: Sendable {
-    var status: Int32
-    var stdout: Data
-    var stderr: Data
-}
-
-/// Runs short, bounded subprocesses off the main actor and drains both pipes while they run.
-private final class ProcessOutputRunner: @unchecked Sendable {
-    private enum Stream { case stdout, stderr }
-
-    private let process = Process()
-    private let stdout = Pipe()
-    private let stderr = Pipe()
-    private let outputLock = NSLock()
-    private var stdoutData = Data()
-    private var stderrData = Data()
-    private var timedOut = false
-    private let executableURL: URL
-    private let arguments: [String]
-    private let environment: [String: String]
-    private let timeout: TimeInterval
-
-    init(executableURL: URL, arguments: [String], environment: [String: String], timeout: TimeInterval) {
-        self.executableURL = executableURL
-        self.arguments = arguments
-        self.environment = environment
-        self.timeout = timeout
-    }
-
-    func run() -> ProcessOutput? {
-        process.executableURL = executableURL
-        process.arguments = arguments
-        process.environment = environment
-        process.standardOutput = stdout
-        process.standardError = stderr
-        stdout.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            if !data.isEmpty { self?.append(data, to: .stdout) }
-        }
-        stderr.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            if !data.isEmpty { self?.append(data, to: .stderr) }
-        }
-
-        let timeoutTimer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timeoutTimer.schedule(deadline: .now() + timeout)
-        timeoutTimer.setEventHandler { [weak self] in
-            guard let self, self.process.isRunning else { return }
-            self.outputLock.lock()
-            self.timedOut = true
-            self.outputLock.unlock()
-            self.process.terminate()
-        }
-
-        do {
-            try process.run()
-        } catch {
-            stdout.fileHandleForReading.readabilityHandler = nil
-            stderr.fileHandleForReading.readabilityHandler = nil
-            return nil
-        }
-        timeoutTimer.resume()
-        process.waitUntilExit()
-        timeoutTimer.cancel()
-        stdout.fileHandleForReading.readabilityHandler = nil
-        stderr.fileHandleForReading.readabilityHandler = nil
-        append(stdout.fileHandleForReading.readDataToEndOfFile(), to: .stdout)
-        append(stderr.fileHandleForReading.readDataToEndOfFile(), to: .stderr)
-
-        outputLock.lock()
-        let output = ProcessOutput(status: process.terminationStatus, stdout: stdoutData, stderr: stderrData)
-        let didTimeOut = timedOut
-        outputLock.unlock()
-        return didTimeOut ? nil : output
-    }
-
-    private func append(_ data: Data, to stream: Stream) {
-        outputLock.lock()
-        switch stream {
-        case .stdout: stdoutData.append(data)
-        case .stderr: stderrData.append(data)
-        }
-        outputLock.unlock()
     }
 }
 

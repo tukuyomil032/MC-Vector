@@ -212,6 +212,7 @@ public final class ChatRuntime {
     public private(set) var backgroundTasks: [String] = []
     public private(set) var turnStartedAt: Date?
     public private(set) var isLoadingHistory = true
+    public private(set) var isGeneratingTitle = false
     public private(set) var followUps: [FollowUpPrompt] = []
     public var followUpsCollapsed = false
     public var messageEdit: PromptEdit?
@@ -220,7 +221,8 @@ public final class ChatRuntime {
     public var draftIsEmpty: Bool { draft.isEmpty }
     public private(set) var autoStartedTurnToken = 0
     @ObservationIgnored private var session: (any ProviderSession)?
-    @ObservationIgnored private var sessionStart: Task<String, Error>?
+    @ObservationIgnored private var onDeviceNeedsContext = true
+    @ObservationIgnored private var sessionStart: Task<Void, Error>?
     @ObservationIgnored private var currentTurnID: UUID?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -234,6 +236,8 @@ public final class ChatRuntime {
     enum DeltaKind { case message, reasoning, toolOutput, plan }
     @ObservationIgnored private var persistence: (any ThreadPersistence)?
     @ObservationIgnored private var documentSaveChain: Task<Void, Never>?
+    @ObservationIgnored private var titleTask: Task<Void, Never>?
+    @ObservationIgnored private var isClosed = false
     init(threadID: UUID, app: AppModel, persistenceEnabled: Bool = true, persistence: (any ThreadPersistence)? = nil) {
         self.threadID = threadID
         self.app = app
@@ -281,7 +285,7 @@ public final class ChatRuntime {
         return true
     }
     public func send() {
-        guard !draft.isEmpty, !isRunning else { return }
+        guard !isClosed, !draft.isEmpty, !isRunning else { return }
         let prompt = FollowUpPrompt(text: draft.outgoingText, attachments: draft.attachments)
         draft = ComposerDraft()
         phase = .starting
@@ -330,7 +334,7 @@ public final class ChatRuntime {
         }
     }
     private func startTurn(_ prompt: FollowUpPrompt) async {
-        guard let app, let thread else {
+        guard !isClosed, let app, let thread else {
             phase = .idle
             return
         }
@@ -342,21 +346,63 @@ public final class ChatRuntime {
         currentTurnID = turn.id
         turnStartedAt = .now
         entries.append(TimelineEntry(item))
+        let firstSend = app.markThreadSent(threadID)
         app.updateThread(threadID) {
             $0.lastStatus = .running
             $0.updatedAt = .now
         }
+        if firstSend { await flushPersistence() }
+        guard !isClosed, currentTurnID == turn.id else { return }
         do {
-            try await ensureSession()
+            do {
+                try await ensureSession()
+            } catch ProviderError.resumeSessionMissing
+                where thread.provider.usesExecutable && app.resumeRecovery != nil
+            {
+                guard !isClosed, currentTurnID == turn.id else { return }
+                app.updateThread(threadID) {
+                    $0.providerSessionID = nil
+                    $0.providerResumeAt = nil
+                    $0.needsContextRebuild = true
+                }
+                await app.flushThreadPersistence()
+                guard !isClosed, currentTurnID == turn.id else { return }
+                try await ensureSession()
+            }
+            guard !isClosed, currentTurnID == turn.id else { return }
+            guard let session else { throw ProviderError.notRunning }
             phase = .running
             let forwarded = turns.count == 1 ? continuation : nil
             let outgoing = forwarded.map { $0.prompt + "\n\n" + prompt.text } ?? prompt.text
-            try await session?.send(
+            let isOnDevice = thread.provider == .appleIntelligence
+            let recovery = !isOnDevice && self.thread?.needsContextRebuild == true ? app.resumeRecovery : nil
+            // The current prompt is sent separately, including on an overflow retry.
+            let timeline: [TimelineItem] =
+                isOnDevice || recovery != nil
+                ? entries.compactMap { $0.turnID != turn.id ? $0.item : nil } : []
+            let onDeviceContext =
+                isOnDevice && !timeline.isEmpty
+                ? ContextRebuilder.prompt(from: timeline, characterBudget: 2_500, recentLineLimit: 400) : nil
+            let context =
+                if isOnDevice {
+                    onDeviceNeedsContext && !timeline.isEmpty ? onDeviceContext : nil
+                } else {
+                    recovery?.rebuild(timeline)
+                }
+            if isOnDevice { onDeviceNeedsContext = false }
+            try await session.send(
                 TurnInput(
-                    text: outgoing, images: (forwarded?.attachments ?? []) + prompt.attachments, model: thread.model,
+                    text: outgoing, contextPrefix: context, onDeviceOverflowContext: onDeviceContext,
+                    images: (forwarded?.attachments ?? []) + prompt.attachments, model: thread.model,
                     effort: thread.effort, fastMode: thread.fastMode, runtimeMode: thread.runtimeMode,
                     interactionMode: thread.interactionMode))
+            if let recovery, !isClosed {
+                app.updateThread(threadID) { $0.needsContextRebuild = false }
+                handle(.notice(Notice(level: .info, message: recovery.notice)))
+            }
         } catch {
+            guard !isClosed, currentTurnID == turn.id else { return }
+            if thread.provider == .appleIntelligence { stopSession() }
             handle(.notice(Notice(level: .error, message: error.localizedDescription)))
             finishTurn(.failed)
         }
@@ -364,29 +410,48 @@ public final class ChatRuntime {
     }
     private func ensureSession() async throws {
         if let sessionStart {
-            _ = try await sessionStart.value
+            try await sessionStart.value
             return
         }
+        guard !isClosed else { throw CancellationError() }
         guard session == nil, let app, let thread else { return }
-        let configuration = await app.sessionConfiguration(for: thread)
-        let provider = app.providers.makeSession(configuration: configuration)
-        observe(provider)
-        let task = Task { try await provider.start() }
-        sessionStart = task
-        do {
-            let id = try await task.value
-            app.updateThread(threadID) { $0.providerSessionID = id }
-            sessionStart = nil
-        } catch {
-            sessionStart = nil
-            provider.stop()
-            session = nil
-            throw error
+        let task = Task {
+            defer { if !Task.isCancelled { sessionStart = nil } }
+            let configuration = await app.sessionConfiguration(for: thread)
+            try Task.checkCancellation()
+            let provider =
+                app.providerSessionFactory?(configuration)
+                ?? app.providers.makeSession(configuration: configuration)
+            observe(provider)
+            do {
+                let id = try await provider.start()
+                try Task.checkCancellation()
+                app.updateThread(threadID) {
+                    if thread.provider == .appleIntelligence {
+                        $0.providerSessionID = nil
+                        $0.providerResumeAt = nil
+                        $0.needsContextRebuild = false
+                    } else {
+                        $0.providerSessionID = id
+                    }
+                }
+            } catch {
+                provider.onEvent = nil
+                provider.stop()
+                if !Task.isCancelled { session = nil }
+                throw error
+            }
         }
+        sessionStart = task
+        try await task.value
     }
     public func warmSession() {
         Task { [weak self] in
             guard let self, !isRunning else { return }
+            // On-device sessions are created when sending, with context from the loaded timeline.
+            guard thread?.provider != .appleIntelligence else { return }
+            // Restore a saved CLI session on send, where an expired session can be recovered.
+            if app?.resumeRecovery != nil, thread?.providerSessionID != nil { return }
             try? await ensureSession()
         }
     }
@@ -406,10 +471,22 @@ public final class ChatRuntime {
         }
     }
     public func stopSession() {
+        if thread?.provider == .appleIntelligence { onDeviceNeedsContext = true }
         sessionStart?.cancel()
         sessionStart = nil
+        session?.onEvent = nil
         session?.stop()
         session = nil
+    }
+    /// Stop the conversation permanently and drain persistence before the host can delete it.
+    public func close() async {
+        isClosed = true
+        titleTask?.cancel()
+        pendingSend = nil
+        stopSession()
+        if currentTurnID != nil { finishTurn(.interrupted) }
+        await ensureLoaded()
+        await flushPersistence()
     }
     public func takeBackRunningTurn() {
         guard draft.isEmpty, let turnID = currentTurnID, let turn = turns.first(where: { $0.id == turnID }),
@@ -440,7 +517,8 @@ public final class ChatRuntime {
     }
     private func rewindConversation(at index: Int) async throws {
         guard let app, let thread else { throw ProviderError.notRunning }
-        if thread.provider == .codex {
+        switch thread.provider {
+        case .codex:
             if let target = turns[index...].compactMap(\.providerTurnID).first {
                 try await ensureSession()
                 guard let codex = session as? CodexSession else { throw ProviderError.notRunning }
@@ -449,12 +527,12 @@ public final class ChatRuntime {
             } else if thread.providerSessionID != nil {
                 throw ProviderError.failed("The message has no provider turn ID. Conversation kept.")
             }
-        } else if index > 0 {
+        case .claude where index > 0:
             guard thread.providerSessionID != nil, let anchor = turns[index - 1].providerAnchor else {
                 throw ProviderError.failed("Claude has no resume point before this message. Conversation kept.")
             }
             app.updateThread(threadID) { $0.providerResumeAt = anchor }
-        } else {
+        case .claude, .appleIntelligence:
             app.updateThread(threadID) {
                 $0.providerSessionID = nil
                 $0.providerResumeAt = nil
@@ -553,6 +631,7 @@ public final class ChatRuntime {
             ))
     }
     func handle(_ event: ProviderEvent) {
+        guard !isClosed else { return }
         switch event {
         case .messageDelta(let id, let text): queueDelta(id, .message, text)
         case .reasoningDelta(let id, let text): queueDelta(id, .reasoning, text)
@@ -576,7 +655,9 @@ public final class ChatRuntime {
             entry.item.content = .tool(call)
         case .approval(let request):
             var request = request
-            if let name = request.toolName, name.hasPrefix("mcp__") {
+            if thread?.provider != .appleIntelligence,
+                let name = request.toolName, name.hasPrefix("mcp__")
+            {
                 let bareName = AssistantToolPolicy.bareToolName(name)
                 let permission =
                     app?.toolPolicy?.permission(for: name) ?? ToolPermission.defaultPermission(for: bareName)
@@ -630,7 +711,10 @@ public final class ChatRuntime {
         case .backgroundTasks(let value): backgroundTasks = value
         case .notice(let notice): complete(UUID().uuidString, content: .notice(notice))
         case .todos(let steps): complete("todos-" + (currentTurnID?.uuidString ?? "idle"), content: .todos(steps))
-        case .sessionReady(let id): app?.updateThread(threadID) { $0.providerSessionID = id }
+        case .sessionReady(let id):
+            if thread?.provider != .appleIntelligence {
+                app?.updateThread(threadID) { $0.providerSessionID = id }
+            }
         case .turnStarted(let id):
             phase = .running
             if let index = turns.firstIndex(where: { $0.id == currentTurnID }) { turns[index].providerTurnID = id }
@@ -652,6 +736,9 @@ public final class ChatRuntime {
     private func finishTurn(_ status: TurnStatus) {
         flushDeltas()
         if let index = turns.firstIndex(where: { $0.id == currentTurnID }) {
+            if status == .completed, !turns.contains(where: { $0.status == .completed }) {
+                generateFirstTurnTitle(for: turns[index])
+            }
             turns[index].status = status
             turns[index].completedAt = .now
         }
@@ -692,6 +779,26 @@ public final class ChatRuntime {
             autoStartedTurnToken &+= 1
             phase = .starting
             Task { await startTurn(next) }
+        }
+    }
+    private func generateFirstTurnTitle(for turn: TurnRecord) {
+        guard let app, let thread, !thread.hasCustomTitle, !thread.didAttemptTitleGeneration,
+            let entry = entries.first(where: { $0.id == turn.userItemID }),
+            case .user(let message) = entry.item.content
+        else { return }
+        app.updateThread(threadID) { $0.didAttemptTitleGeneration = true }
+        isGeneratingTitle = true
+        titleTask = Task { [weak self] in
+            defer {
+                self?.isGeneratingTitle = false
+                self?.titleTask = nil
+            }
+            guard !Task.isCancelled else { return }
+            let title = await app.generateThreadTitle(for: message.text, provider: thread.provider)
+            guard let self else { return }
+            if !Task.isCancelled, let title, self.thread?.hasCustomTitle == false {
+                app.updateThread(threadID) { $0.title = title }
+            }
         }
     }
     private func complete(_ id: String, content: TimelineItem.Content) {
@@ -755,7 +862,7 @@ public final class ChatRuntime {
         pendingDeltas = [:]
     }
     func scheduleSave() {
-        guard persistenceEnabled, saveTask == nil else { return }
+        guard !isClosed, persistenceEnabled, saveTask == nil else { return }
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
@@ -765,7 +872,7 @@ public final class ChatRuntime {
     func saveNow() {
         saveTask?.cancel()
         saveTask = nil
-        guard persistenceEnabled, !isLoadingHistory else { return }
+        guard persistenceEnabled, !isLoadingHistory, app?.canPersistThread(threadID) != false else { return }
         let snapshot = snapshotForPersistence()
         guard let persistence else {
             DiskWriter.shared.encodeAndWrite(snapshot, to: Storage.threadURL(threadID))
@@ -782,6 +889,7 @@ public final class ChatRuntime {
     public func flushPersistence() async {
         saveNow()
         await documentSaveChain?.value
+        await app?.flushThreadPersistence()
     }
     func snapshotForPersistence() -> ThreadDocument {
         flushDeltas()

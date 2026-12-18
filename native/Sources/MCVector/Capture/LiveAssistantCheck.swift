@@ -10,11 +10,10 @@
     /// assistant's panel, as a person would, and logs what happens, so the assistant can be
     /// checked without driving the UI. Then reports the capture ready, so the panel is captured.
     ///
-    /// Environment: LIVE_PROVIDER (claude | codex), LIVE_MODEL (a model id, e.g. haiku or
+    /// Environment: LIVE_PROVIDER (claude | codex | apple), LIVE_MODEL (a model id, e.g. haiku or
     /// gpt-6-luna), LIVE_PROMPT (prompts separated by "||"), LIVE_ROUTE (the view to show,
     /// dashboard by default), LIVE_TIMEOUT (seconds per prompt, 180 by default).
     /// The model choice is put back afterwards, so the user's own choice is kept.
-    @available(macOS 26, *)
     @MainActor
     enum LiveAssistantCheck {
         static func run(app: AppState, assistant: AssistantPresentation) async {
@@ -27,7 +26,7 @@
                 window.close()
             }
 
-            let provider: ProviderKind = env["LIVE_PROVIDER"] == "codex" ? .codex : .claude
+            let provider = ProviderKind(rawValue: env["LIVE_PROVIDER"] ?? "") ?? .claude
             let settings = assistant.settings
             let savedProvider = settings.defaultProvider
             let savedModel = settings.lastModel(for: provider)

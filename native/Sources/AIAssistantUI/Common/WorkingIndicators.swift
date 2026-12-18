@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 //
 // Working indicators, ported from Zeron (https://github.com/zeronsh/zeron), MIT License,
 // Copyright (c) 2026 Wing. Source: apps/ios/Zeron/Views/Loaders.swift and apps/ios/Zeron/Theme/Motion.swift.
@@ -20,7 +20,6 @@ import AppKit
 import QuartzCore
 import SwiftUI
 
-@available(macOS 26, *)
 enum GradientSpin {
     /// Row tints drawn from the theme's accent (the system accent for System, Light and
     /// Dark): a lighter shade on top, the accent itself in the middle and a deeper shade
@@ -53,7 +52,6 @@ enum GradientSpin {
 
 /// One cell of a spinner: its row (for the tint) and how far behind the wave it pulses,
 /// as a fraction of the period.
-@available(macOS 26, *)
 struct SpinnerCell {
     var row: Int
     var column: Int
@@ -68,7 +66,6 @@ struct SpinnerCell {
 /// turn — inside the lazy stack, so every one of those ticks landed on the main thread
 /// while the reader scrolled. The layers take the row's opacity like any other view, so the
 /// working line still fades and moves with the words beside it.
-@available(macOS 26, *)
 struct WorkingSpinner: View {
     var cellSize: CGFloat = 3.5
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -101,7 +98,6 @@ struct WorkingSpinner: View {
 }
 
 /// The 2×3 mini indicator whose cells snake clockwise, for working threads in lists.
-@available(macOS 26, *)
 struct MiniSpinner: View {
     var cellSize: CGFloat = 2.4
     /// Draws one still frame with plain shapes instead of hosting a layer view. For image
@@ -138,7 +134,6 @@ struct MiniSpinner: View {
 }
 
 /// A spinner's cells as plain shapes, frozen at the start of the wave.
-@available(macOS 26, *)
 private struct StillSpinnerCells: View {
     let cells: [SpinnerCell]
     let columns: Int
@@ -165,7 +160,6 @@ private struct StillSpinnerCells: View {
 }
 
 /// The cells as layers, each pulsing on a repeating keyframe animation.
-@available(macOS 26, *)
 private struct SpinnerCells: NSViewRepresentable {
     let cells: [SpinnerCell]
     let columns: Int
@@ -190,7 +184,6 @@ private struct SpinnerCells: NSViewRepresentable {
     }
 }
 
-@available(macOS 26, *)
 final class SpinnerLayerView: NSView {
     private var cells: [SpinnerCell] = []
     private var columns = 0
@@ -374,7 +367,6 @@ final class SpinnerLayerView: NSView {
 
 /// The word beside the working indicator, rotated every few seconds and seeded per thread,
 /// so two threads working at once do not say the same thing.
-@available(macOS 26, *)
 enum WorkingWords {
     private static let words: [(key: String, english: String)] = [
         ("native.assistant.common.workingWord.thinking", "Thinking"),

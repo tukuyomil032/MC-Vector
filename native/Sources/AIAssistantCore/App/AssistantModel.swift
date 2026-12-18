@@ -17,6 +17,9 @@ public final class AssistantModel {
     public private(set) var threads: [ChatThread]
     public var selectedThreadID: UUID?
     var alert: AppAlert?
+    @ObservationIgnored public var onDeviceTools: (any Sendable)?
+    @ObservationIgnored public var onDeviceServerName: String?
+    @ObservationIgnored public var onDeviceLocalizer: OnDeviceLocalizer?
     public var toolPolicy: AssistantToolPolicy?
     public var workingDirectory: URL
     @ObservationIgnored public let approvalChoiceStore: ApprovalChoiceStore
@@ -24,9 +27,14 @@ public final class AssistantModel {
     @ObservationIgnored let persistenceEnabled: Bool
     public var previewProvider: (any ApprovalPreviewProvider)?
     @ObservationIgnored let threadPersistence: (any ThreadPersistence)?
+    let resumeRecovery: SessionResumeRecovery?
+    @ObservationIgnored var providerSessionFactory: (@MainActor (SessionConfiguration) -> any ProviderSession)?
     @ObservationIgnored private var threadSaveChain: Task<Void, Never>?
+    @ObservationIgnored private var unsavedThreadIDs: Set<UUID>
+    @ObservationIgnored var titleGenerator: (@MainActor (String, ProviderKind) async -> String?)?
     /// `threads` seeds the model (a restored conversation); `threadPersistence` replaces the
     /// default file storage for thread histories and thread settings.
+    /// Pass the IDs of draft threads in `unsavedThreadIDs` to persist them only after a send.
     public init(
         settings: AssistantSettings = AssistantSettings(),
         workingDirectory: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
@@ -35,16 +43,26 @@ public final class AssistantModel {
         previewProvider: (any ApprovalPreviewProvider)? = nil,
         approvalChoiceStore: ApprovalChoiceStore = ApprovalChoiceStore(),
         threads: [ChatThread]? = nil,
-        threadPersistence: (any ThreadPersistence)? = nil
+        threadPersistence: (any ThreadPersistence)? = nil,
+        unsavedThreadIDs: Set<UUID> = [],
+        resumeRecovery: SessionResumeRecovery? = nil,
+        onDeviceTools: (any Sendable)? = nil,
+        onDeviceServerName: String? = nil,
+        onDeviceLocalizer: OnDeviceLocalizer? = nil
     ) {
         self.settings = settings
         self.providers = ProviderRegistry(settings: settings)
         self.workingDirectory = workingDirectory
         self.toolPolicy = toolPolicy
+        self.onDeviceTools = onDeviceTools
+        self.onDeviceServerName = onDeviceServerName
+        self.onDeviceLocalizer = onDeviceLocalizer
         self.persistenceEnabled = persistenceEnabled
         self.previewProvider = previewProvider
         self.approvalChoiceStore = approvalChoiceStore
         self.threadPersistence = threadPersistence
+        self.resumeRecovery = resumeRecovery
+        self.unsavedThreadIDs = unsavedThreadIDs
         self.threads = threads ?? (persistenceEnabled && threadPersistence == nil ? Storage.loadLibrary().threads : [])
     }
     public func thread(_ id: UUID) -> ChatThread? { threads.first { $0.id == id } }
@@ -71,7 +89,7 @@ public final class AssistantModel {
         scheduleSave()
         return thread
     }
-    func rename(_ id: UUID, to title: String) {
+    public func rename(_ id: UUID, to title: String) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
         updateThread(id) {
@@ -79,29 +97,53 @@ public final class AssistantModel {
             $0.hasCustomTitle = true
         }
     }
-    func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
-        let resolution = await providers.resolvedExecutable(for: thread.provider)
+    package func sessionConfiguration(for thread: ChatThread) async -> SessionConfiguration {
+        let executable =
+            providerSessionFactory == nil
+            ? await providers.resolvedExecutable(for: thread.provider)?.url : nil
+        let onDevice = thread.provider == .appleIntelligence
         return SessionConfiguration(
-            provider: thread.provider, executable: resolution?.url, workingDirectory: workingDirectory,
-            environment: providers.environment(for: thread.provider), resumeID: thread.providerSessionID,
-            resumeAt: thread.providerResumeAt, model: thread.model, effort: thread.effort, fastMode: thread.fastMode,
-            runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy)
+            provider: thread.provider, executable: executable, workingDirectory: workingDirectory,
+            environment: providers.environment(for: thread.provider),
+            resumeID: onDevice ? nil : thread.providerSessionID,
+            resumeAt: onDevice ? nil : thread.providerResumeAt, model: thread.model, effort: thread.effort,
+            fastMode: thread.fastMode,
+            runtimeMode: thread.runtimeMode, interactionMode: thread.interactionMode, toolPolicy: toolPolicy,
+            onDeviceTools: onDeviceTools, onDeviceServerName: onDeviceServerName,
+            onDeviceLocalizer: onDeviceLocalizer,
+            onDevicePolicy: { [weak self] in
+                var policy = self?.toolPolicy ?? AssistantToolPolicy()
+                policy.permissions.merge(self?.settings.toolPermissions ?? [:]) { _, setting in setting }
+                return policy
+            })
     }
     func textEngine(preferring provider: ProviderKind?) -> TextGeneration.Engine? {
-        for kind in [provider ?? settings.defaultProvider] + ProviderKind.allCases {
+        let preferred = provider ?? settings.defaultProvider
+        if preferred == .appleIntelligence { return .appleIntelligence }
+        for kind in [preferred] + ProviderKind.allCases {
             guard let executable = providers.executable(for: kind) else { continue }
             let environment = providers.environment(for: kind)
-            if kind == .claude { return .claude(executable: executable, environment: environment) }
-            return .codex(
-                executable: executable, environment: environment, model: settings.lastModel(for: kind) ?? "default")
+            switch kind {
+            case .claude: return .claude(executable: executable, environment: environment)
+            case .codex:
+                return .codex(
+                    executable: executable, environment: environment,
+                    model: settings.lastModel(for: kind) ?? "default")
+            case .appleIntelligence: continue
+            }
         }
         return nil
+    }
+    func generateThreadTitle(for message: String, provider: ProviderKind) async -> String? {
+        if provider != .appleIntelligence, let titleGenerator { return await titleGenerator(message, provider) }
+        guard let engine = textEngine(preferring: provider) else { return nil }
+        return await TextGeneration.threadTitle(for: message, engine: engine)
     }
     func scheduleSave() {
         guard persistenceEnabled else { return }
         if let threadPersistence {
             // Saves run one after another, so an older snapshot never lands after a newer one.
-            let snapshot = threads
+            let snapshot = threads.filter { !unsavedThreadIDs.contains($0.id) }
             let previous = threadSaveChain
             threadSaveChain = Task {
                 await previous?.value
@@ -110,8 +152,17 @@ public final class AssistantModel {
             return
         }
         var library = Library()
-        library.threads = threads
+        library.threads = threads.filter { !unsavedThreadIDs.contains($0.id) }
         DiskWriter.shared.encodeAndWrite(library, to: Storage.libraryURL)
+    }
+    func canPersistThread(_ id: UUID) -> Bool { !unsavedThreadIDs.contains(id) }
+
+    @discardableResult
+    func markThreadSent(_ id: UUID) -> Bool { unsavedThreadIDs.remove(id) != nil }
+
+    /// Wait for the currently queued thread settings to reach the host's store.
+    public func flushThreadPersistence() async {
+        await threadSaveChain?.value
     }
     func threadNeedsAttention(_ id: UUID) { updateThread(id) { $0.hasUnread = selectedThreadID != id } }
     func turnFinished(_ id: UUID, status: TurnStatus, continues: Bool) {

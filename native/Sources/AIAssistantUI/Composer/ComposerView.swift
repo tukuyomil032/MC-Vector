@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module with macOS 26 availability; Keep the assistant composer and Minecraft server configuration file mentions; remove Hydra, commands, usage, projects, and Git. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Keep the assistant composer and Minecraft server configuration file mentions; remove Hydra, commands, usage, projects, and Git; no attachments for the on-device model. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct ComposerArea: View {
     let runtime: ThreadRuntime
     /// The folder the thread works in, for the `@` file index. Read once by the chat and
@@ -93,7 +92,6 @@ struct ComposerArea: View {
 /// changes tab. The agent's questions are badges in the conversation now.
 /// Reading them here keeps stats refreshes and question arrivals off the area,
 /// whose body watches approvals alone.
-@available(macOS 26, *)
 private struct TabSlot: View {
     let runtime: ThreadRuntime
     @Binding var isChangesPresented: Bool
@@ -120,7 +118,6 @@ private struct TabSlot: View {
 }
 
 /// Proposed server file changes share the tab slot with queued follow-ups.
-@available(macOS 26, *)
 private struct ServerChangesTab: View {
     static let overlap: CGFloat = 6
 
@@ -172,7 +169,6 @@ private struct ServerChangesTab: View {
     }
 }
 
-@available(macOS 26, *)
 private struct ServerChangesTabSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
@@ -203,7 +199,6 @@ private struct ServerChangesTabSurface: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 struct ComposerView: View {
     @Environment(AppModel.self) private var model
     /// Plain reference: the pill itself never binds the draft, so a keystroke only
@@ -496,6 +491,8 @@ struct ComposerView: View {
     /// Files and images go through `Storage.attach`: the slots are counted here, the
     /// copies and transcodes run off the main actor, and what lands past the cap is said.
     private func attach(_ sources: [AttachmentSource]) {
+        // Pasted or dropped files too: the on-device model takes text only.
+        guard model.thread(runtime.threadID)?.provider.supportsImages != false else { return }
         let room = max(0, Self.maxAttachments - runtime.draft.attachments.count)
         let dropped = sources.count - min(sources.count, room)
         Storage.attach(sources, to: Bindable(runtime).draft.attachments)
@@ -542,7 +539,6 @@ struct ComposerView: View {
 
 /// The pill's text side: the attachment strip, the notice and the text view. It owns the
 /// draft-text binding and the growth math, so a keystroke never reaches the pill itself.
-@available(macOS 26, *)
 private struct ComposerTextColumn: View {
     @Environment(WindowLiveResize.self) private var liveResize
     @Bindable var runtime: ThreadRuntime
@@ -615,7 +611,6 @@ private struct ComposerTextColumn: View {
 /// The pill's trailing controls: the attach button, the model chip, and send. It takes
 /// the resolved thread as a plain value, so a thread
 /// write repaints the controls without reaching the pill or the text.
-@available(macOS 26, *)
 private struct ComposerControls: View {
     let runtime: ThreadRuntime
     let thread: ChatThread
@@ -628,42 +623,46 @@ private struct ComposerControls: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Button {
-                if recentDownloadsPicker {
-                    showingRecents.toggle()
-                } else {
-                    onChooseFiles()
-                }
-            } label: {
-                Image(systemName: "paperclip")
-                    .font(Chrome.iconFont)
-            }
-            .buttonStyle(.chip(active: showingRecents))
-            .focusable(false)
-            .help(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
-            .accessibilityLabel(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
-            .popover(isPresented: $showingRecents, arrowEdge: .bottom) {
-                DownloadsPopover(
-                    pick: {
-                        showingRecents = false
-                        onAttach([$0])
-                    },
-                    chooseOther: {
-                        showingRecents = false
-                        onChooseFiles()
-                    }
-                )
-            }
+            // The on-device model reads text only: no paperclip for it.
+            if thread.provider.supportsImages { attachButton }
             ModelEffortSlot(runtime: runtime, thread: thread, compact: compact)
             SendButton(runtime: runtime, send: onSend)
         }
         .fixedSize()
     }
+
+    private var attachButton: some View {
+        Button {
+            if recentDownloadsPicker {
+                showingRecents.toggle()
+            } else {
+                onChooseFiles()
+            }
+        } label: {
+            Image(systemName: "paperclip")
+                .font(Chrome.iconFont)
+        }
+        .buttonStyle(.chip(active: showingRecents))
+        .focusable(false)
+        .help(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
+        .accessibilityLabel(Text(verbatim: t("native.assistant.composer.files.attach_button", "Attach files")))
+        .popover(isPresented: $showingRecents, arrowEdge: .bottom) {
+            DownloadsPopover(
+                pick: {
+                    showingRecents = false
+                    onAttach([$0])
+                },
+                chooseOther: {
+                    showingRecents = false
+                    onChooseFiles()
+                }
+            )
+        }
+    }
 }
 
 /// The working dots behind the text. Reading `isRunning` here keeps the pill's body
 /// off the run flag, so starting and stopping a turn repaints the dots alone.
-@available(macOS 26, *)
 private struct ComposerWorkingDotsSlot: View {
     let runtime: ThreadRuntime
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
@@ -686,7 +685,6 @@ private struct ComposerWorkingDotsSlot: View {
 /// The model and effort chip. It reads the thread's turns itself rather than taking a flag
 /// from the composer: turn records change several times per turn, and the composer would
 /// re-render whole for each change.
-@available(macOS 26, *)
 private struct ModelEffortSlot: View {
     let runtime: ThreadRuntime
     let thread: ChatThread
@@ -697,7 +695,6 @@ private struct ModelEffortSlot: View {
     }
 }
 
-@available(macOS 26, *)
 private struct SendButton: View {
     let runtime: ThreadRuntime
     let send: () -> Void
@@ -709,7 +706,6 @@ private struct SendButton: View {
 
 /// The send/run state reader: watches `isRunning`, so starting and
 /// stopping a turn repaint the button without ever looking at the draft text.
-@available(macOS 26, *)
 private struct SendRunState: View {
     let runtime: ThreadRuntime
     let send: () -> Void
@@ -722,7 +718,6 @@ private struct SendRunState: View {
 
 /// The draft-empty reader: watches `draft.isEmpty` alone, so a keystroke toggles the
 /// button without re-running the running-state reader above it.
-@available(macOS 26, *)
 private struct SendDraftState: View {
     let runtime: ThreadRuntime
     let isRunning: Bool
@@ -759,7 +754,6 @@ private struct SendDraftState: View {
     }
 }
 
-@available(macOS 26, *)
 private struct DraftChips: View {
     let runtime: ThreadRuntime
 
@@ -817,7 +811,6 @@ private struct DraftChips: View {
 /// from the bottom and fading, on the transaction's own animation. A fade in place
 /// left the row hanging over the text view as that slid up into its room, so the
 /// placeholder seemed to fade in through the chip.
-@available(macOS 26, *)
 private struct ChipRowCollapse: ViewModifier {
     let collapsed: Bool
 
@@ -830,7 +823,6 @@ private struct ChipRowCollapse: ViewModifier {
 }
 
 /// The capsule behind a quoted reply chip in the chat box and on the sent message.
-@available(macOS 26, *)
 struct ChipChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -841,7 +833,6 @@ struct ChipChrome: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 private struct DraftAttachments: View {
     let runtime: ThreadRuntime
 
@@ -913,7 +904,6 @@ private struct DraftAttachments: View {
 
 // MARK: - Suggestions
 
-@available(macOS 26, *)
 struct SuggestionState: Equatable {
     var range = NSRange(location: 0, length: 0)
     var items: [Suggestion] = []
@@ -922,7 +912,6 @@ struct SuggestionState: Equatable {
     var isVisible: Bool { !items.isEmpty }
 }
 
-@available(macOS 26, *)
 struct Suggestion: Identifiable, Equatable {
     var value: String
     var title: String
@@ -931,7 +920,6 @@ struct Suggestion: Identifiable, Equatable {
     var id: String { value }
 }
 
-@available(macOS 26, *)
 private struct SuggestionPopoverRow: View {
     let item: Suggestion
     let isSelected: Bool
@@ -975,7 +963,6 @@ private struct SuggestionPopoverRow: View {
 }
 
 /// Paths in the working directory for `@` mentions.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class FileIndex {
@@ -1165,7 +1152,6 @@ final class FileIndex {
 
 /// The chat box's surface: a high-contrast legible base that prevents the scrolled timeline
 /// and blue equalizer activity from bleeding through, with Liquid Glass depth and a hairline edge.
-@available(macOS 26, *)
 private struct ComposerSurface: ViewModifier {
     @Environment(\.isOnGlassPanel) private var isOnGlassPanel
     @Environment(\.colorScheme) private var colorScheme

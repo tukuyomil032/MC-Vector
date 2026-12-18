@@ -183,7 +183,7 @@
                 Button(playgroundText("名前を変更", "Rename"), systemImage: "pencil") {}.disabled(!single || busy)
                 Button(playgroundText("複製", "Duplicate"), systemImage: "plus.square.on.square") {}
                     .disabled(!hasSelection || busy)
-                Button(playgroundText("移動…", "Move…"), systemImage: "arrow.forward.folder") {}
+                Button(playgroundText("移動…", "Move…"), systemImage: FilesToolbarCatalog.moveSymbol) {}
                     .disabled(!hasSelection || busy)
                 Divider()
                 Button(playgroundText("圧縮", "Compress"), systemImage: "doc.zipper") {}.disabled(!hasSelection || busy)
@@ -209,7 +209,7 @@
             button(playgroundText("複製", "Duplicate"), "plus.square.on.square") {}.disabled(!hasSelection || busy)
         }
         var move: some View {
-            button(playgroundText("移動…", "Move…"), "arrow.forward.folder") {}.disabled(!hasSelection || busy)
+            button(playgroundText("移動…", "Move…"), FilesToolbarCatalog.moveSymbol) {}.disabled(!hasSelection || busy)
         }
         var compress: some View {
             button(playgroundText("圧縮", "Compress"), "doc.zipper") {}.disabled(!hasSelection || busy)

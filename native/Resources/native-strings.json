@@ -63,6 +63,10 @@
     "en": "Use a name without /, \\ or :.",
     "ja": "名前に /、\\、: は使えません。"
   },
+  "error.files.not_found": {
+    "en": "No file at {path}.",
+    "ja": "{path} が見つかりません。"
+  },
   "error.files.not_text": {
     "en": "The file is not UTF-8 text, so it cannot be edited.",
     "ja": "UTF-8 のテキストではないため、編集できません。"
@@ -472,6 +476,82 @@
   "native.addServer.savePath": {
     "en": "Saved in a new folder inside MC-Vector's servers folder. The folder name is chosen automatically.",
     "ja": "MC-Vector のサーバー用フォルダーの中に、新しいフォルダーを作って保存します。フォルダー名は自動で決まります。"
+  },
+  "native.assistant.onDevice.appleIntelligenceNotEnabled": {
+    "en": "Turn on Apple Intelligence in System Settings",
+    "ja": "システム設定で Apple Intelligence をオンにしてください"
+  },
+  "native.assistant.onDevice.available": {
+    "en": "Ready on this Mac",
+    "ja": "この Mac で使えます"
+  },
+  "native.assistant.onDevice.compacted": {
+    "en": "Summarized the conversation to continue",
+    "ja": "会話を要約して続けました"
+  },
+  "native.assistant.onDevice.contextOverflow": {
+    "en": "This turn was too long for Apple Intelligence.",
+    "ja": "このやり取りは Apple Intelligence が扱える長さを超えました。"
+  },
+  "native.assistant.onDevice.deviceNotEligible": {
+    "en": "This Mac does not support Apple Intelligence",
+    "ja": "この Mac は Apple Intelligence に対応していません"
+  },
+  "native.assistant.onDevice.guardrail": {
+    "en": "Apple Intelligence could not answer this because of its safety rules.",
+    "ja": "Apple Intelligence の安全基準により、答えられませんでした。"
+  },
+  "native.assistant.onDevice.modelNotReady": {
+    "en": "The model is still downloading",
+    "ja": "モデルを準備しています"
+  },
+  "native.assistant.onDevice.requiresNewerOS": {
+    "en": "Requires macOS 26 or later",
+    "ja": "macOS 26 以降が必要です"
+  },
+  "native.assistant.onDevice.short.requiresNewerOS": {
+    "en": "Needs macOS 26",
+    "ja": "macOS 26 以降が必要"
+  },
+  "native.assistant.onDevice.short.deviceNotEligible": {
+    "en": "Not on this Mac",
+    "ja": "この Mac は非対応"
+  },
+  "native.assistant.onDevice.short.appleIntelligenceNotEnabled": {
+    "en": "Turned off",
+    "ja": "オフになっています"
+  },
+  "native.assistant.onDevice.short.modelNotReady": {
+    "en": "Downloading",
+    "ja": "モデルを準備中"
+  },
+  "native.assistant.onDevice.short.onThisMac": {
+    "en": "On this Mac",
+    "ja": "この Mac で動作"
+  },
+  "native.assistant.onDevice.unsupportedLanguage": {
+    "en": "Apple Intelligence does not support this language.",
+    "ja": "Apple Intelligence はこの言語に対応していません。"
+  },
+  "native.assistant.settings.onDeviceSubject": {
+    "en": "On-device model",
+    "ja": "オンデバイスモデル"
+  },
+  "native.assistant.settings.onDevice.detail": {
+    "en": "Runs on this Mac. Nothing you write leaves it.",
+    "ja": "この Mac の中で動きます。書いた内容は外に出ません。"
+  },
+  "native.assistant.settings.onDevice.turnOn": {
+    "en": "Turn on Apple Intelligence",
+    "ja": "Apple Intelligence をオンにする"
+  },
+  "native.assistant.settings.onDevice.turnOn.detail": {
+    "en": "In System Settings › Apple Intelligence & Siri",
+    "ja": "システム設定の「Apple Intelligence と Siri」で設定します"
+  },
+  "native.assistant.settings.onDevice.openSettings": {
+    "en": "Open Settings",
+    "ja": "設定を開く"
   },
   "native.backups.ascending": {
     "en": "Ascending",
@@ -2053,6 +2133,11 @@
   "native.assistant.preview.updateProperties": { "en": "Update server.properties ({changes})", "ja": "server.properties を更新します（{changes}）" },
   "native.assistant.preview.writeFile": { "en": "Write {path}", "ja": "{path} を書き込みます" },
   "native.assistant.preview.localPlugin": { "en": "Local file", "ja": "ローカルのファイル" },
+  "native.assistant.codex.mcpDiscovery.launchFailed": { "en": "Could not start Codex to check its MCP servers.", "ja": "Codex の MCP サーバーを確認するために CLI を起動できませんでした。" },
+  "native.assistant.codex.mcpDiscovery.timedOut": { "en": "Codex took too long to check its MCP servers.", "ja": "Codex の MCP サーバーの確認がタイムアウトしました。" },
+  "native.assistant.codex.mcpDiscovery.exitCode": { "en": "Codex could not check its MCP servers (exit code {status}).", "ja": "Codex の MCP サーバーを確認できませんでした（終了コード {status}）。" },
+  "native.assistant.codex.mcpDiscovery.nodeMissing": { "en": "pnpm could not find Node.js while checking Codex MCP servers.", "ja": "pnpm が Node.js を見つけられず、Codex の MCP サーバーを確認できませんでした。" },
+  "native.assistant.codex.mcpDiscovery.invalidJSON": { "en": "Codex returned an invalid MCP server list.", "ja": "Codex の MCP サーバー一覧を読み取れませんでした。" },
   "native.assistant.error.toolServer": { "en": "The assistant's tool server could not start ({reason}).", "ja": "アシスタントのツールサーバーを起動できませんでした（{reason}）。" },
   "native.assistant.error.threadNotFound": { "en": "The conversation could not be found.", "ja": "会話が見つかりませんでした。" },
   "native.assistant.error.storeFailed": { "en": "The conversation could not be saved ({reason}).", "ja": "会話を保存できませんでした（{reason}）。" },
@@ -2492,6 +2577,33 @@
   "native.assistant.theme.wallpaper.couldNotUsePicture": { "en": "Could not use that picture.", "ja": "この画像は使用できませんでした。" },
   "native.assistant.theme.wallpaper.invalidPicture": { "en": "That is not a picture.", "ja": "これは画像ではありません。" },
   "native.assistant.group.properties": {"en": "Properties and configuration", "ja": "プロパティと設定"},
+  "native.assistant.history.continued": {"en": "Continued from the earlier conversation", "ja": "以前の会話を引き継ぎました"},
+  "native.assistant.history.search": {"en": "Search conversations", "ja": "会話を検索"},
+  "native.assistant.history.new": {"en": "New conversation", "ja": "新しい会話"},
+  "native.assistant.history.show": {"en": "Conversation history", "ja": "会話の履歴"},
+  "native.assistant.history.showSidebar": {"en": "Show conversations", "ja": "会話の一覧を表示"},
+  "native.assistant.history.hideSidebar": {"en": "Hide conversations", "ja": "会話の一覧を隠す"},
+  "native.assistant.history.untitled": {"en": "New conversation", "ja": "新しい会話"},
+  "native.assistant.history.empty": {"en": "No conversations yet", "ja": "まだ会話はありません"},
+  "native.assistant.history.emptyDetail": {"en": "Conversations with the assistant stay here, so you can come back to them later.", "ja": "アシスタントとの会話はここに残り、後から続きを話せます。"},
+  "native.assistant.history.pin": {"en": "Pin", "ja": "ピン留め"},
+  "native.assistant.history.unpin": {"en": "Unpin", "ja": "ピン留めを外す"},
+  "native.assistant.history.rename": {"en": "Rename…", "ja": "名前を変更…"},
+  "native.assistant.history.delete": {"en": "Delete…", "ja": "削除…"},
+  "native.assistant.history.awaitingApproval": {"en": "Approval", "ja": "承認待ち"},
+  "native.assistant.history.working": {"en": "Working", "ja": "作業中"},
+  "native.assistant.history.deleteTitle": {"en": "Delete this conversation?", "ja": "この会話を削除しますか？"},
+  "native.assistant.history.deleteNote": {"en": "“{title}” and its messages will be removed. The server's files stay as they are.", "ja": "「{title}」とそのメッセージを削除します。サーバーのファイルはそのまま残ります。"},
+  "native.assistant.history.deleteConfirm": {"en": "Delete conversation", "ja": "会話を削除"},
+  "native.assistant.history.renameTitle": {"en": "Rename conversation", "ja": "会話の名前を変更"},
+  "native.assistant.history.titleField": {"en": "Title", "ja": "タイトル"},
+  "native.assistant.history.cancel": {"en": "Cancel", "ja": "キャンセル"},
+  "native.assistant.history.renameConfirm": {"en": "Rename", "ja": "変更"},
+  "native.assistant.history.section.pinned": {"en": "Pinned", "ja": "ピン留め"},
+  "native.assistant.history.section.today": {"en": "Today", "ja": "今日"},
+  "native.assistant.history.section.yesterday": {"en": "Yesterday", "ja": "昨日"},
+  "native.assistant.history.section.previous7Days": {"en": "Previous 7 Days", "ja": "過去 7 日"},
+  "native.assistant.history.section.older": {"en": "Older", "ja": "それより前"},
   "native.assistant.tool.get_server_properties": {"en": "Get server properties", "ja": "プロパティの取得"},
   "native.assistant.tool.read_config_file": {"en": "Read config file", "ja": "設定ファイルの読み取り"},
   "native.assistant.tool.update_server_properties": {"en": "Update server properties", "ja": "プロパティの更新"},

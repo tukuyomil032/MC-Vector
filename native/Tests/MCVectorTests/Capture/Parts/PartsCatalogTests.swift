@@ -52,6 +52,17 @@
             }
         }
 
+        /// Beta 3: the history list in both places, Apple Intelligence, and the macOS 15 look.
+        @Test func beta3PartsAreListed() throws {
+            guard #available(macOS 26, *) else { return }
+            #expect(PartsCatalog.part("ai-history-sidebar")?.method == .window)
+            #expect(PartsCatalog.part("ai-history-sidebar")?.width == 250)
+            #expect(PartsCatalog.part("ai-history-popover")?.method == .popover)
+            #expect(PartsCatalog.part("ai-model-apple")?.method == .popover)
+            #expect(PartsCatalog.part("ai-chat-macos15")?.backdrop == true)
+            #expect(PartsCatalog.part("ai-chat-approval-start") != nil)
+        }
+
         @Test func everyBeta2AreaIsCovered() throws {
             guard #available(macOS 26, *) else { return }
             let groups = Set(PartsCatalog.all.map(\.group))

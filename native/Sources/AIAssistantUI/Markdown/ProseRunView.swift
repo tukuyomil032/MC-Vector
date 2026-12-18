@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Removed Hydra mentions, delegation and merge actions; retained Markdown rendering and streaming. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct ProseRunView: View {
     let blocks: [MarkdownBlock]
     @Environment(\.markdownPointSize) private var pointSize
@@ -35,7 +34,6 @@ struct ProseRunView: View {
     }
 }
 
-@available(macOS 26, *)
 struct ProseRunRepresentable: NSViewRepresentable {
     let blocks: [MarkdownBlock]
     var pointSize: CGFloat = 13

@@ -137,7 +137,10 @@
                     window: toolbarWindow(width: part.width, content: content), to: url, drag: part.drag)
             case .popover:
                 let host = NSHostingView(rootView: content)
-                defer { CaptureRun.opensModelPopover = false }
+                defer {
+                    CaptureRun.opensModelPopover = false
+                    CaptureRun.opensModelList = false
+                }
                 return try await capture(
                     window: partWindow(size: host.fittingSize, content: host), to: url, popover: true)
             }

@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers; the Apple Intelligence symbol for the on-device provider. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct ProviderIcon: View {
     let provider: ProviderKind
     var size: CGFloat = 14
@@ -18,7 +17,13 @@ struct ProviderIcon: View {
 
     @ViewBuilder
     private var icon: some View {
-        if let image = ProviderIconAssets.image(for: provider) {
+        if provider == .appleIntelligence {
+            // The system's Apple Intelligence symbol in the assistant mark's colours.
+            Image(systemName: AssistantMark.symbolName)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .foregroundStyle(AssistantMark.sweep)
+        } else if let image = ProviderIconAssets.image(for: provider) {
             Image(nsImage: image)
                 .resizable()
                 .renderingMode(provider == .codex ? .template : .original)
@@ -33,7 +38,6 @@ struct ProviderIcon: View {
     }
 }
 
-@available(macOS 26, *)
 @MainActor
 private enum ProviderIconAssets {
     private static let images: [String: NSImage] = Dictionary(
@@ -49,7 +53,6 @@ private enum ProviderIconAssets {
     }
 }
 
-@available(macOS 26, *)
 enum RelativeTime {
     /// Dates older than a week by their formatted day: every sidebar row past that age
     /// asked ICU again on each evaluation of the list.
@@ -68,22 +71,23 @@ enum RelativeTime {
             return t("native.assistant.common.relativeTime.days", "{count}d", ["count": String(Int(seconds / 86_400))])
         default:
             if let day = days.value(for: date) { return day }
-            let day = date.formatted(.dateTime.month(.abbreviated).day())
+            let day = date.formatted(.dateTime.month(.abbreviated).day().locale(AssistantStrings.locale()))
             days.insert(day, for: date)
             return day
         }
     }
 
+    @MainActor
     static func duration(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, Int(interval.rounded())))
             .formatted(
                 .units(
                     allowed: [.seconds, .minutes, .hours], width: .narrow, maximumUnitCount: 2,
-                    fractionalPart: .hide(rounded: .down)))
+                    fractionalPart: .hide(rounded: .down)
+                ).locale(AssistantStrings.locale()))
     }
 }
 
-@available(macOS 26, *)
 struct DiffStatLabel: View {
     let additions: Int
     let deletions: Int
@@ -98,7 +102,6 @@ struct DiffStatLabel: View {
 }
 
 /// A compact, borderless control used inside glass surfaces, where nested glass would muddy the material.
-@available(macOS 26, *)
 struct ChipButtonStyle: ButtonStyle {
     var isActive = false
 
@@ -134,7 +137,6 @@ struct ChipButtonStyle: ButtonStyle {
     }
 }
 
-@available(macOS 26, *)
 extension ButtonStyle where Self == ChipButtonStyle {
     static var chip: ChipButtonStyle { ChipButtonStyle() }
 

@@ -9,7 +9,8 @@
         /// PLAYGROUND-<part>[-option…]: the UI Playground on one part, in front of
         /// the main window. Options, in any order: light (dark otherwise),
         /// macos15, simple (SF Symbol icons; colored otherwise) and small (20 pt
-        /// icons). The morphing bar opens with several items selected.
+        /// icons). The morphing bar opens with several items selected. The
+        /// assistant part also takes its sample's page (mark, cards, settings…).
         @MainActor
         static func showPlayground(_ id: String) async {
             let words = id.dropFirst("PLAYGROUND-".count).split(separator: "-").map(String.init)
@@ -143,6 +144,9 @@
                 if let variant = PressVariant(rawValue: word) { preset.press = variant }
                 if let variant = MeltVariant(rawValue: word) { preset.melt = variant }
                 if let variant = CrumbLookVariant(rawValue: word) { preset.crumbLook = variant }
+                if preset.part == .assistant, let part = AssistantSample.Part(rawValue: word) {
+                    AssistantSample.capturePart = part
+                }
                 applyMotion(word, to: &preset)
             }
         }

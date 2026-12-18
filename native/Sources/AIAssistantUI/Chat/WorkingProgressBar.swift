@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; retained animated work progress; removed Hydra identity, Git edit parsing, and catalog lookups; localized progress labels. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; retained animated work progress; removed Hydra identity, Git edit parsing, and catalog lookups; localized progress labels. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 enum WorkingProgressStatus: Equatable {
     case running
     case completed
@@ -16,7 +15,6 @@ enum WorkingProgressStatus: Equatable {
 
 /// Activity across a running turn, shown as animated staves with a restrained highlight.
 /// The scroll-aware layer animation, hover preview and reduced-motion behavior stay intact.
-@available(macOS 26, *)
 struct WorkingProgressBar: View {
     let runtime: ThreadRuntime
     let startedAt: Date
@@ -378,7 +376,6 @@ struct WorkingProgressBar: View {
 
 /// Layers hold their colours, so SwiftUI resolves the same fills again when its scheme
 /// or the work indicator tint changes instead of relying on AppKit's window appearance.
-@available(macOS 26, *)
 private struct WorkingStaveColors: Equatable {
     let tint: CGColor
     let lookup: CGColor
@@ -399,7 +396,6 @@ private struct WorkingStaveColors: Equatable {
     }
 }
 
-@available(macOS 26, *)
 private struct WorkingStaves: NSViewRepresentable {
     let staves: [WorkingProgressBar.Stave]
     let capacity: Int
@@ -445,7 +441,6 @@ private struct WorkingStaves: NSViewRepresentable {
     }
 }
 
-@available(macOS 26, *)
 private final class WorkingStavesLayerView: NSView {
     /// One visible stave: its capsule, the entry it holds and the height it was last drawn at.
     private final class Slot {
@@ -872,7 +867,6 @@ private final class WorkingStavesLayerView: NSView {
 
 }
 
-@available(macOS 26, *)
 struct WorkingTitle: View {
     let text: String
     let isRunning: Bool
@@ -904,7 +898,6 @@ struct WorkingTitle: View {
 
 /// How long the turn has been at it, ticking every second while it works. Only this text
 /// follows the clock: whatever holds it is drawn once.
-@available(macOS 26, *)
 struct WorkingElapsedTime: View {
     let startedAt: Date
     let finishedAt: Date?
@@ -930,7 +923,6 @@ struct WorkingElapsedTime: View {
 /// The card's surface: glass, unless it floats inside a glass panel already, where a
 /// second glass over the first would sample the same pixels twice; there it is a flat
 /// fill of the panel's control colour.
-@available(macOS 26, *)
 private struct ProgressCardSurface: ViewModifier {
     let isOnGlassPanel: Bool
     let isDark: Bool
@@ -966,7 +958,6 @@ private struct ProgressCardSurface: ViewModifier {
 /// Which bars sweep: the first `WorkingProgressBar.sweepSlots` running bars to ask, in the
 /// order they asked. Observed, so a bar next in line redraws with the sweep the moment a
 /// slot frees up, and a bar losing its slot stops its clock on the same change.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class SweepBudget {

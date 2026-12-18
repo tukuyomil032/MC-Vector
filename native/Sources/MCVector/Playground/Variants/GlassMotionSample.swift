@@ -117,7 +117,7 @@
             }
             let edit = [
                 icon("rename", "pencil"), icon("duplicate", "plus.square.on.square"),
-                icon("move", "arrow.forward.folder"), icon("compress", "doc.zipper"),
+                icon("move", FilesToolbarCatalog.moveSymbol), icon("compress", "doc.zipper"),
             ]
             let trash = icon("trash", "trash")
             var groups = [

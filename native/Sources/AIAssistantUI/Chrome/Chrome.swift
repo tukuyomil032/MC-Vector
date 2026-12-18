@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; glass goes through AssistantGlassStyle; accessibility labels accept localized text verbatim. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; glass goes through AssistantGlassStyle; accessibility labels accept localized text verbatim. Not the original Droppy Code.
 
 import AIAssistantCore
 import AppKit
 import SwiftUI
 
 /// Tokens and building blocks shared with Droppy's settings panel, so the two apps read as one family.
-@available(macOS 26, *)
 enum Chrome {
     // MARK: Window
 
@@ -129,7 +128,6 @@ enum Chrome {
 
 // MARK: - Surfaces
 
-@available(macOS 26, *)
 extension View {
     /// Capsule buttons stay Liquid Glass, washed with a tad of the theme. On a glass panel
     /// they draw flat instead (see `isOnGlassPanel`): glass on glass samples the same
@@ -158,7 +156,6 @@ extension View {
 
 /// A control's surface: interactive Liquid Glass, or, inside a glass panel, the panel's
 /// flat control fill, a shade brighter under the pointer the way the glass would be.
-@available(macOS 26, *)
 private struct ChromeGlassSurface: ViewModifier {
     enum Kind { case capsule, circle }
     let shape: Kind
@@ -192,7 +189,6 @@ private struct ChromeGlassSurface: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 private struct DetailSheetModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -209,7 +205,6 @@ private struct DetailSheetModifier: ViewModifier {
 }
 
 /// One shaped surface for the whole window: glass or a solid fill, a legibility tint and a hairline.
-@available(macOS 26, *)
 struct WindowBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
@@ -287,7 +282,6 @@ struct WindowBackdrop: View {
 }
 
 // No pressed feedback, while retaining Button semantics for keyboard and accessibility.
-@available(macOS 26, *)
 struct ChromeQuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -298,7 +292,6 @@ struct ChromeQuietButtonStyle: ButtonStyle {
 /// height, 0 collapses the slot to nothing while the child stays mounted, laid out
 /// top-leading at full size so it never travels — the clip reveals it in place.
 /// Animatable, so a panelSlide transaction slides the fraction, not the child.
-@available(macOS 26, *)
 struct ChromeRevealLayout: Layout {
     var fraction: CGFloat
 
@@ -322,7 +315,6 @@ struct ChromeRevealLayout: Layout {
 
 // MARK: - Chrome controls
 
-@available(macOS 26, *)
 struct ChromeCapsule<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -339,7 +331,6 @@ struct ChromeCapsule<Content: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeDivider: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 0.5, style: .continuous)
@@ -349,7 +340,6 @@ struct ChromeDivider: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeIconLabel: View {
     let symbol: String
     var isEnabled = true
@@ -378,7 +368,6 @@ struct ChromeIconLabel: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeIconButton: View {
     let symbol: String
     var isEnabled = true
@@ -403,7 +392,6 @@ struct ChromeIconButton: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeMenuButton<Content: View>: View {
     let symbol: String
     let help: String
@@ -432,7 +420,6 @@ struct ChromeMenuButton<Content: View>: View {
 }
 
 /// A round glass button the height of a chrome capsule.
-@available(macOS 26, *)
 struct ChromeCircleButton: View {
     let symbol: String
     let help: String
@@ -460,7 +447,6 @@ struct ChromeCircleButton: View {
 }
 
 /// A round glass button that opens a popover menu, such as the permissions picker.
-@available(macOS 26, *)
 struct ChromeCircleMenu<Content: View>: View {
     let symbol: String
     let help: String
@@ -494,7 +480,6 @@ struct ChromeCircleMenu<Content: View>: View {
 }
 
 /// A text button shaped like a chrome capsule that opens a popover, such as the branch picker.
-@available(macOS 26, *)
 struct ChromeTextMenu<Content: View>: View {
     let symbol: String
     let title: String
@@ -540,7 +525,6 @@ struct ChromeTextMenu<Content: View>: View {
 
 /// A text button shaped like a chrome capsule, such as the archive page's delete all. A
 /// destructive one reads as an ordinary chrome control at rest and turns red under the pointer.
-@available(macOS 26, *)
 struct ChromeTextButton: View {
     let symbol: String
     let title: String
@@ -589,7 +573,6 @@ struct ChromeTextButton: View {
 
 /// Scroll progress for the sticky chrome. Only the veil and the compact title observe it,
 /// so scrolling never re-renders the page underneath.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class ChromeScrollModel {
@@ -605,7 +588,6 @@ final class ChromeScrollModel {
 
 /// The veil that settles over the top of a pane as its content scrolls under the chrome: a
 /// scrim and the theme's tint, fading out downward.
-@available(macOS 26, *)
 struct PaneTopVeil: View {
     let model: ChromeScrollModel
     @Environment(\.colorScheme) private var colorScheme
@@ -656,7 +638,6 @@ struct PaneTopVeil: View {
 }
 
 /// The title that fades into the chrome row once the page's own title scrolls away.
-@available(macOS 26, *)
 struct ChromeCompactTitle: View {
     let title: String
     let model: ChromeScrollModel
@@ -677,7 +658,6 @@ struct ChromeCompactTitle: View {
 
 // MARK: - Sidebar pieces
 
-@available(macOS 26, *)
 struct SidebarSymbol: View {
     let name: String
     var scale: CGFloat = 1
@@ -698,7 +678,6 @@ struct SidebarSymbol: View {
 }
 
 /// A sidebar glyph on its own: a provider logo or an SF Symbol, with nothing drawn behind it.
-@available(macOS 26, *)
 struct SidebarIconBadge<Glyph: View>: View {
     @ViewBuilder var glyph: Glyph
 
@@ -709,7 +688,6 @@ struct SidebarIconBadge<Glyph: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct SidebarRow<Icon: View, Accessory: View>: View {
     let title: String
     let isSelected: Bool
@@ -777,7 +755,6 @@ struct SidebarRow<Icon: View, Accessory: View>: View {
     }
 }
 
-@available(macOS 26, *)
 extension SidebarRow where Accessory == EmptyView {
     init(
         title: String,
@@ -789,7 +766,6 @@ extension SidebarRow where Accessory == EmptyView {
     }
 }
 
-@available(macOS 26, *)
 struct RowAccessoryIcon: View {
     let symbol: String
 
@@ -806,7 +782,6 @@ struct RowAccessoryIcon: View {
     }
 }
 
-@available(macOS 26, *)
 struct SidebarSearchField: View {
     @Binding var text: String
     var prompt: String?
@@ -862,7 +837,6 @@ struct SidebarSearchField: View {
 
 /// A glass search capsule for a pane's chrome row. Fixed size so it sits aligned with the
 /// other capsules instead of pushing them or clipping the sheet edge.
-@available(macOS 26, *)
 struct ChromeSearchField: View {
     static let width: CGFloat = 200
 
@@ -911,7 +885,6 @@ struct ChromeSearchField: View {
 }
 
 /// A glass capsule showing the current choice; clicking it opens the choices in a native popover.
-@available(macOS 26, *)
 struct GlassPickerButton<Value: Hashable>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
@@ -980,7 +953,6 @@ struct GlassPickerButton<Value: Hashable>: View {
 /// A soft appearance: fades in with a short rise. Opacity and offset are plain layer
 /// properties, so a view in its settled state costs nothing extra; a blur here would leave
 /// every timeline row and markdown block with a filter of its own, an offscreen pass each.
-@available(macOS 26, *)
 struct SoftAppearModifier: ViewModifier {
     let isVisible: Bool
 
@@ -991,7 +963,6 @@ struct SoftAppearModifier: ViewModifier {
     }
 }
 
-@available(macOS 26, *)
 extension AnyTransition {
     /// Arrives softly; leaves with a quick fade so removals never drag.
     static var softAppear: AnyTransition {
@@ -1005,7 +976,6 @@ extension AnyTransition {
     }
 }
 
-@available(macOS 26, *)
 extension Animation {
     /// The timing every soft appearance shares.
     static var softAppear: Animation { .smooth(duration: 0.32) }
@@ -1015,7 +985,6 @@ extension Animation {
 /// The face holds through the first half of the flight and fades over the second, the way
 /// the sidebar's ghost slips out of the list's edge (see `RowGlideAnimator`); with Reduce
 /// Motion on it fades where it stands.
-@available(macOS 26, *)
 private struct SettleGlideModifier: ViewModifier, @preconcurrency Animatable {
     var progress: Double
 
@@ -1039,7 +1008,6 @@ private struct SettleGlideModifier: ViewModifier, @preconcurrency Animatable {
     }
 }
 
-@available(macOS 26, *)
 extension AnyTransition {
     /// How a badge whose work is done leaves the timeline: the way a settled chat's row
     /// leaves the sidebar. It glides down a little on the glide spring and fades out on the
@@ -1058,7 +1026,6 @@ extension AnyTransition {
 
 // MARK: - Cards
 
-@available(macOS 26, *)
 struct ChromeCard<Content: View>: View {
     /// Use lazy only for cards that list a long, uniform, growing collection.
     /// Variable-height rows at the visible bottom edge can rebuild without end.
@@ -1082,7 +1049,6 @@ struct ChromeCard<Content: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeSection<Content: View>: View {
     let title: String
     /// Sits right after the title: an info button, a count.
@@ -1109,7 +1075,6 @@ struct ChromeSection<Content: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeRow<Control: View>: View {
     let title: String
     var detail: String?
@@ -1137,7 +1102,6 @@ struct ChromeRow<Control: View>: View {
     }
 }
 
-@available(macOS 26, *)
 struct ChromeRowDivider: View {
     var body: some View {
         Divider()
@@ -1148,7 +1112,6 @@ struct ChromeRowDivider: View {
 // MARK: - Window drag
 
 /// Lets a stretch of chrome move the window, the way the sidebar does in Droppy.
-@available(macOS 26, *)
 struct WindowDragArea: View {
     var body: some View {
         Color.clear
@@ -1168,7 +1131,6 @@ struct WindowDragArea: View {
 /// refuses the window drag for them; the presses themselves travel on to SwiftUI, so gestures,
 /// popovers and buttons work exactly as before. Empty chrome around the controls has no such view
 /// behind it, and still drags the window like a title bar.
-@available(macOS 26, *)
 struct NoWindowDragArea: NSViewRepresentable {
     func makeNSView(context: Context) -> NoWindowDragView {
         NoWindowDragView(frame: .zero)
@@ -1177,7 +1139,6 @@ struct NoWindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: NoWindowDragView, context: Context) {}
 }
 
-@available(macOS 26, *)
 final class NoWindowDragView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 

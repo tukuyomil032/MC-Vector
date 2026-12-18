@@ -26,7 +26,9 @@
             signal(passed ? "[e2e] ok \(name)" : "[e2e] fail \(name): \(detail)")
         }
 
-        private static func waitForCaptureCondition(
+        /// Polls `condition` every 100 ms (3 s by default) instead of a fixed sleep that a slow
+        /// CI runner can outlast (Quick Look's closing animation, for one).
+        static func waitForCaptureCondition(
             attempts: Int = 30,
             _ condition: () -> Bool
         ) async -> Bool {

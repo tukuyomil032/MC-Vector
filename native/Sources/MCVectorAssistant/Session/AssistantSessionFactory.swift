@@ -70,8 +70,7 @@ public final class AssistantSession {
     public func end() async {
         guard !isEnded else { return }
         isEnded = true
-        runtime.stopSession()
-        await runtime.flushPersistence()
+        await runtime.close()
         await mcp.stop()
     }
 }
@@ -122,7 +121,9 @@ public final class AssistantSessionFactory {
         serverID: String?,
         serverName: String? = nil,
         control: (any ServerControl)?,
-        threadID: UUID? = nil
+        threadID: UUID? = nil,
+        newThreadID: UUID? = nil,
+        onHistoryChange: (@MainActor @Sendable (String?) async -> Void)? = nil
     ) async throws -> AssistantSession {
         // The conversation's own folder is the CLI's working directory: nothing inside servers/<id>.
         let workingDirectory: URL
@@ -146,12 +147,13 @@ public final class AssistantSessionFactory {
         // A new conversation is only written once something changes; until then it is just bound
         // to its folder, so saves always land in the right place.
         let provider = settings.defaultProvider
-        let thread =
+        var thread =
             restored
             ?? ChatThread(
                 provider: provider, model: settings.lastModel(for: provider),
                 effort: settings.lastEffort(for: provider), runtimeMode: .supervised
             )
+        if restored == nil, let newThreadID { thread.id = newThreadID }
         do { try await store.bind(threadID: thread.id, serverID: serverID) } catch {
             throw AssistantSessionError.storeFailed(error.localizedDescription)
         }
@@ -172,31 +174,39 @@ public final class AssistantSessionFactory {
             binding.bind(serverID: created.server.id, control: newControl)
             // The conversation now belongs to the new server; later saves go there.
             _ = try? await store.move(threadID: creationThreadID, toServerID: created.server.id)
+            await onHistoryChange?(serverID)
+            await onHistoryChange?(created.server.id)
         }
-        await MCVectorTools.register(on: mcp, context: toolContext)
-
-        let url: URL
-        let token: String
-        do {
-            url = try await mcp.start()
-            guard let started = await mcp.bearerToken else {
-                throw AssistantSessionError.toolServerFailed("no access token")
+        let policy: AssistantToolPolicy?
+        let onDeviceTools = thread.provider == .appleIntelligence ? Self.onDeviceTools(context: toolContext) : nil
+        if thread.provider == .appleIntelligence {
+            policy = nil
+        } else {
+            await MCVectorTools.register(on: mcp, context: toolContext)
+            let url: URL
+            let token: String
+            do {
+                url = try await mcp.start()
+                guard let started = await mcp.bearerToken else {
+                    throw AssistantSessionError.toolServerFailed("no access token")
+                }
+                token = started
+            } catch {
+                await mcp.stop()
+                throw AssistantSessionError.toolServerFailed(error.localizedDescription)
             }
-            token = started
-        } catch {
-            await mcp.stop()
-            throw AssistantSessionError.toolServerFailed(error.localizedDescription)
+            policy = AssistantToolPolicy(
+                mcpServers: [
+                    .http(
+                        name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"]
+                    )
+                ],
+                disableBuiltInTools: true,
+                instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
+                permissions: settings.toolPermissions
+            )
         }
-
-        let policy = AssistantToolPolicy(
-            mcpServers: [
-                .http(name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"])
-            ],
-            disableBuiltInTools: true,
-            instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
-            permissions: settings.toolPermissions
-        )
-        let persistence = StoreThreadPersistence(store: store)
+        let persistence = StoreThreadPersistence(store: store, binding: binding, onHistoryChange: onHistoryChange)
         let model = AssistantModel(
             settings: settings,
             workingDirectory: workingDirectory,
@@ -206,12 +216,27 @@ public final class AssistantSessionFactory {
                 binding: binding, backend: backend, plugins: plugins, localizer: localizer),
             approvalChoiceStore: choices,
             threads: [thread],
-            threadPersistence: persistence
+            threadPersistence: persistence,
+            unsavedThreadIDs: restored == nil ? [thread.id] : [],
+            resumeRecovery: SessionResumeRecovery(
+                rebuild: { ContextRebuilder.prompt(from: $0) },
+                notice: localizer("native.assistant.history.continued", [:])),
+            onDeviceTools: onDeviceTools,
+            onDeviceServerName: serverName,
+            onDeviceLocalizer: localizer
         )
         model.selectedThreadID = thread.id
         return AssistantSession(
             model: model, runtime: model.runtime(for: thread.id), mcp: mcp, binding: binding, hooks: hooks
         )
+    }
+
+    /// The tools Apple Intelligence calls in the app, where the system has the model.
+    static func onDeviceTools(context: MCVectorToolContext) -> (any Sendable)? {
+        #if canImport(FoundationModels)
+            if #available(macOS 26, *) { return MCVectorOnDeviceTools(context: context) }
+        #endif
+        return nil
     }
 
     /// The system instructions for the conversation: the tools are the only way to reach the server.
@@ -234,16 +259,19 @@ public final class AssistantSessionFactory {
 struct StoreThreadPersistence: ThreadPersistence {
     let store: ConversationStore
 
+    let binding: ServerBinding
+    let onHistoryChange: (@MainActor @Sendable (String?) async -> Void)?
+
     func loadDocument(threadID: UUID) async -> ThreadDocument? {
         // The location is already bound when the conversation was started or restored.
         try? await store.loadBound(threadID: threadID)
     }
 
     func saveDocument(_ document: ThreadDocument) async {
-        try? await store.save(document)
+        if (try? await store.save(document)) != nil { await onHistoryChange?(binding.current.serverID) }
     }
 
     func saveThread(_ thread: ChatThread) async {
-        try? await store.saveThread(thread)
+        if (try? await store.saveThread(thread)) != nil { await onHistoryChange?(binding.current.serverID) }
     }
 }

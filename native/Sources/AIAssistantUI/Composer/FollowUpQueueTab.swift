@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text and verbatim accessibility labels; separated UI module with macOS 26 availability; retained queued follow-up controls and motion, independent of Git change stats. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text and verbatim accessibility labels; separated UI module for macOS 15 and later; retained queued follow-up controls and motion, independent of Git change stats. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -10,7 +10,6 @@ import SwiftUI
 /// over its lower edge, so it reads as part of the box, exactly like the changes tab. Each row
 /// is one stacked follow-up: it is sent as a direct user chat message once the running turn
 /// finishes, in order from top to bottom.
-@available(macOS 26, *)
 struct FollowUpQueueTab: View {
     static let overlap: CGFloat = 6
 
@@ -330,7 +329,6 @@ struct FollowUpQueueTab: View {
     }
 }
 
-@available(macOS 26, *)
 private struct FollowUpRow: View {
     let position: Int
     let prompt: FollowUpPrompt
@@ -593,7 +591,6 @@ private struct FollowUpRow: View {
     }
 }
 
-@available(macOS 26, *)
 private struct QueueIconButton: View {
     let symbol: String
     let help: String
@@ -616,7 +613,6 @@ private struct QueueIconButton: View {
     }
 }
 
-@available(macOS 26, *)
 private struct FollowUpQueueSurface: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false

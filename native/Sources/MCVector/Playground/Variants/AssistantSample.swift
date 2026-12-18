@@ -7,10 +7,10 @@
     import SwiftUI
 
     /// The AI assistant's parts with sample data: every approval card, the plugin version list,
-    /// the "could not start" screen and the Settings page. No CLI is started.
+    /// the "could not start" screen, the Settings page and the conversation history. No CLI is started.
     struct AssistantSample: View {
         enum Part: String, CaseIterable, Identifiable {
-            case mark, cards, versions, failure, settings
+            case mark, cards, versions, failure, settings, history, onDevice
             var id: String { rawValue }
             var title: String {
                 switch self {
@@ -19,11 +19,16 @@
                 case .versions: playgroundText("版の一覧", "Version List")
                 case .failure: playgroundText("開始に失敗", "Could Not Start")
                 case .settings: playgroundText("設定ページ", "Settings Page")
+                case .history: playgroundText("会話の履歴", "History")
+                case .onDevice: playgroundText("Apple Intelligence", "Apple Intelligence")
                 }
             }
         }
 
-        @State private var part: Part = .mark
+        /// The part a PLAYGROUND-assistant-<part> capture opens on.
+        static var capturePart: Part?
+
+        @State private var part: Part = Self.capturePart ?? .mark
         @State private var detail: ApprovalDetail = .detailed
         @State private var version: String? = "v3"
 
@@ -32,24 +37,22 @@
                 GlassSegmentedPicker(Part.allCases, selection: $part, title: \.title)
                     .fixedSize()
                 Group {
-                    if #available(macOS 26, *) {
-                        switch part {
-                        case .mark: marks
-                        case .cards: cards
-                        case .versions: versions
-                        case .failure: failure
-                        case .settings: AssistantSettingsPane(page: .general)
-                        }
-                    } else {
-                        Text(L10n.t("native.assistant.requiresMacOS26"))
+                    switch part {
+                    case .mark: marks
+                    case .cards: cards
+                    case .versions: versions
+                    case .failure: failure
+                    case .settings: AssistantSettingsPane(page: .general)
+                    case .history: AssistantHistorySample()
+                    case .onDevice: ScrollView { OnDeviceStatusSample() }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .assistantGlassFollowsGlassKit()
         }
 
         /// The mark above a new conversation, in each candidate style, over the title it sits on.
-        @available(macOS 26, *)
         private var marks: some View {
             HStack(alignment: .top, spacing: 40) {
                 ForEach(AssistantMark.Style.allCases) { style in
@@ -68,7 +71,6 @@
             .padding(.top, 20)
         }
 
-        @available(macOS 26, *)
         static func markName(_ style: AssistantMark.Style) -> String {
             switch style {
             case .gradient: playgroundText("1: 記号を色で塗る", "1: Swept symbol")
@@ -78,7 +80,6 @@
             }
         }
 
-        @available(macOS 26, *)
         private var cards: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

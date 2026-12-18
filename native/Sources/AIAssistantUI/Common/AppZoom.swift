@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
 /// The app-wide zoom: the window's content is laid out in the space the window has divided
 /// by the scale, then drawn back up, so a bigger zoom shows less at once instead of clipping.
-@available(macOS 26, *)
 enum AppZoom {
     static let levels = [75, 90, 100, 110, 125, 150, 175, 200]
 
@@ -21,7 +20,6 @@ enum AppZoom {
     }
 }
 
-@available(macOS 26, *)
 struct AppZoomModifier: ViewModifier {
     let percent: Int
 
@@ -35,7 +33,6 @@ struct AppZoomModifier: ViewModifier {
 
 /// Proposes the unscaled viewport so forms reflow and keep their scrollbars inside the
 /// window; a bare `scaleEffect` would clip the enlarged content.
-@available(macOS 26, *)
 private struct ZoomLayout: Layout {
     let scale: CGFloat
 

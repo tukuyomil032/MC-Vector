@@ -2,12 +2,11 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize the animated empty-thread prompt; remove project selection and GitHub clone UI; server-assistant wording; the Apple Intelligence mark in the style chosen in Settings; a title picked per conversation from several. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize the animated empty-thread prompt; remove project selection and GitHub clone UI; server-assistant wording; the Apple Intelligence mark in the style chosen in Settings; a title picked per conversation from several. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// What a thread shows before its first message: the assistant's mark and a simple prompt.
-@available(macOS 26, *)
 struct NewThreadPrompt: View {
     /// The conversation; it picks the title, so reopening it shows the same one.
     let threadID: UUID

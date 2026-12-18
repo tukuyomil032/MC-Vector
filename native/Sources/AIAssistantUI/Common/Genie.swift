@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Load the retained Genie shader from bundled source. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load the retained Genie shader from bundled source. Not the original Droppy Code.
 import AppKit
 import Metal
 import OSLog
@@ -12,7 +12,6 @@ import SwiftUI
 ///
 /// The row is rendered once into a flat image, and that image is what flies: a small GPU
 /// distortion over one layer for about half a second, with nothing left running afterwards.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class GenieAnimator {
@@ -113,7 +112,6 @@ final class GenieAnimator {
 /// The flat stand-in a row becomes for its flight. It adds no fill of its own:
 /// the ghost already carries the row's background, so a transparent row stays
 /// transparent instead of flashing opaque when archiving starts.
-@available(macOS 26, *)
 private struct GenieGhost<Content: View>: View {
     let size: CGSize
     let content: Content
@@ -125,7 +123,6 @@ private struct GenieGhost<Content: View>: View {
 }
 
 /// The window-wide layer the flights draw in. It never takes clicks.
-@available(macOS 26, *)
 struct GenieLayer: View {
     var body: some View {
         GeometryReader { proxy in
@@ -144,7 +141,6 @@ struct GenieLayer: View {
     }
 }
 
-@available(macOS 26, *)
 private struct GenieFlightView: View {
     let flight: GenieAnimator.Flight
     let canvas: CGSize
@@ -196,7 +192,6 @@ private struct GenieFlightView: View {
 /// SwiftPM processes `.metal` resources by copying their source into the module bundle. Compile
 /// that source on the device once, serialize the Metal library into the caches directory, and
 /// let SwiftUI create the stitchable shader from the resulting library.
-@available(macOS 26, *)
 @MainActor
 private enum GenieShader {
     static let library = loadLibrary()
@@ -243,7 +238,6 @@ private enum GenieShader {
 /// so it reads as a single thing growing or shrinking rather than two views swapped. It
 /// fades in over what it replaces, holds while that finishes, changes shape, and fades
 /// out over the last stretch so the real thing can take over underneath.
-@available(macOS 26, *)
 private struct MorphView: View {
     let morph: GenieAnimator.Morph
     let canvas: CGSize

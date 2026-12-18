@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; removed Hydra and catalog dependencies and localized accessibility text. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; removed Hydra and catalog dependencies and localized accessibility text. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct MCPGlyph: View {
     let server: String
     var size: CGFloat = 20
@@ -75,7 +74,6 @@ struct MCPGlyph: View {
 
 /// The breathing ring around a running MCP tool, drawn on the render server so animation
 /// frames do not rebuild the surrounding timeline row.
-@available(macOS 26, *)
 struct MCPBreathRing: NSViewRepresentable {
     let color: CGColor
     let lineWidth: CGFloat
@@ -91,7 +89,6 @@ struct MCPBreathRing: NSViewRepresentable {
     }
 }
 
-@available(macOS 26, *)
 final class MCPBreathRingView: NSView {
     private let ring = CAShapeLayer()
     private var lineWidth: CGFloat = 0

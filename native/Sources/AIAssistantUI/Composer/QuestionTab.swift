@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module with macOS 26 availability; Retain the assistant's question badge and answer popover. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Retain the assistant's question badge and answer popover. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
 /// The agent's questions as a badge at the end of the conversation, answered in
 /// its popover; it leaves with the answer.
-@available(macOS 26, *)
 struct QuestionBadgeRow: View {
     let request: QuestionRequest
     let runtime: ThreadRuntime
@@ -42,7 +41,6 @@ struct QuestionBadgeRow: View {
 /// so the sheet knows its own height before it opens: the largest page is measured once,
 /// here, and nothing in it changes size afterwards; picking, typing and scrolling leave
 /// the popover where it is.
-@available(macOS 26, *)
 struct QuestionSheet: View {
     /// The most the questions take before they scroll.
     private static let maxHeight: CGFloat = 360
@@ -265,7 +263,6 @@ struct QuestionSheet: View {
 
 /// One question: header, prompt, choices, a field for anything else. Its own view so the
 /// sheet can measure each page before the popover opens.
-@available(macOS 26, *)
 private struct QuestionPage: View {
     let question: QuestionRequest.Question
     @Binding var selections: [String: [String]]
@@ -394,7 +391,6 @@ private struct QuestionPage: View {
 }
 
 /// What the sheet sends: per question, the picked choices and anything written.
-@available(macOS 26, *)
 private enum QuestionAnswers {
     static func collect(_ request: QuestionRequest, selections: [String: [String]], written: [String: String])
         -> [String: [String]]

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat presentation. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
@@ -12,7 +12,6 @@ import SwiftUI
 
 /// The tile's measures: every tile is the same size, so a picker of two options and a picker
 /// of three line up with each other and with the rows around them.
-@available(macOS 26, *)
 enum ChromeVisualTileMetrics {
     static let height: CGFloat = 48
     static let regularWidth: CGFloat = 76
@@ -25,7 +24,6 @@ enum ChromeVisualTileMetrics {
 }
 
 /// The row control: one tile per option, the chosen one ringed.
-@available(macOS 26, *)
 struct ChromeVisualPicker<Value: Hashable, Preview: View>: View {
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
@@ -60,7 +58,6 @@ struct ChromeVisualPicker<Value: Hashable, Preview: View>: View {
 }
 
 /// One tile: a single symbol on a stage, accent on the symbol the chosen option carries.
-@available(macOS 26, *)
 struct ChromeVisualTile<Content: View>: View {
     let title: String
     let isSelected: Bool

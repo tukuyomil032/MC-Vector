@@ -4,6 +4,81 @@
 // Modified for MC-Vector (2026-12): Removed delegation, coding diffs, global MCP management and usage ledger. Not the original Droppy Code.
 import Foundation
 
+enum CodexMCPDiscoveryError: Error, Equatable {
+    case launchFailed
+    case timedOut
+    case exitCode(Int32)
+    case nodeMissing
+    case invalidJSON
+}
+
+typealias CodexMCPCommandRunner = @Sendable (URL, [String], [String: String]) throws -> ProcessOutput
+
+private enum CodexMCPDiscovery {
+    static func run(executable: URL, arguments: [String], environment: [String: String]) throws -> ProcessOutput {
+        try ProcessOutputRunner(
+            executableURL: executable,
+            arguments: arguments,
+            environment: environment,
+            timeout: 5
+        ).runChecked()
+    }
+
+    static func userServers(
+        executable: URL,
+        environment: [String: String],
+        runner: CodexMCPCommandRunner
+    ) throws -> [String] {
+        let output = try run(
+            executable, arguments: ["mcp", "list", "--json"], environment: environment, runner: runner)
+        if output.status != 0 {
+            if isMissingNode(output.stderr) { throw CodexMCPDiscoveryError.nodeMissing }
+            throw CodexMCPDiscoveryError.exitCode(output.status)
+        }
+        guard let listed = JSONValue.parse(String(decoding: output.stdout, as: UTF8.self))?.array else {
+            throw CodexMCPDiscoveryError.invalidJSON
+        }
+
+        // `codex mcp list --json` includes servers bundled by installed plugins. A dotted
+        // `enabled=false` override is invalid for those entries, so keep only server names Codex
+        // accepts as ordinary config entries. That preserves the existing plugin isolation.
+        return try listed.compactMap { $0["name"]?.string }.filter { name in
+            let overrideOutput = try run(
+                executable,
+                arguments: ["mcp", "list", "--json", "-c", CodexSession.disableOverride(for: name)],
+                environment: environment,
+                runner: runner
+            )
+            if overrideOutput.status != 0, isMissingNode(overrideOutput.stderr) {
+                throw CodexMCPDiscoveryError.nodeMissing
+            }
+            return overrideOutput.status == 0
+        }
+    }
+
+    private static func run(
+        _ executable: URL,
+        arguments: [String],
+        environment: [String: String],
+        runner: CodexMCPCommandRunner
+    ) throws -> ProcessOutput {
+        do {
+            return try runner(executable, arguments, environment)
+        } catch ProcessOutputError.launchFailed {
+            throw CodexMCPDiscoveryError.launchFailed
+        } catch ProcessOutputError.timedOut {
+            throw CodexMCPDiscoveryError.timedOut
+        } catch {
+            // Do not forward subprocess errors; they can contain paths or environment details.
+            throw CodexMCPDiscoveryError.launchFailed
+        }
+    }
+
+    private static func isMissingNode(_ stderr: Data) -> Bool {
+        String(decoding: stderr, as: UTF8.self).lowercased().contains("node: not found")
+    }
+}
+
 @MainActor
 final class CodexSession: ProviderSession {
     var onEvent: ((ProviderEvent) -> Void)?
@@ -47,7 +122,13 @@ final class CodexSession: ProviderSession {
         // cards. Turn every one of them off for this session; personal settings stay as they are.
         if let policy = configuration.toolPolicy, policy.disableBuiltInTools {
             let ours = Set(policy.mcpServers.map(\.id))
-            let theirs = try await Self.userMCPServers(executable: executable, environment: launchEnvironment)
+            let theirs: [String]
+            do {
+                theirs = try await Self.userMCPServers(executable: executable, environment: launchEnvironment)
+            } catch let error as CodexMCPDiscoveryError {
+                throw ProviderError.failed(
+                    Self.localizedMCPDiscoveryError(error, localizer: configuration.onDeviceLocalizer))
+            }
             disabledUserServers = theirs.filter { !ours.contains($0) }
             for name in disabledUserServers {
                 overrides += ["-c", Self.disableOverride(for: name)]
@@ -77,7 +158,12 @@ final class CodexSession: ProviderSession {
             var resume = params
             resume["threadId"] = .string(resumeID)
             resume["excludeTurns"] = true
-            let result = try await connection.request("thread/resume", .object(resume))
+            let result: JSONValue
+            do {
+                result = try await connection.request("thread/resume", .object(resume))
+            } catch let error as RPCError where Self.isMissingThread(error, id: resumeID) {
+                throw ProviderError.resumeSessionMissing
+            }
             guard let id = result["thread"]?["id"]?.string, id == resumeID else {
                 throw ProviderError.failed("Codex could not resume the original conversation.")
             }
@@ -95,9 +181,20 @@ final class CodexSession: ProviderSession {
         started = true
         return id
     }
+    static func isMissingThread(_ error: RPCError, id: String) -> Bool {
+        error.code == -32600
+            && error.message.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(
+                "no rollout found for thread id \(id)"
+            ) == .orderedSame
+    }
+
     func send(_ input: TurnInput) async throws {
         guard let connection, !connection.isClosed, let threadID else { throw ProviderError.notRunning }
-        var content: [JSONValue] = [["type": "text", "text": .string(input.text)]]
+        var content: [JSONValue] = []
+        if let context = input.contextPrefix {
+            content.append(["type": "text", "text": .string(context)])
+        }
+        content.append(["type": "text", "text": .string(input.text)])
         for image in input.images where image.isImage {
             content.append(["type": "localImage", "path": .string(image.path)])
         }
@@ -280,7 +377,7 @@ final class CodexSession: ProviderSession {
     }
     /// `mcp_servers.<name>.enabled=false`, the documented way to switch one server off from the
     /// command line (learn.chatgpt.com/docs/config-file/config-advanced, "One-off overrides").
-    static func disableOverride(for name: String) -> String {
+    nonisolated static func disableOverride(for name: String) -> String {
         "mcp_servers.\(MCPProviderConfig.tomlKeyComponent(name)).enabled=false"
     }
 
@@ -292,44 +389,50 @@ final class CodexSession: ProviderSession {
     /// `plugins._default.enabled=false` instead. So each name is kept only when Codex accepts
     /// the override for it. Fails closed when the list itself cannot be read: never launch with
     /// an unknown personal tool set.
-    static func userMCPServers(executable: URL, environment: [String: String]) async throws -> [String] {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                guard let (status, data) = runCodex(executable, ["mcp", "list", "--json"], environment: environment),
-                    status == 0, let listed = JSONValue.parse(String(decoding: data, as: UTF8.self))?.array
-                else {
-                    return continuation.resume(throwing: ProviderError.failed("Codex MCP discovery failed."))
-                }
-                let names = listed.compactMap { $0["name"]?.string }
-                let configDefined = names.filter { name in
-                    runCodex(
-                        executable, ["mcp", "list", "--json", "-c", disableOverride(for: name)],
-                        environment: environment)?.0 == 0
-                }
-                continuation.resume(returning: configDefined)
-            }
-        }
+    static func userMCPServers(
+        executable: URL,
+        environment: [String: String],
+        runner: @escaping CodexMCPCommandRunner = CodexMCPDiscovery.run
+    ) async throws -> [String] {
+        try await Task.detached(priority: .userInitiated) {
+            try CodexMCPDiscovery.userServers(executable: executable, environment: environment, runner: runner)
+        }.value
     }
 
-    /// Runs the Codex CLI to completion (five seconds at most); nil when it cannot run or times out.
-    private static func runCodex(_ executable: URL, _ arguments: [String], environment: [String: String]) -> (
-        Int32, Data
-    )? {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = arguments
-        if !environment.isEmpty { process.environment = environment }
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return nil }
-        let deadline = Date().addingTimeInterval(5)
-        while process.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
-        if process.isRunning {
-            process.terminate()
-            return nil
+    static func localizedMCPDiscoveryError(
+        _ error: CodexMCPDiscoveryError,
+        localizer: OnDeviceLocalizer?
+    ) -> String {
+        let key: String
+        let fallback: String
+        let arguments: [String: String]
+        switch error {
+        case .launchFailed:
+            key = "native.assistant.codex.mcpDiscovery.launchFailed"
+            fallback = "Could not launch Codex while checking its MCP servers."
+            arguments = [:]
+        case .timedOut:
+            key = "native.assistant.codex.mcpDiscovery.timedOut"
+            fallback = "Codex took too long to check its MCP servers."
+            arguments = [:]
+        case .exitCode(let status):
+            key = "native.assistant.codex.mcpDiscovery.exitCode"
+            fallback = "Codex could not check its MCP servers (exit code {status})."
+            arguments = ["status": String(status)]
+        case .nodeMissing:
+            key = "native.assistant.codex.mcpDiscovery.nodeMissing"
+            fallback = "pnpm could not find Node.js while checking Codex MCP servers."
+            arguments = [:]
+        case .invalidJSON:
+            key = "native.assistant.codex.mcpDiscovery.invalidJSON"
+            fallback = "Codex returned invalid data while listing its MCP servers."
+            arguments = [:]
         }
-        return (process.terminationStatus, output.fileHandleForReading.readDataToEndOfFile())
+        var message = localizer?(key, arguments) ?? fallback
+        for (name, value) in arguments {
+            message = message.replacingOccurrences(of: "{\(name)}", with: value)
+        }
+        return message
     }
 
     private static func connect(

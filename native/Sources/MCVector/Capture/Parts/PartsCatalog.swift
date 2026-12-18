@@ -4,6 +4,7 @@
     import AIAssistantCore
     import AIAssistantUI
     import AppKit
+    import GlassKit
     import MCVectorAssistant
     import MCVectorCore
     import SwiftUI
@@ -101,6 +102,7 @@
                 let text = L10n.t(key, arguments)
                 return text == key ? nil : text
             }
+            AssistantStrings.locale = { Locale(identifier: L10n.language) }
         }
 
         func server() async throws -> ServerProfile {
@@ -123,10 +125,11 @@
         }
 
         /// Asks for approval of an MC-Vector tool as Claude Code does and waits for the preview.
+        /// `onDevice`: the bare tool name, as Apple Intelligence's host asks (no MCP prefix).
         func requestApproval(
-            in session: AssistantSession, tool: String, input: JSONValue
+            in session: AssistantSession, tool: String, input: JSONValue, onDevice: Bool = false
         ) async throws {
-            let name = "mcp__\(AssistantSessionFactory.mcpServerName)__\(tool)"
+            let name = onDevice ? tool : "mcp__\(AssistantSessionFactory.mcpServerName)__\(tool)"
             let id = "parts-\(tool)"
             // The model searches before it installs; the search is what gives the card the
             // plugin's name, icon and summary.
@@ -159,7 +162,7 @@
         static let upgradeInput: JSONValue = ["version": "1.21.11"]
         static let trashInput: JSONValue = ["entries": ["logs/latest.log", "empty"]]
 
-        static let all: [UIPart] = assistantParts + settingsParts + pluginParts
+        static let all: [UIPart] = assistantParts + historyParts + settingsParts + pluginParts
 
         static func part(_ id: String) -> UIPart? { all.first { $0.id == id } }
 
@@ -225,6 +228,106 @@
             ]
         }
 
+        // MARK: Conversations, Apple Intelligence and macOS 15
+
+        private static var historyParts: [UIPart] {
+            [
+                // The window's sidebar (250 pt wide there); with --thread, that conversation is
+                // opened and waits for an approval, so its row shows the mark.
+                UIPart(
+                    id: "ai-history-sidebar", group: "AI assistant", title: "History sidebar (window)",
+                    method: .window, width: 250, height: 470, backdrop: true
+                ) { context in
+                    try await historyList(context, waitingThread: context.threadID)
+                },
+                // The panel's 🕒 popover, 320 x 440 as in AssistantHistoryButton.
+                UIPart(
+                    id: "ai-history-popover", group: "AI assistant", title: "History popover (panel)",
+                    method: .popover, width: 380, height: 520
+                ) { context in
+                    let list = try await historyList(context, waitingThread: nil)
+                    return AnyView(
+                        Color.clear.frame(width: 1, height: 1)
+                            .popover(isPresented: .constant(true), arrowEdge: .bottom) {
+                                list.frame(width: 320, height: 440)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
+                },
+                // The saved conversation (--thread) on a tall window, for a notice a few turns up
+                // (the chat scrolls to its end); release art cuts the part it needs.
+                UIPart(
+                    id: "ai-chat-tall", group: "AI assistant", title: "Conversation, tall (saved thread)",
+                    method: .window, width: 440, height: 3000, backdrop: true
+                ) { context in
+                    let session = try await context.session(key: "chat-tall", restored: true)
+                    return try await chat(session, context: context)
+                },
+                // The saved conversation (--thread) as macOS 15 draws it: no Liquid Glass.
+                UIPart(
+                    id: "ai-chat-macos15", group: "AI assistant", title: "Conversation, macOS 15 look",
+                    method: .window, width: 440, height: 760, backdrop: true
+                ) { context in
+                    let session = try await context.session(key: "chat-macos15", restored: true)
+                    return AnyView(
+                        try await chat(session, context: context)
+                            .environment(\.glassAppearance, GlassAppearance(forcesFallback: true))
+                            .environment(\.assistantGlassStyle, AssistantGlassStyle(forcesFallback: true)))
+                },
+                // A new Apple Intelligence conversation asking to start the server, as its
+                // on-device host asks (bare tool name).
+                UIPart(
+                    id: "ai-chat-approval-start", group: "AI assistant", title: "Apple Intelligence start approval",
+                    method: .window, width: 440, height: 700, backdrop: true
+                ) { context in
+                    let session = try await context.session(key: "chat-start", restored: false)
+                    session.model.updateThread(session.runtime.threadID) { thread in
+                        thread.provider = .appleIntelligence
+                        thread.model = "system"
+                    }
+                    try await context.requestApproval(in: session, tool: "start_server", input: [:], onDevice: true)
+                    return try await chat(session, context: context)
+                },
+                // The chip's popover on its model list, with Apple Intelligence chosen.
+                UIPart(
+                    id: "ai-model-apple", group: "AI assistant", title: "Model list: Apple Intelligence chosen",
+                    method: .popover, width: 540, height: 820, backdrop: true
+                ) { context in
+                    CaptureRun.opensModelList = true
+                    // The list is taller than the effort page; room below keeps it opening downward
+                    // (a window taller than the screen made it open sideways).
+                    return try await effortPopover(
+                        context, provider: .appleIntelligence, modelName: "Apple Intelligence", effort: "",
+                        conversationHeight: 260, spaceBelow: 560)
+                },
+            ]
+        }
+
+        /// The server's conversations as AssistantHistoryList shows them, from the saved threads.
+        private static func historyList(_ context: PartsContext, waitingThread: UUID?) async throws -> AnyView {
+            let server = try await context.server()
+            let sessions = context.assistant.sessions(app: context.app, runtime: context.runtime)
+            await sessions.refreshThreads(for: server.id)
+            if let waitingThread {
+                sessions.open(threadID: waitingThread, for: server.id)
+                for _ in 0..<100 {
+                    if case .ready(let session) = sessions.state(for: server.id) {
+                        session.runtime.requestApprovalForCapture(
+                            id: "parts-history",
+                            toolName: "mcp__\(AssistantSessionFactory.mcpServerName)__create_backup",
+                            input: [:])
+                        break
+                    }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                await sessions.refreshThreads(for: server.id)
+            }
+            return AnyView(
+                AssistantHistoryList(serverID: server.id)
+                    .environment(context.app)
+                    .environment(context.runtime)
+                    .environment(context.assistant))
+        }
+
         private static func approvalPart(_ id: String, _ title: String, _ tool: String, _ input: JSONValue) -> UIPart {
             UIPart(id: id, group: "AI assistant", title: title, method: .window, width: 440) { context in
                 let session = try await context.session(key: id, restored: false)
@@ -239,7 +342,8 @@
         /// A new conversation on `modelName` at `effort`, with the composer's model chip opening its
         /// effort popover (the real `ModelEffortPanel`).
         private static func effortPopover(
-            _ context: PartsContext, provider: ProviderKind, modelName: String, effort: String
+            _ context: PartsContext, provider: ProviderKind, modelName: String, effort: String,
+            conversationHeight: CGFloat = 400, spaceBelow: CGFloat = 220
         ) async throws -> AnyView {
             let session = try await context.session(key: "effort", restored: false)
             let registry = session.model.providers
@@ -260,8 +364,8 @@
             let conversation = try await chat(session, context: context)
             return AnyView(
                 VStack(alignment: .leading, spacing: 0) {
-                    conversation.frame(width: 440, height: 400)
-                    Color.clear.frame(height: 220)
+                    conversation.frame(width: 440, height: conversationHeight)
+                    Color.clear.frame(height: spaceBelow)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading))
         }

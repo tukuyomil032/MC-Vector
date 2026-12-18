@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained Markdown parsing. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained Markdown parsing. Not the original Droppy Code.
 import AIAssistantCore
 import Foundation
 
 /// Block-level Markdown for agent output. Inline styling is handled by `AttributedString`.
-@available(macOS 26, *)
 enum MarkdownBlock: Hashable, Sendable {
     case heading(level: Int, text: String)
     case paragraph(String)
@@ -17,14 +16,12 @@ enum MarkdownBlock: Hashable, Sendable {
     case rule
 }
 
-@available(macOS 26, *)
 struct MarkdownListItem: Hashable, Sendable {
     var text: String
     var checked: Bool?
     var children: [MarkdownBlock]
 }
 
-@available(macOS 26, *)
 enum MarkdownParser {
     /// A parse, with how much of it survives the text growing by appending, as a streaming
     /// reply does. The parser decides each line from that line and the next, so with `m` the

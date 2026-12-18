@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import AIAssistantCore
 import Foundation
 import MCVectorCore
 import Testing
 
+@testable import AIAssistantCore
 @testable import MCVectorAssistant
 
 @MainActor
@@ -73,6 +73,48 @@ struct AssistantSessionFactoryTests {
         }
     }
 
+    @Test func appleIntelligenceDoesNotStartAnMCPListenerOrCreateAnMCPConfig() async throws {
+        let harness = try Harness()
+        defer { harness.cleanUp() }
+        harness.settings.defaultProvider = .appleIntelligence
+
+        let session = try await harness.factory.startSession(
+            serverID: "srv", serverName: "Survival", control: FakeServerControl())
+        #expect(session.model.toolPolicy == nil)
+        // The on-device session names the server and speaks the app's language in its notices.
+        #expect(session.model.onDeviceServerName == "Survival")
+        #expect(session.model.onDeviceLocalizer != nil)
+        let config = await session.model.sessionConfiguration(for: try #require(session.model.thread(session.threadID)))
+        #expect(config.provider == .appleIntelligence)
+        #expect(config.executable == nil)
+        #expect(config.toolPolicy?.mcpServers.isEmpty ?? true)
+        #if canImport(FoundationModels)
+            if #available(macOS 26, *) {
+                #expect(config.onDeviceTools is MCVectorOnDeviceTools)
+            }
+        #else
+            #expect(config.onDeviceTools == nil)
+        #endif
+
+        await session.end()
+    }
+
+    @Test func claudeAndCodexStillStartTheirMCPListenersAndBuildConfigs() async throws {
+        for provider in [ProviderKind.claude, .codex] {
+            let harness = try Harness()
+            defer { harness.cleanUp() }
+            harness.settings.defaultProvider = provider
+            let session = try await harness.factory.startSession(serverID: "srv", control: nil)
+            let policy = try #require(session.model.toolPolicy)
+            #expect(policy.mcpServers.count == 1)
+            #expect(policy.mcpServers.first?.id == AssistantSessionFactory.mcpServerName)
+            #expect(
+                await session.model.sessionConfiguration(for: try #require(session.model.thread(session.threadID)))
+                    .toolPolicy == policy)
+            await session.end()
+        }
+    }
+
     @Test func sessionLocalizerReachesCoreErrorsReturnedByItsTools() async throws {
         let harness = try Harness(localizer: { key, _ in
             key == "error.server.not_found" ? "App localized server error" : key
@@ -103,15 +145,17 @@ struct AssistantSessionFactoryTests {
     @Test func aChangedConversationIsSavedUnderItsServerAndCanBeRestored() async throws {
         let harness = try Harness()
         defer { harness.cleanUp() }
-        let session = try await harness.factory.startSession(serverID: "srv", control: nil)
-        let threadID = session.threadID
-        #expect(try await harness.store.listThreads(serverID: "srv").isEmpty)
+        let thread = ChatThread(provider: .codex, model: nil, effort: nil, runtimeMode: .supervised)
+        try await harness.store.saveThread(thread, serverID: "srv")
+        let threadID = thread.id
+        let session = try await harness.factory.startSession(serverID: "srv", control: nil, threadID: threadID)
 
         session.model.updateThread(threadID) {
             $0.title = "Set up homes"
             $0.providerSessionID = "provider-session"
         }
-        let saved = try await eventually { try await harness.store.listThreads(serverID: "srv") }
+        await session.model.flushThreadPersistence()
+        let saved = try await harness.store.listThreads(serverID: "srv")
         #expect(saved.first?.title == "Set up homes")
         #expect(try await harness.store.listThreads().isEmpty)
         await session.end()
@@ -129,7 +173,10 @@ struct AssistantSessionFactoryTests {
     @Test func createServerBindsTheConversationAndMovesItToTheNewServer() async throws {
         let harness = try Harness()
         defer { harness.cleanUp() }
-        let session = try await harness.factory.startSession(serverID: nil, control: nil)
+        var thread = ChatThread(provider: .codex, model: nil, effort: nil, runtimeMode: .supervised)
+        thread.title = "First server"
+        try await harness.store.saveThread(thread, serverID: nil)
+        let session = try await harness.factory.startSession(serverID: nil, control: nil, threadID: thread.id)
         let control = FakeServerControl()
         let created = CreatedServerIDs()
         session.onServerCreated = { info in
@@ -146,9 +193,6 @@ struct AssistantSessionFactoryTests {
         let token = String(authorization.dropFirst(7))
         #expect(policy.instructions.contains("create_server"))
         #expect(session.serverID == nil)
-
-        session.model.updateThread(session.threadID) { $0.title = "First server" }
-        _ = try await eventually { try await harness.store.listThreads() }
 
         let reply = try await rpc(
             url: url, token: token, method: "tools/call",

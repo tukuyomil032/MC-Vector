@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; added modified-version attribution; retained chat presentation and localized wallpaper errors. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; added modified-version attribution; retained chat presentation and localized wallpaper errors. Not the original Droppy Code.
 import AppKit
 import CoreImage
 import ImageIO
@@ -11,14 +11,12 @@ import UniformTypeIdentifiers
 
 /// An NSImage crossing from the detached decode work back to the main actor. The picture
 /// is fully decoded before it crosses and only ever touched on the main actor after.
-@available(macOS 26, *)
 private struct DecodedPicture: @unchecked Sendable {
     let image: NSImage
 }
 
 /// The window's picked picture: one file kept in the library, handed out decoded,
 /// downsampled and optionally softened for the backdrop.
-@available(macOS 26, *)
 @MainActor @Observable
 final class WallpaperStore {
     static let shared = WallpaperStore()

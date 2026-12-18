@@ -16,19 +16,13 @@ struct AssistantSettingsPane: View {
     @State private var modelQuery = ""
 
     var body: some View {
-        if #available(macOS 26, *) {
-            ScrollView {
-                content
-                    .padding(24)
-                    .frame(maxWidth: 680, alignment: .leading)
-                    .frame(maxWidth: .infinity)
-            }
-            .environment(assistant.settingsModel)
-        } else {
-            ContentUnavailableView(
-                L10n.t("native.settings.assistant"), systemImage: "sparkles",
-                description: Text(L10n.t("native.assistant.requiresMacOS26")))
+        ScrollView {
+            content
+                .padding(24)
+                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: .infinity)
         }
+        .environment(assistant.settingsModel)
     }
 
     /// What this page sets, in one line at its top.
@@ -40,7 +34,6 @@ struct AssistantSettingsPane: View {
         }
     }
 
-    @available(macOS 26, *)
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(L10n.t(Self.headerKey(page)))
@@ -51,7 +44,6 @@ struct AssistantSettingsPane: View {
         }
     }
 
-    @available(macOS 26, *)
     @ViewBuilder private var pageContent: some View {
         switch page {
         case .general:

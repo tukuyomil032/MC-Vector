@@ -7,6 +7,14 @@ import Testing
 @testable import AIAssistantCore
 
 @MainActor struct CodexConfigurationTests {
+    @Test func missingResumeThreadRequiresTheExactCodexDiagnostic() {
+        let diagnostic = "no rollout found for thread id saved-thread"
+        #expect(CodexSession.isMissingThread(RPCError(code: -32600, message: diagnostic), id: "saved-thread"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32600, message: diagnostic), id: "other"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32603, message: diagnostic), id: "saved-thread"))
+        #expect(!CodexSession.isMissingThread(RPCError(code: -32600, message: "Invalid model"), id: "saved-thread"))
+    }
+
     private func session(policy: AssistantToolPolicy?) -> CodexSession {
         CodexSession(
             configuration: SessionConfiguration(
@@ -144,5 +152,113 @@ struct CodexModelListTests {
     @Test func aModelWithoutADescriptionHasNone() throws {
         let reply = try #require(JSONValue.parse(#"{"data": [{"id": "m", "displayName": "M"}]}"#))
         #expect(CodexSession.modelOptions(from: reply).first?.detail == nil)
+    }
+}
+
+@MainActor struct CodexMCPDiscoveryTests {
+    private let executable = URL(fileURLWithPath: "/codex")
+
+    private nonisolated static func processOutput(_ status: Int32 = 0, stdout: String = "[]", stderr: String = "")
+        -> ProcessOutput
+    {
+        ProcessOutput(status: status, stdout: Data(stdout.utf8), stderr: Data(stderr.utf8))
+    }
+
+    private func discoveryError(using runner: @escaping CodexMCPCommandRunner) async -> CodexMCPDiscoveryError? {
+        do {
+            _ = try await CodexSession.userMCPServers(executable: executable, environment: [:], runner: runner)
+            return nil
+        } catch let error as CodexMCPDiscoveryError {
+            return error
+        } catch {
+            return nil
+        }
+    }
+
+    @Test func distinguishesLaunchTimeoutExitAndMissingNodeFailures() async {
+        let launch = await discoveryError { _, _, _ in throw ProcessOutputError.launchFailed }
+        let timeout = await discoveryError { _, _, _ in throw ProcessOutputError.timedOut }
+        let exitCode = await discoveryError { _, _, _ in Self.processOutput(23, stderr: "private diagnostic") }
+        let missingNode = await discoveryError {
+            _, _, _ in Self.processOutput(127, stderr: "pnpm: line 109: exec: node: not found\nTOKEN=hidden")
+        }
+
+        #expect(launch == .launchFailed)
+        #expect(timeout == .timedOut)
+        #expect(exitCode == .exitCode(23))
+        #expect(missingNode == .nodeMissing)
+        #expect(
+            CodexSession.localizedMCPDiscoveryError(.nodeMissing, localizer: nil)
+                == "pnpm could not find Node.js while checking Codex MCP servers."
+        )
+    }
+
+    @Test func invalidJSONDoesNotExposeTheCommandOutput() async {
+        let error = await discoveryError { _, _, _ in
+            Self.processOutput(stdout: "not json; TOKEN=hidden")
+        }
+        let message = CodexSession.localizedMCPDiscoveryError(.invalidJSON, localizer: nil)
+
+        #expect(error == .invalidJSON)
+        #expect(!message.contains("TOKEN"))
+    }
+
+    @Test func emptyListIsAValidEmptyResult() async throws {
+        let servers = try await CodexSession.userMCPServers(
+            executable: executable,
+            environment: [:],
+            runner: { _, _, _ in Self.processOutput() }
+        )
+
+        #expect(servers.isEmpty)
+    }
+
+    @Test func filtersPluginServersThatRejectConfigOverrides() async throws {
+        let servers = try await CodexSession.userMCPServers(
+            executable: executable,
+            environment: [:],
+            runner: { _, arguments, _ in
+                if arguments.contains("-c") {
+                    return Self.processOutput(1, stderr: "invalid transport")
+                }
+                return Self.processOutput(stdout: #"[{"name":"plugin_server"}]"#)
+            }
+        )
+
+        #expect(servers.isEmpty)
+    }
+
+    @Test func parsesLargeOutputWithoutTruncation() async throws {
+        let temporaryDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CodexSessionTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: temporaryDirectory) }
+
+        let name = String(repeating: "x", count: 128 * 1024)
+        let scriptURL = temporaryDirectory.appendingPathComponent("fake-codex")
+        let script = """
+            #!/bin/sh
+            if [ "$4" = "-c" ]; then
+              printf '%s' '[]'
+            else
+              printf '%s' '[{"name":"\(name)"}]'
+            fi
+            """
+        try Data(script.utf8).write(to: scriptURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptURL.path)
+
+        let servers = try await CodexSession.userMCPServers(executable: scriptURL, environment: [:])
+
+        #expect(servers == [name])
+    }
+
+    @Test func discoveryErrorsUseTheLocalizationCallback() {
+        let message = CodexSession.localizedMCPDiscoveryError(
+            .exitCode(23),
+            localizer: { key, arguments in
+                "\(key): \(arguments["status"] ?? "")"
+            })
+
+        #expect(message == "native.assistant.codex.mcpDiscovery.exitCode: 23")
     }
 }

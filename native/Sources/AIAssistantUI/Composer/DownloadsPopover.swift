@@ -2,12 +2,11 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module with macOS 26 availability; Retain the recent-download picker for composer attachments. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): localized composer UI text; separated UI module for macOS 15 and later; Retain the recent-download picker for composer attachments. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// One file in ~/Downloads.
-@available(macOS 26, *)
 struct RecentDownload: Identifiable, Hashable {
     var url: URL
     var name: String
@@ -18,7 +17,6 @@ struct RecentDownload: Identifiable, Hashable {
 }
 
 /// The user's latest downloads with previews, loaded once per popover opening.
-@available(macOS 26, *)
 @MainActor
 @Observable
 final class RecentDownloads {
@@ -105,7 +103,6 @@ final class RecentDownloads {
 
 /// The attach button's popover: the latest downloads with native icons and photo
 /// previews, plus a way out to Finder.
-@available(macOS 26, *)
 struct DownloadsPopover: View {
     let pick: (URL) -> Void
     let chooseOther: () -> Void
@@ -173,7 +170,6 @@ struct DownloadsPopover: View {
     }
 }
 
-@available(macOS 26, *)
 private struct DownloadRow: View {
     /// One row's slot, so the popover can size itself to its rows.
     static let height: CGFloat = 38

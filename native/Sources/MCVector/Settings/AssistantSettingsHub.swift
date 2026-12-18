@@ -54,15 +54,9 @@ struct AssistantSettingsHub: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            Group {
-                if #available(macOS 26, *) {
-                    AssistantMark(style: assistant.settings.markStyle, size: 56)
-                } else {
-                    Image(systemName: "sparkles").font(.system(size: 40))
-                }
-            }
-            .frame(width: 96, height: 96)
-            .modifier(HubGlass(corner: Self.markCorner, interactive: false, usesGlass: appearance.usesLiquidGlass))
+            AssistantMark(style: assistant.settings.markStyle, size: 56)
+                .frame(width: 96, height: 96)
+                .modifier(HubGlass(corner: Self.markCorner, interactive: false, usesGlass: appearance.usesLiquidGlass))
             Text(L10n.t("native.settings.assistant"))
                 .font(.largeTitle.weight(.bold))
             Text(L10n.t("native.settings.assistantHub.subtitle"))

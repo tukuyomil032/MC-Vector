@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; retained approval and question request cards and localized approval text; plugin version choice, "back up first" and danger styling sent with the approval. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; retained approval and question request cards and localized approval text; plugin version choice, "back up first" and danger styling sent with the approval; MC-Vector tools from Apple Intelligence arrive without the mcp__mcvector__ prefix. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
-@available(macOS 26, *)
 struct ApprovalCard: View {
     let request: ApprovalRequest
     let runtime: ThreadRuntime
@@ -183,7 +182,6 @@ struct ApprovalCard: View {
     }
 }
 
-@available(macOS 26, *)
 extension ApprovalCard {
     /// What an MC-Vector server tool does, in words; nil for any other tool.
     /// The option's title in the app's language (Claude and Codex name them in English).
@@ -245,21 +243,27 @@ extension ApprovalCard {
     }
 }
 
-/// The MC-Vector MCP tools an approval can be for (`mcp__mcvector__<name>`), in words.
+/// The MC-Vector tools an approval can be for (`mcp__mcvector__<name>` from a CLI, the bare
+/// `<name>` from Apple Intelligence, which calls them in the app), in words.
 /// Read-only tools are approved without a card by default, but a user can make them ask;
 /// then they still say what they read instead of showing the tool's id.
-@available(macOS 26, *)
 @MainActor
 struct ServerAction {
     let title: String
     let explanation: String
     let symbol: String
 
+    /// The MC-Vector tool's own name, or nil for another MCP server's tool.
+    static func mcvectorToolName(_ toolName: String) -> Substring? {
+        if let range = toolName.range(of: "mcp__mcvector__") { return toolName[range.upperBound...] }
+        return toolName.hasPrefix("mcp__") ? nil : toolName[...]
+    }
+
     init?(toolName: String, input: JSONValue?) {
-        guard let range = toolName.range(of: "mcp__mcvector__") else { return nil }
+        guard let name = Self.mcvectorToolName(toolName) else { return nil }
         let path = input?["path"]?.string
         let query = input?["query"]?.string
-        switch toolName[range.upperBound...] {
+        switch name {
         // Changes
         case "update_server_properties":
             (title, explanation, symbol) = (
@@ -537,7 +541,7 @@ struct ServerAction {
                 "text.alignleft"
             )
         default:
-            let name = String(toolName[range.upperBound...]).replacingOccurrences(of: "_", with: " ")
+            let name = String(name).replacingOccurrences(of: "_", with: " ")
             (title, explanation, symbol) = (
                 t("native.assistant.approval.serverAction.unknown.title", "Use “{name}”", ["name": name]),
                 t(
@@ -549,7 +553,6 @@ struct ServerAction {
     }
 }
 
-@available(macOS 26, *)
 private struct RequestCardSurface: ViewModifier {
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false
     @Environment(\.colorScheme) private var colorScheme

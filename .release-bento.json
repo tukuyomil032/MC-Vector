@@ -27,7 +27,9 @@
       "Console",
       "Files",
       "Backups",
-      "Finder"
+      "Finder",
+      "Apple Intelligence",
+      "macOS 15"
     ]
   },
   "hero": { "backdrop": ["aurora"], "wallpaper": null, "recipe": "glass-milky", "focus_y": 0.55 },
@@ -87,6 +89,28 @@
         { "id": "hammer", "label": "34 MCP server tools", "kind": "icon-beside" },
         { "id": "approval", "label": "Pick the plugin version", "kind": "render-float" },
         { "id": "hub", "label": "AI Assistant settings", "kind": "render-float" }
+      ]
+    },
+    {
+      "version": "0.0.2-beta.3",
+      "date": "2026-12-18",
+      "template": "mcv-beta3-g",
+      "template_file": "native/.build/release-art/0.0.2-beta.3/template-g.json",
+      "image": "native/.build/release-art/0.0.2-beta.3/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        { "id": "model", "label": "Apple Intelligence on this Mac", "kind": "render-float" },
+        { "id": "continued", "label": "Pick up where you left off", "kind": "render-float" },
+        { "id": "titles", "label": "Automatic titles", "kind": "icon-beside" },
+        { "id": "background", "label": "Replies in the background", "kind": "icon-beside" },
+        { "id": "approval", "label": "Approve before it acts", "kind": "render-beside" },
+        { "id": "install", "label": "Plugin details before install", "kind": "render-float" },
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" },
+        { "id": "sidebar", "label": "Conversations in a sidebar", "kind": "render-float" },
+        { "id": "macos15", "label": "Now on macOS 15", "kind": "icon-beside" },
+        { "id": "search", "label": "Search, pin and rename", "kind": "icon-row" },
+        { "id": "popover", "label": "History in the panel", "kind": "render-beside" },
+        { "id": "summarized", "label": "Long chats keep going", "kind": "render-float" }
       ]
     }
   ]

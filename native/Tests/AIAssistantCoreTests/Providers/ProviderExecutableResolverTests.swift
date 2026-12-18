@@ -37,6 +37,67 @@ import Testing
         #expect(counter.value == 1)
     }
 
+    @Test func codexAppendsKnownNodeDirectoryAndVersionCheckUsesTheResolvedPath() async throws {
+        let root = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let home = root.appendingPathComponent("home")
+        let nodeDirectory = home.appendingPathComponent(".local/bin")
+        _ = try makeExecutable(named: "node", in: nodeDirectory)
+        _ = try makeExecutable(named: "node", in: home.appendingPathComponent(".claude/local"))
+        let providerDirectory = root.appendingPathComponent("provider-bin")
+        let codex = try makeExecutable(named: "codex", in: providerDirectory)
+        let claude = try makeExecutable(named: "claude", in: providerDirectory)
+        let capturedPaths = CapturedPaths()
+        let resolver = makeEnvironmentAwareResolver(
+            home: home,
+            environment: ["PATH": providerDirectory.path],
+            snapshot: LoginShellSnapshot(path: providerDirectory.path, commandPath: codex.path),
+            capturedPaths: capturedPaths
+        )
+
+        let codexResult = await resolver.resolve(provider: .codex, settingsOverride: "", environmentOverride: nil)
+        let augmentedPath = "\(providerDirectory.path):\(nodeDirectory.path)"
+        #expect(codexResult.loginPath == providerDirectory.path)
+        #expect(codexResult.environmentPath == augmentedPath)
+        #expect(capturedPaths.values == [augmentedPath])
+
+        _ = try makeExecutable(named: "node", in: providerDirectory)
+        let codexWithNodeAlreadyInPath = await resolver.resolve(
+            provider: .codex, settingsOverride: codex.path, environmentOverride: nil)
+        #expect(codexWithNodeAlreadyInPath.environmentPath == providerDirectory.path)
+
+        let claudeResult = await resolver.resolve(
+            provider: .claude, settingsOverride: claude.path, environmentOverride: nil)
+        #expect(claudeResult.executable?.url == claude.standardizedFileURL)
+        #expect(claudeResult.environmentPath == providerDirectory.path)
+        #expect(capturedPaths.values == [augmentedPath, providerDirectory.path, providerDirectory.path])
+    }
+
+    @Test func codexUsesProcessPathAsAugmentedFallbackWhenLoginPathIsEmpty() async throws {
+        let root = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let home = root.appendingPathComponent("home")
+        let nodeDirectory = home.appendingPathComponent(".local/bin")
+        _ = try makeExecutable(named: "node", in: nodeDirectory)
+        let providerDirectory = root.appendingPathComponent("provider-bin")
+        let codex = try makeExecutable(named: "codex", in: providerDirectory)
+        let capturedPaths = CapturedPaths()
+        let resolver = makeEnvironmentAwareResolver(
+            home: home,
+            environment: ["PATH": providerDirectory.path],
+            snapshot: LoginShellSnapshot(path: "", commandPath: nil),
+            capturedPaths: capturedPaths
+        )
+
+        let result = await resolver.resolve(provider: .codex, settingsOverride: codex.path, environmentOverride: nil)
+
+        #expect(result.loginPath == nil)
+        #expect(result.environmentPath == "\(providerDirectory.path):\(nodeDirectory.path)")
+        #expect(capturedPaths.values == ["\(providerDirectory.path):\(nodeDirectory.path)"])
+    }
+
     @Test func loginShellCommandPrecedesKnownLocationsAndPathFallback() async throws {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -267,6 +328,27 @@ import Testing
             }
         )
     }
+
+    private func makeEnvironmentAwareResolver(
+        home: URL,
+        environment: [String: String],
+        snapshot: LoginShellSnapshot,
+        capturedPaths: CapturedPaths
+    ) -> ProviderExecutableResolver {
+        let rootPrefix = home.deletingLastPathComponent().standardizedFileURL.path + "/"
+        return ProviderExecutableResolver(
+            homeDirectory: home,
+            environment: environment,
+            shellLookup: { _ in snapshot },
+            versionLookupWithEnvironment: { _, processEnvironment in
+                capturedPaths.append(processEnvironment["PATH"] ?? "")
+                return nil
+            },
+            executableFileCheck: { path in
+                path.hasPrefix(rootPrefix) && FileManager.default.isExecutableFile(atPath: path)
+            }
+        )
+    }
 }
 
 private final class LockedCounter: @unchecked Sendable {
@@ -283,5 +365,22 @@ private final class LockedCounter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return count
+    }
+}
+
+private final class CapturedPaths: @unchecked Sendable {
+    private let lock = NSLock()
+    private var paths: [String] = []
+
+    func append(_ path: String) {
+        lock.lock()
+        paths.append(path)
+        lock.unlock()
+    }
+
+    var values: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return paths
     }
 }

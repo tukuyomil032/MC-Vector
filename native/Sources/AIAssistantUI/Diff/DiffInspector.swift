@@ -2,11 +2,10 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize proposed server change previews; replace Git inspection with proposed server changes. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize proposed server change previews; replace Git inspection with proposed server changes. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-@available(macOS 26, *)
 struct DiffInspector: View {
     let runtime: ThreadRuntime
     var onClose: @MainActor () -> Void = {}
@@ -87,7 +86,6 @@ struct DiffInspector: View {
     }
 }
 
-@available(macOS 26, *)
 struct ProposedChangeCard: View {
     let change: ProposedChange
     let isCollapsed: Bool
@@ -308,7 +306,6 @@ struct ProposedChangeCard: View {
     }
 }
 
-@available(macOS 26, *)
 private struct UnifiedChangeLine: Identifiable {
     enum Kind: Equatable { case context, deletion, addition }
 
@@ -319,7 +316,6 @@ private struct UnifiedChangeLine: Identifiable {
     let text: String
 }
 
-@available(macOS 26, *)
 private func unifiedLines(before: String, after: String) -> [UnifiedChangeLine] {
     let oldLines = sourceLines(before)
     let newLines = sourceLines(after)
@@ -389,7 +385,6 @@ private func unifiedLines(before: String, after: String) -> [UnifiedChangeLine] 
     return result
 }
 
-@available(macOS 26, *)
 private func sourceLines(_ source: String) -> [String] {
     guard !source.isEmpty else { return [] }
     var lines = source.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
@@ -397,7 +392,6 @@ private func sourceLines(_ source: String) -> [String] {
     return lines.map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
 }
 
-@available(macOS 26, *)
 private struct UnifiedChangeLineRow: View {
     let line: UnifiedChangeLine
     let rounding: UnevenRoundedRectangle
@@ -451,7 +445,6 @@ private struct UnifiedChangeLineRow: View {
 
 /// A transient, wide preview popover. The coordinator owns visibility locally so the runtime
 /// remains a source of proposed server changes rather than UI state for a removed Git diff.
-@available(macOS 26, *)
 @MainActor
 final class DiffPopoverCoordinator: NSObject, NSPopoverDelegate {
     static let width: CGFloat = 640

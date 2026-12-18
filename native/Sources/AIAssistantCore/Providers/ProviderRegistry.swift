@@ -15,16 +15,23 @@ public struct ProviderStatus: Equatable, Sendable {
     public var version: String?
     public var auth: Auth = .unknown
     public var isChecking = false
+    public var onDeviceAvailability: OnDeviceAvailability?
     public var isInstalled: Bool { executable != nil }
+    public var isAvailable: Bool { onDeviceAvailability.map { $0 == .available } ?? isInstalled }
 
-    public init(executable: URL?, version: String? = nil, auth: Auth = .unknown, isChecking: Bool = false) {
+    public init(
+        executable: URL?, version: String? = nil, auth: Auth = .unknown, isChecking: Bool = false,
+        onDeviceAvailability: OnDeviceAvailability? = nil
+    ) {
         self.executable = executable
         self.version = version
         self.auth = auth
         self.isChecking = isChecking
+        self.onDeviceAvailability = onDeviceAvailability
     }
 
     public var summary: String {
+        if let onDeviceAvailability { return onDeviceAvailability.defaultMessage }
         guard isInstalled else { return "Not installed" }
         return switch auth {
         case .signedIn(let account): account.map { "Signed in as \($0)" } ?? "Signed in"
@@ -34,13 +41,13 @@ public struct ProviderStatus: Equatable, Sendable {
     }
 }
 
-/// Resolves the two supported CLI providers and keeps their small model catalogs.
+/// Resolves assistant providers and keeps the CLI model catalogs.
 @MainActor
 @Observable
 public final class ProviderRegistry {
     @ObservationIgnored private let settings: any ProviderSettings
     @ObservationIgnored private let executableResolver: ProviderExecutableResolver
-    @ObservationIgnored private var loginShellPath: String?
+    @ObservationIgnored private var providerEnvironmentPaths: [ProviderKind: String] = [:]
     public private(set) var statuses: [ProviderKind: ProviderStatus] = [:]
     private var catalogs: [ProviderKind: [ModelOption]]
     /// Providers whose model catalog is being fetched (the Models settings page shows it).
@@ -63,6 +70,10 @@ public final class ProviderRegistry {
             ModelOption(
                 id: "default", name: "Codex", detail: "Codex's recommended model",
                 efforts: ["low", "medium", "high", "xhigh"], defaultEffort: "medium", isDefault: true)
+        ],
+        // One entry, so the model list can offer it (greyed out with the reason while unavailable).
+        .appleIntelligence: [
+            ModelOption(id: "system", name: "Apple Intelligence", detail: "On-device model", isDefault: true)
         ],
     ]
 
@@ -87,7 +98,7 @@ public final class ProviderRegistry {
         self.catalogLoader = catalogLoader ?? Self.liveCatalogLoader
         // The catalog from the last launch beats the seed until the CLI answers.
         catalogs = Self.seedCatalogs
-        for provider in ProviderKind.allCases {
+        for provider in ProviderKind.allCases where provider.supportsModels {
             if let cached = settings.cachedCatalog(for: provider), !cached.isEmpty { catalogs[provider] = cached }
         }
     }
@@ -101,6 +112,7 @@ public final class ProviderRegistry {
         case .codex:
             return try await CodexSession.loadModelCatalog(
                 executable: executable, directory: directory, environment: environment)
+        case .appleIntelligence: return []
         }
     }
 
@@ -109,28 +121,47 @@ public final class ProviderRegistry {
     }
 
     public func status(_ provider: ProviderKind) -> ProviderStatus {
-        statuses[provider] ?? ProviderStatus(executable: executable(for: provider))
+        if let status = statuses[provider] { return status }
+        if provider == .appleIntelligence {
+            return ProviderStatus(executable: nil, onDeviceAvailability: .current)
+        }
+        return ProviderStatus(executable: executable(for: provider))
+    }
+
+    /// Rechecks the on-device model after the system settings or download state changes.
+    @discardableResult
+    public func refreshOnDeviceAvailability() -> ProviderStatus {
+        let status = ProviderStatus(executable: nil, onDeviceAvailability: .current)
+        statuses[.appleIntelligence] = status
+        return status
     }
 
     func countsAsInstalled(_ provider: ProviderKind) -> Bool {
-        statuses[provider]?.isInstalled ?? true
+        if provider == .appleIntelligence { return status(provider).isAvailable }
+        return statuses[provider]?.isInstalled ?? true
+    }
+
+    private func executableEnvironmentKeys(for provider: ProviderKind) -> [String] {
+        switch provider {
+        case .claude: ["ASSISTANT_LAB_CLAUDE_EXECUTABLE", "MCVECTOR_CLAUDE_EXECUTABLE", "CLAUDE_EXECUTABLE"]
+        case .codex: ["ASSISTANT_LAB_CODEX_EXECUTABLE", "MCVECTOR_CODEX_EXECUTABLE", "CODEX_EXECUTABLE"]
+        case .appleIntelligence: []
+        }
     }
 
     func executable(for provider: ProviderKind) -> URL? {
+        guard let executableName = provider.executableName else { return nil }
         if let status = statuses[provider] { return status.executable }
         let override = settings.binaryPath(for: provider).trimmingCharacters(in: .whitespacesAndNewlines)
         if !override.isEmpty { return LoginEnvironment.which(override, in: environment(for: provider)) }
-        let keys =
-            provider == .claude
-            ? ["ASSISTANT_LAB_CLAUDE_EXECUTABLE", "MCVECTOR_CLAUDE_EXECUTABLE", "CLAUDE_EXECUTABLE"]
-            : ["ASSISTANT_LAB_CODEX_EXECUTABLE", "MCVECTOR_CODEX_EXECUTABLE", "CODEX_EXECUTABLE"]
+        let keys = executableEnvironmentKeys(for: provider)
         for key in keys {
             guard let path = ProcessInfo.processInfo.environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !path.isEmpty
             else { continue }
             return LoginEnvironment.which(path, in: environment(for: provider))
         }
-        return LoginEnvironment.which(provider.executableName, in: environment(for: provider))
+        return LoginEnvironment.which(executableName, in: environment(for: provider))
     }
 
     /// Resolves the CLI and captures the same login-shell PATH that child processes should use.
@@ -138,12 +169,21 @@ public final class ProviderRegistry {
         [:]
 
     public func resolvedExecutable(for provider: ProviderKind) async -> ResolvedExecutable? {
+        await resolvedExecutable(for: provider, forceRefresh: false)
+    }
+
+    package func resolvedExecutable(for provider: ProviderKind, forceRefresh: Bool) async -> ResolvedExecutable? {
+        guard provider.usesExecutable else { return nil }
         let override = settings.binaryPath(for: provider)
-        if let cached = executableResults[provider], cached.override == override { return cached.result }
-        let keys =
-            provider == .claude
-            ? ["ASSISTANT_LAB_CLAUDE_EXECUTABLE", "MCVECTOR_CLAUDE_EXECUTABLE", "CLAUDE_EXECUTABLE"]
-            : ["ASSISTANT_LAB_CODEX_EXECUTABLE", "MCVECTOR_CODEX_EXECUTABLE", "CODEX_EXECUTABLE"]
+        if forceRefresh {
+            executableResults[provider] = nil
+            providerEnvironmentPaths[provider] = nil
+        } else if let cached = executableResults[provider], cached.override == override {
+            return cached.result
+        } else {
+            providerEnvironmentPaths[provider] = nil
+        }
+        let keys = executableEnvironmentKeys(for: provider)
         let environmentOverride = keys.lazy.compactMap { key in
             ProcessInfo.processInfo.environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines)
         }.first { !$0.isEmpty }
@@ -152,7 +192,9 @@ public final class ProviderRegistry {
             settingsOverride: settings.binaryPath(for: provider),
             environmentOverride: environmentOverride
         )
-        loginShellPath = result.loginPath
+        if let environmentPath = result.environmentPath {
+            providerEnvironmentPaths[provider] = environmentPath
+        }
         let current = statuses[provider] ?? ProviderStatus(executable: nil)
         statuses[provider] = ProviderStatus(
             executable: result.executable?.url,
@@ -165,15 +207,19 @@ public final class ProviderRegistry {
     }
 
     public func environment(for provider: ProviderKind) -> [String: String] {
+        let apiKeyName: String
+        switch provider {
+        case .claude: apiKeyName = "ANTHROPIC_API_KEY"
+        case .codex: apiKeyName = "OPENAI_API_KEY"
+        case .appleIntelligence: return [:]
+        }
         var environment = LoginEnvironment.current
-        if let loginShellPath {
-            environment["PATH"] = loginShellPath
+        if let path = providerEnvironmentPaths[provider] {
+            environment["PATH"] = path
         }
         environment["CLAUDECODE"] = nil
-        if !settings.apiKey(for: provider).isEmpty {
-            let key = provider == .claude ? "ANTHROPIC_API_KEY" : "OPENAI_API_KEY"
-            environment[key] = settings.apiKey(for: provider)
-        }
+        let apiKey = settings.apiKey(for: provider)
+        if !apiKey.isEmpty { environment[apiKeyName] = apiKey }
         #if DEBUG
             // Capture runs (debug builds): LIVE_CLAUDE_ENV="KEY=value KEY=value" reaches the CLI, e.g.
             // CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 so the user's own CLAUDE.md does not steer a
@@ -204,7 +250,7 @@ public final class ProviderRegistry {
     /// Replaces a catalog with models the provider itself reported, and remembers them
     /// in the settings so the next launch starts from them.
     func updateCatalog(_ models: [ModelOption], for provider: ProviderKind) {
-        guard !models.isEmpty else { return }
+        guard provider.supportsModels, !models.isEmpty else { return }
         catalogs[provider] = models
         liveCatalogs.insert(provider)
         settings.rememberCatalog(models, for: provider)
@@ -214,6 +260,7 @@ public final class ProviderRegistry {
     /// `model/list` over app-server. A catalog is fetched once per launch unless `force`;
     /// a failed fetch keeps the cached catalog (from an earlier launch), then the seed.
     public func loadCatalog(_ provider: ProviderKind, force: Bool = false) async {
+        guard provider.supportsModels else { return }
         if !force, liveCatalogs.contains(provider) { return }
         guard !loadingCatalogs.contains(provider) else { return }
         loadingCatalogs.insert(provider)
@@ -235,6 +282,12 @@ public final class ProviderRegistry {
         return switch configuration.provider {
         case .claude: ClaudeSession(configuration: resolved)
         case .codex: CodexSession(configuration: resolved)
+        case .appleIntelligence:
+            FoundationModelsSession(
+                configuration: resolved,
+                availability: { [weak self] in
+                    self?.refreshOnDeviceAvailability().onDeviceAvailability ?? .current
+                })
         }
     }
 }

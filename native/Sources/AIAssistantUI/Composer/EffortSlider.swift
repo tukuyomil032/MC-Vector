@@ -2,12 +2,11 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; removed Hydra and capture hooks (a debug-only switch opens the chip's popover for the host's part captures); retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; removed Hydra and capture hooks (a debug-only switch opens the chip's popover for the host's part captures); retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort; Apple Intelligence stays in the model list, greyed out with the reason while it cannot run. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// The models the composer offers: the list chosen in Settings, or every ready provider's models until one is set up.
-@available(macOS 26, *)
 @MainActor
 enum ModelCatalog {
     struct Entry: Identifiable, Hashable {
@@ -41,7 +40,6 @@ enum ModelCatalog {
 // MARK: - Composer chip
 
 /// The composer's model chip. It opens the effort slider, and the slider's title opens the model list.
-@available(macOS 26, *)
 struct ModelEffortButton: View {
     @Environment(AppModel.self) private var model
     let thread: ChatThread
@@ -147,14 +145,21 @@ struct ModelEffortButton: View {
 }
 
 /// The popover behind the chip: the slider, or the model list when its title is tapped.
-@available(macOS 26, *)
 private struct ModelEffortPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let threadID: UUID
     let hasHistory: Bool
 
-    @State private var showsModels = false
+    @State private var showsModels = Self.startsOnModels
+
+    private static var startsOnModels: Bool {
+        #if DEBUG
+            CaptureRun.opensModelList
+        #else
+            false
+        #endif
+    }
 
     var body: some View {
         if let thread = model.thread(threadID) {
@@ -240,7 +245,6 @@ private struct ModelEffortPanel: View {
     }
 }
 
-@available(macOS 26, *)
 struct ModelList: View {
     @Environment(AppModel.self) private var model
     let thread: ChatThread
@@ -278,15 +282,18 @@ struct ModelList: View {
 
                     ForEach(entries) { entry in
                         let locked = hasHistory && entry.provider != thread.provider
+                        // Apple Intelligence stays listed while it cannot run, greyed out with why.
+                        let unavailable = Self.unavailableReason(entry.provider, registry: model.providers)
                         ModelListRow(
                             entry: entry,
-                            detail: locked
-                                ? t("native.assistant.composer.effort.newChatsOnly", "New chats only")
-                                : (showsProviders ? entry.provider.displayName : nil),
+                            detail: unavailable
+                                ?? (locked
+                                    ? t("native.assistant.composer.effort.newChatsOnly", "New chats only")
+                                    : (showsProviders ? Self.providerDetail(entry.provider) : nil)),
                             showsIcon: showsProviders,
                             rowHeight: rowHeight,
                             isSelected: entry.provider == thread.provider && entry.option.id == thread.model,
-                            isEnabled: !locked
+                            isEnabled: !locked && unavailable == nil
                         ) {
                             onChoose(entry)
                         }
@@ -300,14 +307,49 @@ struct ModelList: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(Self.capturesWithoutScrollBar ? .never : .automatic)
             .frame(height: min(CGFloat(max(entries.count, 1)) * (rowHeight + 1), 440))
         }
         .padding(6)
+        // Settings may have changed since the list was last open (turned on, model downloaded).
+        .onAppear { model.providers.refreshOnDeviceAvailability() }
+    }
+
+    /// Part captures (debug builds) hide the bar, as the window they come from does; the popover
+    /// is its own window, so the capture's environment does not reach it.
+    private static var capturesWithoutScrollBar: Bool {
+        #if DEBUG
+            CaptureRun.opensModelList
+        #else
+            false
+        #endif
+    }
+
+    /// Why a provider cannot be chosen now, or nil when it can: a few words, to fit the row.
+    static func unavailableReason(_ provider: ProviderKind, registry: ProviderRegistry) -> String? {
+        guard let availability = registry.status(provider).onDeviceAvailability else { return nil }
+        return shortReason(availability)
+    }
+
+    static func shortReason(_ availability: OnDeviceAvailability) -> String? {
+        switch availability {
+        case .available: nil
+        case .requiresNewerOS: t("native.assistant.onDevice.short.requiresNewerOS", "Needs macOS 26")
+        case .deviceNotEligible: t("native.assistant.onDevice.short.deviceNotEligible", "Not on this Mac")
+        case .appleIntelligenceNotEnabled:
+            t("native.assistant.onDevice.short.appleIntelligenceNotEnabled", "Turned off")
+        case .modelNotReady: t("native.assistant.onDevice.short.modelNotReady", "Downloading")
+        }
+    }
+
+    /// The second line naming where a model runs: the CLI, or this Mac.
+    static func providerDetail(_ provider: ProviderKind) -> String {
+        provider == .appleIntelligence
+            ? t("native.assistant.onDevice.short.onThisMac", "On this Mac") : provider.displayName
     }
 }
 
-@available(macOS 26, *)
-private struct ModelListRow: View {
+struct ModelListRow: View {
     let entry: ModelCatalog.Entry
     let detail: String?
     let showsIcon: Bool
@@ -367,7 +409,6 @@ private struct ModelListRow: View {
 // MARK: - Slider card
 
 /// Fast mode, the effort title and model name, reset, and the effort slider.
-@available(macOS 26, *)
 struct EffortSliderCard: View {
     let modelName: String
     let provider: ProviderKind?
@@ -505,7 +546,6 @@ struct EffortSliderCard: View {
     }
 }
 
-@available(macOS 26, *)
 private struct FastModeButton: View {
     @Binding var isOn: Bool
     @State private var isHovering = false
@@ -541,7 +581,6 @@ private struct FastModeButton: View {
     }
 }
 
-@available(macOS 26, *)
 private struct RoundIconButton: View {
     let symbol: String
     let help: String
@@ -568,7 +607,6 @@ private struct RoundIconButton: View {
 }
 
 /// A thick capsule track with a dot per level, filled up to a large glass knob that snaps to each level.
-@available(macOS 26, *)
 struct EffortSlider: View {
     static let trackHeight: CGFloat = 34
     static let thumbSize: CGFloat = 42
@@ -708,7 +746,6 @@ struct EffortSlider: View {
     }
 }
 
-@available(macOS 26, *)
 enum EffortPalette {
     /// The accent lifted a little, so the effort name reads clearly on glass.
     static var title: Color { Chrome.accent.mix(with: .white, by: 0.22) }
@@ -723,7 +760,6 @@ enum EffortPalette {
 /// DeepSeek's blue, Meta's blue gradient, Google's Gemini gradient for Antigravity.
 /// Brands whose marks are black and white (Codex, Cursor, Grok, OpenCode, Devin, Copilot, Command Code) get
 /// a white fill with dark sparks, and everything in the track flips dark to read on it.
-@available(macOS 26, *)
 enum EffortBrand: Hashable {
     case claude
     case deepseek
@@ -738,7 +774,7 @@ enum EffortBrand: Hashable {
             switch provider {
             case .claude: .claude
             case .codex: .silver
-            case nil: .purple
+            case .appleIntelligence, nil: .purple
             }
     }
 
@@ -812,7 +848,6 @@ enum EffortBrand: Hashable {
 }
 
 /// How the filled part of the effort track looks.
-@available(macOS 26, *)
 struct TrackLook: Hashable {
     enum Kind: Hashable {
         case plain
@@ -875,7 +910,6 @@ struct TrackLook: Hashable {
 /// Each particle's and streak's traits are fixed by its index, so they are worked out once
 /// per fill width (`Traits`) and every frame is arithmetic and fills; six `sin` per element
 /// per frame was most of what a frame cost.
-@available(macOS 26, *)
 struct TrackEffect: View {
     let look: TrackLook
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false

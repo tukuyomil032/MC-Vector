@@ -4,15 +4,28 @@
 // Modified for MC-Vector (2026-12): Retained title generation; removed commit messages and shell command execution. Not the original Droppy Code.
 import Foundation
 
-/// One-shot generation of thread titles through a provider CLI with no tools.
+/// One-shot generation of thread titles through the selected provider with no tools.
 enum TextGeneration {
     enum Engine: Sendable {
+        case appleIntelligence
         case claude(executable: URL, environment: [String: String])
         case codex(executable: URL, environment: [String: String], model: String)
     }
 
     @MainActor
     static func threadTitle(for message: String, engine: Engine) async -> String? {
+        if case .appleIntelligence = engine {
+            #if canImport(FoundationModels)
+                if #available(macOS 26, *), OnDeviceAvailability.current == .available,
+                    let text = try? await SystemOnDeviceModel.title(
+                        for: message, language: OnDeviceTitle.languageName(of: message)),
+                    let title = OnDeviceTitle.title(from: text, request: message).flatMap(usable)
+                {
+                    return title
+                }
+            #endif
+            return TextCleanup.singleLine(message, limit: 40).nilIfEmpty
+        }
         let prompt = """
             Write a title for this Minecraft server conversation so the user can recognize it weeks later.
             Rules: 3 to 7 words, under 40 characters, sentence case, no quotes, no trailing punctuation.
@@ -67,6 +80,8 @@ enum TextGeneration {
         let environment: [String: String]
         let model: String?
         switch engine {
+        case .appleIntelligence:
+            return nil
         case .claude(let path, let env):
             provider = .claude
             executable = path

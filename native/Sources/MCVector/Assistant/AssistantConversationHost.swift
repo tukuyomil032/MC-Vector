@@ -9,7 +9,6 @@ import SwiftUI
 
 /// One server's conversation with the assistant, or the "new server" conversation when no
 /// server is selected. The same conversation shows in the panel and in the window.
-@available(macOS 26, *)
 struct AssistantConversationHost: View {
     let serverID: String?
 
@@ -35,6 +34,7 @@ struct AssistantConversationHost: View {
                             choices: versions.map(PluginVersionChoice.init(preview:)), selection: selection,
                             maxVisibleRows: 4))
                 }
+                .assistantGlassFollowsGlassKit()
             case .failed(let message):
                 failure(message, sessions: sessions)
             case .starting, nil:
@@ -49,13 +49,7 @@ struct AssistantConversationHost: View {
         serverID.flatMap { id in app.servers.first { $0.id == id } }
     }
 
-    /// Made once and kept on the presentation, which outlives the panel and the window.
-    private var sessions: AssistantSessions {
-        if let existing = assistant.sessionsStorage as? AssistantSessions { return existing }
-        let made = AssistantSessions(app: app, runtime: runtime, settings: assistant.settings)
-        assistant.sessionsStorage = made
-        return made
-    }
+    private var sessions: AssistantSessions { assistant.sessions(app: app, runtime: runtime) }
 
     private func failure(_ message: String, sessions: AssistantSessions) -> some View {
         ContentUnavailableView {
@@ -68,5 +62,16 @@ struct AssistantConversationHost: View {
             Button(L10n.t("native.assistant.openSettings")) { app.openSettings() }
                 .glassButtonStyle()
         }
+    }
+}
+
+extension AssistantPresentation {
+    /// Made once and kept on the presentation, which outlives the panel and the window.
+    @MainActor
+    func sessions(app: AppState, runtime: ServerRuntime) -> AssistantSessions {
+        if let existing = sessionsStorage as? AssistantSessions { return existing }
+        let made = AssistantSessions(app: app, runtime: runtime, settings: settings)
+        sessionsStorage = made
+        return made
     }
 }

@@ -2,14 +2,13 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize timeline navigation labels; remove Hydra-specific block cases. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize timeline navigation labels; remove Hydra-specific block cases. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
 /// One tick in the conversation outline. Titles come from the block's own
 /// content (user prompt, reply preview, tool verb, "Worked for …"), so the
 /// rail reads as a miniature table of contents for the thread.
-@available(macOS 26, *)
 struct TimelineMinimapEntry: Identifiable, Hashable {
     let id: String
     let title: String
@@ -18,7 +17,6 @@ struct TimelineMinimapEntry: Identifiable, Hashable {
     let weight: Double
 }
 
-@available(macOS 26, *)
 enum TimelineMinimap {
     @MainActor
     static func entries(for blocks: [DisplayBlock]) -> [TimelineMinimapEntry] {
@@ -100,7 +98,6 @@ enum TimelineMinimap {
 /// timeline's body made the whole conversation re-render on every streamed token; here only
 /// the rail does. Equal blocks build an equal outline, so a timeline pass that changed no
 /// block skips this entirely.
-@available(macOS 26, *)
 struct TimelineMinimapColumn: View, Equatable {
     let blocks: [DisplayBlock]
     /// Which blocks are on screen and whether the timeline follows new text. Scrolling
@@ -142,7 +139,6 @@ struct TimelineMinimapColumn: View, Equatable {
 }
 
 /// A block's place in the outline: its id and whether it earns a tick.
-@available(macOS 26, *)
 private struct MinimapOutlineBlock: Equatable {
     let id: String
     let hasUserMessage: Bool
@@ -150,7 +146,6 @@ private struct MinimapOutlineBlock: Equatable {
 
 /// Lights the tick for the block the reader is on. This is the only view that observes the
 /// scroll tracking, so every visibility change while scrolling re-runs just this small body.
-@available(macOS 26, *)
 private struct MinimapSelection: View {
     let entries: [TimelineMinimapEntry]
     let outline: [MinimapOutlineBlock]
@@ -178,7 +173,6 @@ private struct MinimapSelection: View {
 /// a preview bubble on hover, tap or drag to jump. Mounted for the whole
 /// life of a thread, so it costs nothing at rest: no timers, no continuous
 /// animation, plain rects only, and the bubble mounts solely while hovering.
-@available(macOS 26, *)
 struct TimelineMinimapRail: View, Equatable {
     let entries: [TimelineMinimapEntry]
     /// Full chat-column height. Ticks centre in this, so composer and queue
@@ -405,7 +399,6 @@ struct TimelineMinimapRail: View, Equatable {
 /// composer and queue tab sit outside the rail's own frame, so their growth
 /// never shifts the ticks. Hit testing and the preview card still live in
 /// the rail's frame, so they never reach into the composer.
-@available(macOS 26, *)
 private struct MinimapRailMetrics {
     static let tickHeight: CGFloat = 2
     private static let roomySpacing: CGFloat = 8
@@ -463,7 +456,6 @@ private struct MinimapRailMetrics {
 
 /// A fixed rectangle in the rail's own space, for its hit test. The rail fills its column, so
 /// the shape's path is the rect as computed, not stretched to the bounds it is asked about.
-@available(macOS 26, *)
 private struct RailHitArea: Shape {
     let rect: CGRect
 
@@ -473,7 +465,6 @@ private struct RailHitArea: Shape {
 }
 
 /// The rail's hover card surface: glass on, a flat panel fill in performance mode.
-@available(macOS 26, *)
 private struct MinimapCardSurface: ViewModifier {
     let isDark: Bool
     @AppStorage("performanceMode", store: CaptureRun.defaults ?? .standard) private var performanceMode = false

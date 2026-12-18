@@ -80,7 +80,7 @@
                                 id: "duplicate", title: playgroundText("複製", "Duplicate"),
                                 symbol: "plus.square.on.square", isEnabled: !busy),
                             .init(
-                                id: "move", title: playgroundText("移動", "Move"), symbol: "arrow.forward.folder",
+                                id: "move", title: playgroundText("移動", "Move"), symbol: FilesToolbarCatalog.moveSymbol,
                                 isEnabled: !busy),
                         ]))
                 var archive = [

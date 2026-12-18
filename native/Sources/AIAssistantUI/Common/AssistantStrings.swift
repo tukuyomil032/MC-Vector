@@ -7,6 +7,9 @@ import Foundation
 @MainActor
 public enum AssistantStrings {
     public static var lookup: (String, [String: String]) -> String? = { _, _ in nil }
+    /// The host's UI language for numbers, durations and dates, which can differ from the Mac's
+    /// ("Worked for 8秒" on an English UI with a Japanese Mac).
+    public static var locale: () -> Locale = { .current }
 }
 
 /// Looks up an assistant UI string, falling back to English when the host has no translation.

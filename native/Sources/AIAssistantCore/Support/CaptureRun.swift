@@ -11,5 +11,7 @@ public enum CaptureRun {
         /// Host capture tooling (debug builds): the composer's model chip opens its effort popover
         /// as soon as it shows, so the real popover can be captured.
         @MainActor public static var opensModelPopover = false
+        /// With `opensModelPopover`: the popover starts on its model list instead of the effort.
+        @MainActor public static var opensModelList = false
     #endif
 }

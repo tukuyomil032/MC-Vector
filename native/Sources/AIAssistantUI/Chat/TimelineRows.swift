@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; localize chat actions, work labels, and statuses; retain message and tool rows; remove Hydra, Git change review, and revert UI. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; localize chat actions, work labels, and statuses; retain message and tool rows; remove Hydra, Git change review, and revert UI; info notices stay outside the work fold. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -10,7 +10,6 @@ import SwiftUI
 /// reply to reply, reply to work line, work line to row — so the distance between
 /// text and the steps never varies. A message's hover controls sit inside that gap
 /// rather than widening it.
-@available(macOS 26, *)
 enum TimelineMetrics {
     /// The gap between any two consecutive rows in the timeline.
     static let rowSpacing: CGFloat = 20
@@ -33,7 +32,6 @@ enum TimelineMetrics {
 }
 
 /// The pasteboard half of `CopyButton` (see MarkdownView.swift), for the message menus.
-@available(macOS 26, *)
 private func copyMessageText(_ text: String) {
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(ProseReflow.reflowed(text), forType: .string)
@@ -41,7 +39,6 @@ private func copyMessageText(_ text: String) {
 
 /// The last whole fenced code block's code, if the text holds one: a simple scan for
 /// lines starting with three backticks.
-@available(macOS 26, *)
 private func lastCodeBlock(in text: String) -> String? {
     var last: String?
     var open: [String]?
@@ -60,7 +57,6 @@ private func lastCodeBlock(in text: String) -> String? {
     return last
 }
 
-@available(macOS 26, *)
 struct UserMessageRow: View {
     let entry: TimelineEntry
     let runtime: ThreadRuntime
@@ -191,7 +187,6 @@ struct UserMessageRow: View {
     }
 }
 
-@available(macOS 26, *)
 struct BackgroundTasksWorkingRow: View {
     let descriptions: [String]
 
@@ -222,7 +217,6 @@ struct BackgroundTasksWorkingRow: View {
     }
 }
 
-@available(macOS 26, *)
 struct UserBubble: Shape {
     static let cornerRadius: CGFloat = 18
     static let tail: CGFloat = 4
@@ -271,7 +265,6 @@ struct UserBubble: Shape {
     }
 }
 
-@available(macOS 26, *)
 struct AttachmentStrip: View {
     let attachments: [Attachment]
 
@@ -298,7 +291,6 @@ struct AttachmentStrip: View {
     }
 }
 
-@available(macOS 26, *)
 struct AttachmentThumbnail: View {
     let attachment: Attachment
     var size: CGFloat = 56
@@ -424,7 +416,6 @@ struct AttachmentThumbnail: View {
     }
 }
 
-@available(macOS 26, *)
 struct AssistantMessageRow: View {
     let entry: TimelineEntry
     /// The turn's summary, set only on the turn's last reply. Precomputed by the
@@ -502,7 +493,6 @@ struct AssistantMessageRow: View {
     }
 }
 
-@available(macOS 26, *)
 extension View {
     /// The right-click popover of a reply, opened at the pointer, wherever its text
     /// is shown: copy, the last code block, quoting it into the chat box.
@@ -519,7 +509,6 @@ extension View {
     }
 }
 
-@available(macOS 26, *)
 private struct FoldedAnswerView: View {
     let text: String
     let runtime: ThreadRuntime
@@ -535,7 +524,6 @@ private struct FoldedAnswerView: View {
 /// agent has moved on from (reply text follows it) starts collapsed, so past work
 /// reads as one tappable line above the answer; the live group stays expanded.
 /// A lone tool renders as its row alone.
-@available(macOS 26, *)
 struct WorkGroup: View {
     let entries: [TimelineEntry]
     var workingDirectory: String?
@@ -612,7 +600,6 @@ struct WorkGroup: View {
 /// A tool group's rows: only the two latest steps show, the rest fold under
 /// one "N earlier steps" line until tapped. Shared by the expanded work group
 /// and the running turn's working line.
-@available(macOS 26, *)
 struct WorkSteps: View {
     let entries: [TimelineEntry]
     var workingDirectory: String?
@@ -671,7 +658,6 @@ struct WorkSteps: View {
 ///
 /// Main-actor isolated like the entries it reads: `TimelineEntry.item` lives on
 /// the main actor, so this can only run where view bodies run.
-@available(macOS 26, *)
 @MainActor
 enum WorkGroupSummary {
     private static let order: [ToolCall.Kind] = [.edit, .read, .command, .search, .web, .mcp, .other]
@@ -747,7 +733,6 @@ enum WorkGroupSummary {
     }
 }
 
-@available(macOS 26, *)
 struct ToolRow: View {
     let entry: TimelineEntry
     var workingDirectory: String?
@@ -878,7 +863,6 @@ struct ToolRow: View {
     }
 }
 
-@available(macOS 26, *)
 private struct ToolStatusIcon: View {
     let call: ToolCall
     /// Stands in for the kind's symbol: a photo for a read that looked at one.
@@ -906,7 +890,6 @@ private struct ToolStatusIcon: View {
     }
 }
 
-@available(macOS 26, *)
 private struct ToolDetailView: View {
     let call: ToolCall
     var workingDirectory: String?
@@ -975,7 +958,6 @@ private struct ToolDetailView: View {
     }
 }
 
-@available(macOS 26, *)
 @MainActor
 enum ToolPresentation {
     /// The row's text run: verb plus subject. Agents that title a call with the
@@ -1067,7 +1049,6 @@ enum ToolPresentation {
     }
 }
 
-@available(macOS 26, *)
 struct PlanCard: View {
     let entry: TimelineEntry
     let runtime: ThreadRuntime
@@ -1161,7 +1142,6 @@ struct PlanCard: View {
     }
 }
 
-@available(macOS 26, *)
 struct TodoListRow: View {
     let entry: TimelineEntry
 
@@ -1215,7 +1195,6 @@ struct TodoListRow: View {
     }
 }
 
-@available(macOS 26, *)
 struct NoticeRow: View {
     let entry: TimelineEntry
 
@@ -1266,7 +1245,6 @@ struct NoticeRow: View {
     }
 }
 
-@available(macOS 26, *)
 struct TurnEndRow: View {
     let summary: TurnSummary
     /// Whether the turn produced a reply. Set by the timeline; when true the duration
@@ -1296,7 +1274,6 @@ struct TurnEndRow: View {
 }
 
 /// A finished turn folds to its final response; the chevron restores its full steps.
-@available(macOS 26, *)
 struct TurnFinishedBlock: View {
     let runtime: ThreadRuntime
     let summary: TurnSummary
@@ -1372,9 +1349,9 @@ struct TurnFinishedBlock: View {
                 case .plan:
                     collapsedPlans.append(entry)
                 case .notice:
-                    if case .notice(let notice) = entry.item.content, notice.level != .info {
-                        collapsedNotices.append(entry)
-                    }
+                    // Info notices stay in view too: "Continued from the earlier
+                    // conversation" and "Context compacted" say what happened to the chat.
+                    collapsedNotices.append(entry)
                 case .tool:
                     // Reaching for a tool ends the answer so far: whatever the model says
                     // next is about the work, until it stops calling tools and concludes.

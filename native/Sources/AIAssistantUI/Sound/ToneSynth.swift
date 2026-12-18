@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module with macOS 26 availability; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Added modified-version attribution; retained chat sounds without behavior changes. Not the original Droppy Code.
 import AIAssistantCore
 import Foundation
 
 /// Renders a short struck tone to 16-bit mono WAV data, so the app's chimes ship as a few
 /// numbers rather than sound files and stay tunable right where they are declared.
-@available(macOS 26, *)
 enum ToneSynth {
     /// A note of a chime: when it starts and how strongly it rings, relative to the others.
     struct Note {
