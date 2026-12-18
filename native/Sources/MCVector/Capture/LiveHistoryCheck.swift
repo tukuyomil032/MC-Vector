@@ -13,7 +13,8 @@
     /// app opens on a new chat, the earlier one is listed, reopened, and remembers the
     /// word), lost (the same after the CLI's session id was broken: carried over with a
     /// notice) or cleanup (deletes the conversation). LIVE_STATE_FILE keeps the thread id
-    /// between launches. LIVE_PROVIDER and LIVE_MODEL as for LIVE-assistant.
+    /// between launches. LIVE_PROVIDER and LIVE_MODEL as for LIVE-assistant; LIVE_HISTORY_PROMPT
+    /// replaces the resume/lost question.
     @MainActor
     enum LiveHistoryCheck {
         static let word = "PINEAPPLE"
@@ -73,8 +74,11 @@
                 let reselected = sessions.selectedThreadID(for: serverID) == saved
                 log("reopened selected=\(reselected) restoredEntries=\(reopened.runtime.entries.count)")
                 let before = reopened.runtime.entries.count
+                // LIVE_HISTORY_PROMPT: a follow-up of your own instead of asking for the word
+                // (release art of a carried-over chat); remembered= is then meaningless.
+                let followUp = env["LIVE_HISTORY_PROMPT"].flatMap { $0.isEmpty ? nil : $0 }
                 await send(
-                    "What was the secret word I asked you to remember? Answer with the word only.",
+                    followUp ?? "What was the secret word I asked you to remember? Answer with the word only.",
                     to: reopened.runtime, log: log)
                 let added = reopened.runtime.entries.dropFirst(before)
                 let notices = added.filter { $0.kind == .notice }.map { String(describing: $0.item.content) }
@@ -111,9 +115,16 @@
             try? await Task.sleep(for: .seconds(2))
             while Date().timeIntervalSince(start) < 180, runtime.isRunning {
                 // Nothing here should need approval; a card means the model reached for an action.
+                // LIVE_APPROVE=1 approves it instead (a follow-up from LIVE_HISTORY_PROMPT that asks for one).
                 if let approval = runtime.approvals.first {
-                    log("unexpected approval: \(approval.title)")
-                    break
+                    guard ProcessInfo.processInfo.environment["LIVE_APPROVE"] == "1",
+                        let approve = approval.options.first(where: { $0.role == .approve })
+                    else {
+                        log("unexpected approval: \(approval.title)")
+                        break
+                    }
+                    log("approving: \(approval.title)")
+                    await runtime.resolveApproval(requestID: approval.id, optionID: approve.id)
                 }
                 try? await Task.sleep(for: .seconds(1))
             }
