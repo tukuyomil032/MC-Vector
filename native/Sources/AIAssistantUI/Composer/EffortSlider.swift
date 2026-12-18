@@ -151,7 +151,15 @@ private struct ModelEffortPanel: View {
     let threadID: UUID
     let hasHistory: Bool
 
-    @State private var showsModels = false
+    @State private var showsModels = Self.startsOnModels
+
+    private static var startsOnModels: Bool {
+        #if DEBUG
+            CaptureRun.opensModelList
+        #else
+            false
+        #endif
+    }
 
     var body: some View {
         if let thread = model.thread(threadID) {
@@ -299,11 +307,22 @@ struct ModelList: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(Self.capturesWithoutScrollBar ? .never : .automatic)
             .frame(height: min(CGFloat(max(entries.count, 1)) * (rowHeight + 1), 440))
         }
         .padding(6)
         // Settings may have changed since the list was last open (turned on, model downloaded).
         .onAppear { model.providers.refreshOnDeviceAvailability() }
+    }
+
+    /// Part captures (debug builds) hide the bar, as the window they come from does; the popover
+    /// is its own window, so the capture's environment does not reach it.
+    private static var capturesWithoutScrollBar: Bool {
+        #if DEBUG
+            CaptureRun.opensModelList
+        #else
+            false
+        #endif
     }
 
     /// Why a provider cannot be chosen now, or nil when it can: a few words, to fit the row.
