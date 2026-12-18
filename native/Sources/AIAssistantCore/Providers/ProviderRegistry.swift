@@ -47,7 +47,7 @@ public struct ProviderStatus: Equatable, Sendable {
 public final class ProviderRegistry {
     @ObservationIgnored private let settings: any ProviderSettings
     @ObservationIgnored private let executableResolver: ProviderExecutableResolver
-    @ObservationIgnored private var loginShellPath: String?
+    @ObservationIgnored private var providerEnvironmentPaths: [ProviderKind: String] = [:]
     public private(set) var statuses: [ProviderKind: ProviderStatus] = [:]
     private var catalogs: [ProviderKind: [ModelOption]]
     /// Providers whose model catalog is being fetched (the Models settings page shows it).
@@ -169,9 +169,20 @@ public final class ProviderRegistry {
         [:]
 
     public func resolvedExecutable(for provider: ProviderKind) async -> ResolvedExecutable? {
+        await resolvedExecutable(for: provider, forceRefresh: false)
+    }
+
+    package func resolvedExecutable(for provider: ProviderKind, forceRefresh: Bool) async -> ResolvedExecutable? {
         guard provider.usesExecutable else { return nil }
         let override = settings.binaryPath(for: provider)
-        if let cached = executableResults[provider], cached.override == override { return cached.result }
+        if forceRefresh {
+            executableResults[provider] = nil
+            providerEnvironmentPaths[provider] = nil
+        } else if let cached = executableResults[provider], cached.override == override {
+            return cached.result
+        } else {
+            providerEnvironmentPaths[provider] = nil
+        }
         let keys = executableEnvironmentKeys(for: provider)
         let environmentOverride = keys.lazy.compactMap { key in
             ProcessInfo.processInfo.environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -181,7 +192,9 @@ public final class ProviderRegistry {
             settingsOverride: settings.binaryPath(for: provider),
             environmentOverride: environmentOverride
         )
-        loginShellPath = result.loginPath
+        if let environmentPath = result.environmentPath {
+            providerEnvironmentPaths[provider] = environmentPath
+        }
         let current = statuses[provider] ?? ProviderStatus(executable: nil)
         statuses[provider] = ProviderStatus(
             executable: result.executable?.url,
@@ -201,8 +214,8 @@ public final class ProviderRegistry {
         case .appleIntelligence: return [:]
         }
         var environment = LoginEnvironment.current
-        if let loginShellPath {
-            environment["PATH"] = loginShellPath
+        if let path = providerEnvironmentPaths[provider] {
+            environment["PATH"] = path
         }
         environment["CLAUDECODE"] = nil
         let apiKey = settings.apiKey(for: provider)

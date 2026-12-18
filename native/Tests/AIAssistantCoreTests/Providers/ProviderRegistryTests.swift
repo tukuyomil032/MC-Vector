@@ -132,6 +132,32 @@ import Testing
         #expect(seen.path == environment.executableDirectory.path)
     }
 
+    @Test func codexNodePathIsCachedPerProviderAndRecheckInvalidatesIt() async throws {
+        let environment = try Environment()
+        defer { environment.cleanUp() }
+        let nodeDirectory = environment.root.appendingPathComponent("home/.local/bin")
+        try FileManager.default.createDirectory(at: nodeDirectory, withIntermediateDirectories: true)
+        let node = nodeDirectory.appendingPathComponent("node")
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: node)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: node.path)
+        let registry = environment.makeRegistry { _, _, _ in self.fetched }
+
+        _ = await registry.resolvedExecutable(for: .codex)
+        let codexPath = "\(environment.executableDirectory.path):\(nodeDirectory.path)"
+        #expect(registry.environment(for: .codex)["PATH"] == codexPath)
+
+        _ = await registry.resolvedExecutable(for: .claude)
+        #expect(registry.environment(for: .claude)["PATH"] == environment.executableDirectory.path)
+
+        try FileManager.default.removeItem(at: node)
+        _ = await registry.resolvedExecutable(for: .codex)
+        #expect(registry.environment(for: .codex)["PATH"] == codexPath)
+
+        _ = await registry.resolvedExecutable(for: .codex, forceRefresh: true)
+        #expect(registry.environment(for: .codex)["PATH"] == environment.executableDirectory.path)
+        #expect(registry.environment(for: .claude)["PATH"] == environment.executableDirectory.path)
+    }
+
     @Test func claudeModelsParseTheInitializeReply() {
         let reply: JSONValue = [
             "models": [

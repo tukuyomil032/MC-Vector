@@ -238,7 +238,7 @@ private struct AssistantProviderSection: View {
 
     private func check() async {
         isChecking = true
-        found = await model.providers.resolvedExecutable(for: provider)
+        found = await model.providers.resolvedExecutable(for: provider, forceRefresh: true)
         isChecking = false
         if found != nil { await model.providers.loadCatalog(provider, force: true) }
     }
