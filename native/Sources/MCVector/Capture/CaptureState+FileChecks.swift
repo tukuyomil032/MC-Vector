@@ -174,16 +174,17 @@
 
             model.selection = ["server.properties"]
             FilesQuickLook.shared.toggle(model)
-            try? await Task.sleep(for: .milliseconds(600))
+            let opened = await waitForCaptureCondition { FilesQuickLook.isOpen }
             let shown = FilesQuickLook.shared.itemCount
-            check("quick look: opens", FilesQuickLook.isOpen)
+            check("quick look: opens", opened)
             check("quick look: shows the selection", shown == 1, "\(shown) items")
             check(
                 "quick look: panel reads it", QLPreviewPanel.shared()?.currentPreviewItem != nil,
                 "the panel has no current item")
             FilesQuickLook.shared.toggle(model)
-            try? await Task.sleep(for: .milliseconds(400))
-            check("quick look: closes", !FilesQuickLook.isOpen)
+            // The panel stays visible while it animates closed; a fixed 400 ms was too short on CI.
+            let closed = await waitForCaptureCondition { !FilesQuickLook.isOpen }
+            check("quick look: closes", closed, "the panel is still visible after 3 s")
         }
 
         /// level.dat as a tree (search and tag paths), the world summary and a
