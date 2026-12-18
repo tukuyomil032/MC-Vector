@@ -116,7 +116,7 @@ final class FoundationModelsSession: ProviderSession {
     }
 
     private func run(_ input: TurnInput, id: UUID) async {
-        let messageID = id.uuidString
+        var messageID = id.uuidString
         var published = ""
         var latest = ""
         func generate(context: String?) async throws {
@@ -145,6 +145,14 @@ final class FoundationModelsSession: ProviderSession {
             } catch OnDeviceGenerationError.contextOverflow where !host.ranTool && !Task.isCancelled {
                 host.prepareRetry()
                 model = nil
+                // A reply cut off by the full window keeps what it showed; the retry answers as
+                // a new message below the notice. Reusing the id let the retry's text replace the
+                // cut-off one above the notice and its tool calls.
+                if !published.isEmpty {
+                    onEvent?(.messageCompleted(id: messageID, text: published))
+                    messageID = "\(id.uuidString)-retry"
+                    published = ""
+                }
                 onEvent?(
                     .notice(
                         Notice(

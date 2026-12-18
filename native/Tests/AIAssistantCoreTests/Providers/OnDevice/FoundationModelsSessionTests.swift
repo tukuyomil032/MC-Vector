@@ -141,6 +141,38 @@ struct FoundationModelsSessionTests {
         #expect(status == (overflowAgain ? .failed : .completed))
     }
 
+    /// Seen on a real Mac: the window filled while the reply was streaming. The retry's reply
+    /// must be a new message after the notice, not replace the cut-off one above it.
+    @Test func overflowMidReplyKeepsTheCutOffTextAndAnswersBelowTheNotice() async throws {
+        var models = 0
+        let session = makeSession { _, _ in
+            models += 1
+            let attempt = models
+            return Model { _, snapshot in
+                if attempt == 1 {
+                    snapshot("Here is a long")
+                    throw OnDeviceGenerationError.contextOverflow
+                }
+                snapshot("Short answer")
+            }
+        }
+        let reply = try await events(session, input: input(context: "Rebuilt history"))
+        let shown = reply.compactMap { event -> String? in
+            switch event {
+            case .messageDelta(let id, let text): "delta \(id.hasSuffix("-retry") ? "retry" : "first") \(text)"
+            case .messageCompleted(let id, let text):
+                "done \(id.hasSuffix("-retry") ? "retry" : "first") \(text)"
+            case .notice: "notice"
+            default: nil
+            }
+        }
+        #expect(
+            shown == [
+                "delta first Here is a long", "done first Here is a long", "notice",
+                "delta retry Short answer", "done retry Short answer",
+            ])
+    }
+
     @Test func overflowAfterToolBodyNeverRetries() async throws {
         var models = 0
         let session = makeSession { host, _ in
