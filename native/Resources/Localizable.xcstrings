@@ -12858,6 +12858,92 @@
         }
       }
     },
+    "native.assistant.codex.mcpDiscovery.exitCode": {
+      "comment": "Placeholders: {status}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex could not check its MCP servers (exit code {status})."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex の MCP サーバーを確認できませんでした（終了コード {status}）。"
+          }
+        }
+      }
+    },
+    "native.assistant.codex.mcpDiscovery.invalidJSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex returned an invalid MCP server list."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex の MCP サーバー一覧を読み取れませんでした。"
+          }
+        }
+      }
+    },
+    "native.assistant.codex.mcpDiscovery.launchFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start Codex to check its MCP servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex の MCP サーバーを確認するために CLI を起動できませんでした。"
+          }
+        }
+      }
+    },
+    "native.assistant.codex.mcpDiscovery.nodeMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm could not find Node.js while checking Codex MCP servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pnpm が Node.js を見つけられず、Codex の MCP サーバーを確認できませんでした。"
+          }
+        }
+      }
+    },
+    "native.assistant.codex.mcpDiscovery.timedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex took too long to check its MCP servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex の MCP サーバーの確認がタイムアウトしました。"
+          }
+        }
+      }
+    },
     "native.assistant.common.mcpTool": {
       "comment": "Placeholders: {server}",
       "extractionState": "manual",
