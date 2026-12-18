@@ -7,6 +7,20 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.4</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.4/MC-Vector_Native_0.0.2-beta.4.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.4
+
+### Bug Fixes
+- wait for Quick Look to close in the Files E2E check
+- show Apple Intelligence&apos;s retried reply below the summary notice
+- keep on-device thread titles in the request&apos;s language
+- use the app&apos;s language for assistant durations and dates</description>
+    <pubDate>Fri, 18 Dec 2026 02:33:41 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.4/MC-Vector_Native_0.0.2-beta.4.zip" sparkle:version="1171" sparkle:shortVersionString="0.0.2-beta.4" length="38919818" type="application/octet-stream" sparkle:edSignature="krLaSfJKUZe1LjRzEb9LtS9X9kEH+asnWdtVzip9HYky3/B1NDGBRsGSFRylfemyk7mLapI0gU478kagtvIuAg==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.3</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.3/MC-Vector_Native_0.0.2-beta.3.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.3
