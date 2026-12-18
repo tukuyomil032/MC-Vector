@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.0.2-beta.4
+
+### Bug Fixes
+- wait for Quick Look to close in the Files E2E check
+- show Apple Intelligence's retried reply below the summary notice
+- keep on-device thread titles in the request's language
+- use the app's language for assistant durations and dates
+
+### Maintenance
+- add release-art parts for conversation history and Apple Intelligence
+- let LIVE-history send its own follow-up and approve cards
+
 ## v0.0.2-beta.3
 
 ### Features
