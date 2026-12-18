@@ -70,6 +70,7 @@ final class AssistantSessions {
             let text = L10n.t(key, arguments)
             return text == key ? nil : text
         }
+        AssistantStrings.locale = { Locale(identifier: L10n.language) }
     }
 
     nonisolated static func key(for serverID: String?) -> String { serverID ?? unboundKey }

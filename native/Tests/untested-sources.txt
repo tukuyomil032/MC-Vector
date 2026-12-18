@@ -58,7 +58,6 @@ AIAssistantUI/Common/AssistantStrings.swift  # tests owed: key lookup and the En
 AIAssistantUI/Common/AttachmentPreview.swift  # SwiftUI view
 AIAssistantUI/Common/AttachmentPreviewPanel.swift  # Quick Look panel
 AIAssistantUI/Common/ChatFont.swift  # font constants
-AIAssistantUI/Common/Components.swift  # SwiftUI components
 AIAssistantUI/Common/Genie.swift  # Metal shader effect
 AIAssistantUI/Common/MCPGlyph.swift  # Core Animation glyph
 AIAssistantUI/Common/RenderBudget.swift  # frame pacing for SwiftUI

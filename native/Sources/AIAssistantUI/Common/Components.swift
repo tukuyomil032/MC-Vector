@@ -71,18 +71,20 @@ enum RelativeTime {
             return t("native.assistant.common.relativeTime.days", "{count}d", ["count": String(Int(seconds / 86_400))])
         default:
             if let day = days.value(for: date) { return day }
-            let day = date.formatted(.dateTime.month(.abbreviated).day())
+            let day = date.formatted(.dateTime.month(.abbreviated).day().locale(AssistantStrings.locale()))
             days.insert(day, for: date)
             return day
         }
     }
 
+    @MainActor
     static func duration(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, Int(interval.rounded())))
             .formatted(
                 .units(
                     allowed: [.seconds, .minutes, .hours], width: .narrow, maximumUnitCount: 2,
-                    fractionalPart: .hide(rounded: .down)))
+                    fractionalPart: .hide(rounded: .down)
+                ).locale(AssistantStrings.locale()))
     }
 }
 
