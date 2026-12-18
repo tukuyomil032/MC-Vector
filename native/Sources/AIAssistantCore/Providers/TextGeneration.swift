@@ -17,10 +17,9 @@ enum TextGeneration {
         if case .appleIntelligence = engine {
             #if canImport(FoundationModels)
                 if #available(macOS 26, *), OnDeviceAvailability.current == .available,
-                    let text = try? await SystemOnDeviceModel.title(for: message),
-                    let title = usable(text),
-                    title.count <= 40,
-                    title.split(whereSeparator: \.isWhitespace).count <= 6
+                    let text = try? await SystemOnDeviceModel.title(
+                        for: message, language: OnDeviceTitle.languageName(of: message)),
+                    let title = OnDeviceTitle.title(from: text, request: message).flatMap(usable)
                 {
                     return title
                 }

@@ -245,14 +245,19 @@ final class FoundationModelsSession: ProviderSession {
             }
         }
 
-        static func title(for message: String) async throws -> String {
+        /// `language` names the request's language ("English"); the small model otherwise
+        /// sometimes answers in another one.
+        static func title(for message: String, language: String?) async throws -> String {
+            let inLanguage = language.map { "in \($0)" } ?? "in the same language as the request"
             let session = LanguageModelSession(
                 instructions: """
-                    Write one short Minecraft conversation title in the same language as the request.
-                    Use at most six words and 40 characters. Reply with only the title.
+                    You name conversations about managing a Minecraft server. Write a title \(inLanguage)
+                    that names the task in the user's request, like "Start the server" or "Installed plugins".
+                    Do not make up a story or a game title. At most six words and 40 characters.
+                    Plain text: no quotes, no Markdown. Reply with only the title.
                     """)
             return try await session.respond(
-                to: String(message.prefix(1_000)),
+                to: "Request:\n\(message.prefix(1_000))",
                 options: GenerationOptions(maximumResponseTokens: 40)
             ).content
         }
