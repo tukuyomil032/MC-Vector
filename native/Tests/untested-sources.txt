@@ -9,6 +9,10 @@ MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two 
 MCVector/Settings/Previews/PluginsPagingThumbnail.swift  # switches between two fixed pictures; the color cycle is decoration
 MCVector/Settings/Previews/SettingsPreviewCanvas.swift  # scales its content to the width and holds palette tokens; a test would only restate the values
 
+FilesKit/FileSystem/FileSystemProvider.swift  # protocols only; LocalFileSystem's tests cover the behaviour they describe
+FilesKit/Icons/FilesIconResolver.swift  # holds two closures; nothing is decided
+FilesKit/Model/FilesFeedback.swift  # protocol and value types only
+
 # AI assistant (modified Droppy Code, AGPL). Ported unchanged in behaviour; the parts with
 # decisions are tested in AIAssistantCoreTests (ChatRuntime, Claude/Codex sessions, MCP config,
 # executable resolver, previews) and MCVectorAssistantTests. TODO: tests owed for the logic files

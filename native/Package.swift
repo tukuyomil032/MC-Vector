@@ -16,6 +16,7 @@ let package = Package(
         .executable(name: "MCVector", targets: ["MCVector"]),
         .library(name: "MCVectorEditorKit", targets: ["MCVectorEditorKit"]),
         .library(name: "MCPKit", targets: ["MCPKit"]),
+        .library(name: "FilesKit", targets: ["FilesKit"]),
         .library(name: "AIAssistantCore", targets: ["AIAssistantCore"]),
         .library(name: "AIAssistantUI", targets: ["AIAssistantUI"]),
     ],
@@ -45,6 +46,15 @@ let package = Package(
         .target(
             name: "MCPKit",
             path: "Sources/MCPKit",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        // The Files view as a library any macOS app can use, MIT. It moves to a repository of its
+        // own, so it must not depend on any other target here.
+        .target(
+            name: "FilesKit",
+            dependencies: [.product(name: "GlassKit", package: "GlassKit")],
+            path: "Sources/FilesKit",
+            exclude: ["LICENSE"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // The AI assistant's chat engine and UI: a modified version of Droppy Code, AGPL-3.0-only
@@ -97,6 +107,7 @@ let package = Package(
             dependencies: [
                 "MCVectorCore",
                 "MCVectorEditorKit",
+                "FilesKit",
                 .product(name: "GlassKit", package: "GlassKit"),
                 "AIAssistantUI",
                 "MCVectorAssistant",
@@ -126,6 +137,12 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
+            name: "FilesKitTests",
+            dependencies: ["FilesKit"],
+            path: "Tests/FilesKitTests",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
             name: "AIAssistantCoreTests",
             dependencies: ["AIAssistantCore"],
             path: "Tests/AIAssistantCoreTests",
@@ -145,7 +162,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MCVectorTests",
-            dependencies: ["MCVector", "MCVectorCore"],
+            dependencies: ["MCVector", "MCVectorCore", "FilesKit"],
             path: "Tests/MCVectorTests"
         ),
         // Tests are laid out like Sources: Sources/<Target>/<path>/Foo.swift is
