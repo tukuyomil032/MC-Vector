@@ -176,45 +176,6 @@
         }
     }
 
-    /// How held glass moves (GlassKit's GlassPressStyle).
-    enum PressVariant: String, PlaygroundVariant {
-        case system, spring, shader
-
-        var title: String {
-            switch self {
-            case .system: playgroundText("標準", "System")
-            case .spring: playgroundText("ばね", "Spring")
-            case .shader: playgroundText("シェーダー", "Shader")
-            }
-        }
-
-        var summary: String {
-            switch self {
-            case .system: playgroundText("Apple の glass だけ（比べるため）", "Only Apple's glass (for comparison)")
-            case .spring:
-                playgroundText(
-                    "押すとふくらんで光る。引っぱると伸びる。離すと一度縮む", "Swells and glows; stretches when dragged; dips on release")
-            case .shader:
-                playgroundText(
-                    "ばねに Metal を足す。中身が引いた方へ曲がり、縁の色がにじみ、引いた側の縁が光る（アプリ全体に効く）",
-                    "Spring plus Metal: contents bend, colors split at the rim, the pulled rim lights (app-wide)")
-            }
-        }
-
-        var style: GlassPressStyle {
-            switch self {
-            case .system: .system
-            case .spring: .spring
-            case .shader: .shader
-            }
-        }
-
-        /// The app-wide choice saved under MCVectorApp.pressStyleKey.
-        static var saved: PressVariant {
-            PressVariant(rawValue: UserDefaults.standard.string(forKey: MCVectorApp.pressStyleKey) ?? "") ?? .spring
-        }
-    }
-
     /// Who melts and tears glass (GlassKit's GlassMeltStyle).
     enum MeltVariant: String, PlaygroundVariant {
         case apple, custom
@@ -238,27 +199,6 @@
         }
 
         var style: GlassMeltStyle { self == .apple ? .system : .custom }
-    }
-
-    /// How the Files breadcrumb draws its crumbs (GlassBreadcrumbBar).
-    enum CrumbLookVariant: String, PlaygroundVariant {
-        case glass, plain
-
-        var title: String {
-            switch self {
-            case .glass: playgroundText("ガラス", "Glass")
-            case .plain: playgroundText("文字だけ", "Plain")
-            }
-        }
-
-        var summary: String {
-            switch self {
-            case .glass: playgroundText("階層ごとに小さなガラス。隣同士はくっつく", "A small glass capsule per crumb; neighbors melt")
-            case .plain: playgroundText("今の帯の見た目のまま、動きとドロップだけ足す", "Today's path bar look, with the motion and drops")
-            }
-        }
-
-        var look: GlassBreadcrumbLook { self == .glass ? .glass : .plain }
     }
 
     /// The Files sample window's state, shared with the Playground's controls.

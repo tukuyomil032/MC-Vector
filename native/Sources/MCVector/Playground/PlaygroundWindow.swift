@@ -4,33 +4,27 @@
     import GlassKit
     import SwiftUI
 
-    /// The UI Playground (debug builds only): every GlassKit part on its own,
-    /// over a colorful backdrop, with switches for the look and the speed.
+    /// The UI Playground (debug builds only): MC-Vector's own parts on their own
+    /// (GlassKit's are in its package's Playground), over a colorful backdrop,
+    /// with switches for the look and the speed.
     struct PlaygroundWindow: View {
         static let windowID = "playground"
-        /// Capture tooling: the part, look and selection to open with.
+        /// Capture tooling: the part and look to open with.
         static var capturePreset: CapturePreset?
-        /// The sliding switches' frames in their window (the segmented sample
-        /// writes them), for clicking them with real mouse events in captures.
-        static var segmentedFrames: [String: CGRect] = [:]
+        /// The server card's frame in its window (the app-wide motion sample
+        /// writes it), for clicking it with real mouse events in captures.
+        static var serverCardFrame: CGRect?
 
         struct CapturePreset {
             let part: PlaygroundPart
             let fallback: Bool
-            var selection: PlaygroundState.Selection
             let isDark: Bool
             var iconStyle: FileIconStyle = .color
             var iconSize = 32.0
             /// Opens the ⌘K palette in this look.
             var palette: PaletteVariant?
-            var press: PressVariant?
-            var melt: MeltVariant?
-            var crumbLook: CrumbLookVariant?
-            /// Starts the Glass Motion autoplay (for recordings).
+            /// Starts the app-wide motion autoplay (for recordings).
             var autoplay = false
-            /// Holds this Files button (and the iOS sample's cast button)
-            /// dragged 200 pt right, for measuring the stretch.
-            var hold: String?
         }
         @State private var state = PlaygroundState()
 
@@ -68,7 +62,6 @@
                 Self.capturePreset = nil
                 state.part = preset.part
                 state.forcesFallback = preset.fallback
-                state.selection = preset.selection
                 state.isDark = preset.isDark
                 state.iconStyle = preset.iconStyle
                 state.iconSize = preset.iconSize
@@ -76,33 +69,10 @@
                     state.palette = palette
                     state.isPaletteOpen = true
                 }
-                if let press = preset.press { state.press = press }
-                if let melt = preset.melt { state.melt = melt }
-                if let look = preset.crumbLook { state.crumbLook = look }
-                if let hold = preset.hold { holdForCapture(hold) }
                 if preset.autoplay {
-                    state.autoplayDelay = 1
                     state.autoplayRepeats = 3
                     state.autoplayRun += 1
                 }
-            }
-        }
-
-        /// thumbleft / thumbright hold the sliding switches' thumbs dragged
-        /// 200 pt out of the strip (the right one on its last segment); any
-        /// other id holds that Files button (and the iOS cast button) 200 pt right.
-        private func holdForCapture(_ hold: String) {
-            let right = CGSize(width: 200, height: 0)
-            switch hold {
-            case "thumbleft":
-                state.filesPress = GlassScriptedPress(
-                    id: GlassSegmentedPicker<String>.thumb, drag: CGSize(width: -200, height: 0))
-            case "thumbright":
-                state.tab = "installed"
-                state.filesPress = GlassScriptedPress(id: GlassSegmentedPicker<String>.thumb, drag: right)
-            default:
-                state.filesPress = GlassScriptedPress(id: hold, drag: right)
-                state.iosPress = GlassScriptedPress(id: "cast", drag: right)
             }
         }
 
