@@ -164,6 +164,8 @@ other states call the actions directly. None of them posts system mouse events,
 so they need no Accessibility grant (only some capture states do). The app
 stays behind the one you are using (`MCVECTOR_BACKGROUND=1`, see
 `BackgroundRun.swift`), so you can keep working while the suite runs.
+Both `e2e.sh` and `capture.sh` start a copy of the app marked `LSUIElement`
+(`native/.build/app-background`), which macOS never puts in front.
 
 ## CI
 

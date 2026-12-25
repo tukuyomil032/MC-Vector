@@ -169,6 +169,26 @@ stop_fixture_servers() {
 }
 
 
+# With MCVECTOR_BACKGROUND=1, points APP and EXE at a copy marked LSUIElement.
+# macOS may put an ordinary app in front between its launch and the moment
+# BackgroundRun takes effect; it never does that with one marked this way.
+use_background_app() {
+  [ "${MCVECTOR_BACKGROUND:-}" = 1 ] || return 0
+  local copy="$BUILD_DIR/app-background/MC-Vector Native.app" identity
+  if [ ! -x "$copy/Contents/MacOS/MCVector" ] || [ "$EXE" -nt "$copy/Contents/Info.plist" ]; then
+    ensure_inside_build "$copy"
+    rm -rf "$copy"
+    mkdir -p "$(dirname "$copy")"
+    cp -Rc "$APP" "$copy"
+    /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$copy/Contents/Info.plist"
+    # The same identity as the app, so its privacy grants still count.
+    identity="$(cat "$BUILD_DIR/stamps/sign-identity" 2>/dev/null || true)"
+    run_logged "codesign-background" codesign --force --timestamp=none --sign "${identity:--}" "$copy"
+  fi
+  APP="$copy"
+  EXE="$copy/Contents/MacOS/MCVector"
+}
+
 # Sets ready (0 timeout, 1 ready, 2 Accessibility required) and pid.
 launch_fixture() {
   local id="$1" data_dir="$2" log_file="$3" timeout="$4"
