@@ -55,6 +55,7 @@ let package = Package(
             dependencies: [.product(name: "GlassKit", package: "GlassKit")],
             path: "Sources/FilesKit",
             exclude: ["LICENSE"],
+            resources: [.process("Resources/Strings")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // The AI assistant's chat engine and UI: a modified version of Droppy Code, AGPL-3.0-only

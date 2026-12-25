@@ -394,15 +394,18 @@ assemble_app() {
     return 1
   fi
   # SwiftPM resource bundles go in Contents/Resources only. Nothing may sit at the .app root
-  # (codesign rejects unsealed contents there), so modules find their bundle through
-  # Bundle.main.resourceURL themselves (AIAssistantUI: AssistantResources.bundle).
-  # Only the bundles the app reads this way are listed: the build folder also holds test
-  # bundles and other packages' bundles that do not belong in the app.
+  # (codesign rejects unsealed contents there), so modules find their bundles through
+  # Bundle.main.resourceURL. Copy only the resource bundles used by the app; the build folder
+  # also holds test bundles and packages that do not belong in the app.
   local resource_name
-  for resource_name in MCVector_AIAssistantUI.bundle; do
+  for resource_name in MCVector_FilesKit.bundle MCVector_AIAssistantUI.bundle; do
     [ -d "$SWIFT_RESOURCE_DIR/$resource_name" ] || continue
     cp -R "$SWIFT_RESOURCE_DIR/$resource_name" "$staged_app/Contents/Resources/" || return 1
   done
+  if [ ! -d "$staged_app/Contents/Resources/MCVector_FilesKit.bundle" ]; then
+    log_fail "FilesKit SwiftPM resource bundle is missing"
+    return 1
+  fi
   if [ ! -d "$staged_app/Contents/Resources/MCVector_AIAssistantUI.bundle" ]; then
     log_fail "AIAssistantUI SwiftPM resource bundle is missing"
     return 1
