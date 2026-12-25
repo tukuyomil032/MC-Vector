@@ -19,6 +19,10 @@
             let ignoreFlag: @convention(block) (NSApplication, Bool) -> Void = { _, _ in }
             let yes: @convention(block) (NSObject) -> Bool = { _ in true }
             let isFront: @convention(block) (NSWindow) -> Bool = { $0.isVisible && $0.attachedSheet == nil }
+            // Without a Dock icon, macOS does not pick this app when the one in front quits or hides.
+            NotificationCenter.default.addObserver(
+                forName: NSApplication.willFinishLaunchingNotification, object: nil, queue: nil
+            ) { _ in MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) } }
             replace("activate", of: NSApplication.self, with: ignore)
             replace("activateIgnoringOtherApps:", of: NSApplication.self, with: ignoreFlag)
             replace("isActive", of: NSApplication.self, with: yes)
