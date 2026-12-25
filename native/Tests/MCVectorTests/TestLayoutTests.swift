@@ -55,7 +55,7 @@ struct TestLayoutTests {
         #expect(
             Self.testPath(for: "MCVector/Files/FilesActions+Undo.swift")
                 == "Tests/MCVectorTests/Files/FilesActions+UndoTests.swift")
-        #expect(Self.testPath(for: "GlassKit/GlassTuning.swift") == "Tests/GlassKitTests/GlassTuningTests.swift")
+        #expect(Self.testPath(for: "MCPKit/MCPKit.swift") == "Tests/MCPKitTests/MCPKitTests.swift")
     }
 
     @Test func everySourceHasATestOrAReason() {

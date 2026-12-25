@@ -85,7 +85,7 @@ struct L10nTests {
         #expect(mismatched.isEmpty, "\(mismatched.sorted().prefix(20))")
     }
 
-    @Test(arguments: ["MCVector", "GlassKit", "MCVectorCore"])
+    @Test(arguments: ["MCVector", "MCVectorCore"])
     func everyKeyTheCodeUsesIsInTheCatalog(module: String) {
         let keys = StringCatalog.literalKeys(inModule: module)
         let missing = keys.filter { StringCatalog.entries[$0.key] == nil }

@@ -1,5 +1,5 @@
 {
-  "originHash" : "74cb9010d980443c4ffacbaf0362b6d85aa9d1fcbc11af9b3351310df49b7030",
+  "originHash" : "f35e0e93b248ef4a324a1b01917419817a67d4bde5a98c36b528ff11dd52739b",
   "pins" : [
     {
       "identity" : "coretextswift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "833177201d6421e6322296f39fce6ff6ae52618a",
         "version" : "0.2.0"
+      }
+    },
+    {
+      "identity" : "glasskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tukuyomil032/GlassKit",
+      "state" : {
+        "revision" : "985a5ea11454c72b9e5672070a07f7db8ea60ff7",
+        "version" : "0.2.1"
       }
     },
     {
@@ -86,8 +95,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ChimeHQ/SwiftTreeSitter",
       "state" : {
-        "revision" : "08ef81eb8620617b55b08868126707ad72bf754f",
-        "version" : "0.25.0"
+        "revision" : "f97df585296977d8fcaf644cbde567151d1367b8",
+        "version" : "0.10.0"
       }
     },
     {

@@ -15,7 +15,6 @@ let package = Package(
     products: [
         .executable(name: "MCVector", targets: ["MCVector"]),
         .library(name: "MCVectorEditorKit", targets: ["MCVectorEditorKit"]),
-        .library(name: "GlassKit", targets: ["GlassKit"]),
         .library(name: "MCPKit", targets: ["MCPKit"]),
         .library(name: "AIAssistantCore", targets: ["AIAssistantCore"]),
         .library(name: "AIAssistantUI", targets: ["AIAssistantUI"]),
@@ -32,19 +31,13 @@ let package = Package(
             url: "https://github.com/krzyzanowskim/STTextView-Plugin-Neon",
             revision: "5a30db4ce7908a5414e7b499e2379bdc49991cd1"
         ),
+        // GlassKit is 0.x, so minor releases may break compatibility.
+        .package(url: "https://github.com/tukuyomil032/GlassKit", .upToNextMinor(from: "0.2.1")),
     ],
     targets: [
         .target(
             name: "MCVectorEditorKit",
             path: "Sources/MCVectorEditorKit",
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
-        // Liquid Glass controls (with a macOS 15 fallback) and the app's shared motion.
-        .target(
-            name: "GlassKit",
-            path: "Sources/GlassKit",
-            // build.sh compiles the Metal shaders into the app's Contents/Resources.
-            exclude: ["Shaders"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         // A small localhost MCP server (Streamable HTTP over Network.framework) the AI assistant's
@@ -104,7 +97,7 @@ let package = Package(
             dependencies: [
                 "MCVectorCore",
                 "MCVectorEditorKit",
-                "GlassKit",
+                .product(name: "GlassKit", package: "GlassKit"),
                 "AIAssistantUI",
                 "MCVectorAssistant",
                 .product(name: "Sparkle", package: "Sparkle"),
@@ -124,12 +117,6 @@ let package = Package(
             dependencies: ["MCVectorEditorKit"],
             path: "Tests/MCVectorEditorKitTests",
             resources: [.copy("Fixtures")],
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
-        .testTarget(
-            name: "GlassKitTests",
-            dependencies: ["GlassKit"],
-            path: "Tests/GlassKitTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
