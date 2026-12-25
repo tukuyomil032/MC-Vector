@@ -160,7 +160,9 @@ window restoration across two direct executable launches and graceful quits;
 navigation checks routes and Settings; verification states emit explicit
 success/failure checks for server, file, and editor operations. None of them
 posts system mouse events, so they need no Accessibility grant (only some
-capture states do).
+capture states do). The app
+stays behind the one you are using (`MCVECTOR_BACKGROUND=1`, see
+`BackgroundRun.swift`), so you can keep working while the suite runs.
 
 ## CI
 

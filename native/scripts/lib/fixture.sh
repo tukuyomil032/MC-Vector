@@ -187,7 +187,10 @@ launch_fixture() {
   while IFS= read -r pair; do
     [ -n "$pair" ] && stress_env+=(--env "$pair")
   done < <(env | rg '^(STRESS|LIVE)_' || true)
-  if ! open -n -F "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
+  # MCVECTOR_BACKGROUND=1 (e2e.sh) keeps the app behind the one in use.
+  local open_flags=(-n -F)
+  if [ "${MCVECTOR_BACKGROUND:-}" = 1 ]; then open_flags+=(-g --env MCVECTOR_BACKGROUND=1); fi
+  if ! open "${open_flags[@]}" "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
     --env "MC_VECTOR_E2E=1" ${stress_env[@]+"${stress_env[@]}"} \
     --env "MCVECTOR_DEBUG_JAVA=$java_override" --env "MCVECTOR_GLASS_LOG=${MCVECTOR_GLASS_LOG:-}" \
     --args --capture-state "$id" 2>>"$log_file"; then

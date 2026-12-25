@@ -51,6 +51,8 @@ APP="$BUILD_DIR/app/MC-Vector Native.app"
 EXE="$APP/Contents/MacOS/MCVector"
 init_fixture_run
 write_stand_in_java
+# The checks leave the front to whoever is using the Mac.
+export MCVECTOR_BACKGROUND=1
 if [ "$NO_BUILD" -eq 0 ]; then "$NATIVE_DIR/build.sh"; fi
 if [ ! -x "$EXE" ]; then log_fail "App not found: $APP (run native/build.sh)"; exit 2; fi
 if [ "${#IDS[@]}" -eq 0 ]; then

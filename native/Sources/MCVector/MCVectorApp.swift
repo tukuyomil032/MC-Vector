@@ -16,6 +16,7 @@ enum Launcher {
         Preflight.run()
         #if DEBUG
             if PartsRenderer.isRequested { PartsRenderer.runAndExit() }
+            if BackgroundRun.isRequested(ProcessInfo.processInfo.environment) { BackgroundRun.start() }
         #endif
         MCVectorApp.main()
     }
