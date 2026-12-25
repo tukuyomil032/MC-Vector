@@ -251,7 +251,7 @@ struct BackupsView: View {
         .padding(.vertical, 12)
     }
 
-    private static var createTitle: String {
+    static var createTitle: String {
         let text = L10n.t("backups.createButton")
         return text.hasPrefix("+ ") ? String(text.dropFirst(2)) : text
     }

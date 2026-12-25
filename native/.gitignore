@@ -16,3 +16,6 @@ xcuserdata/
 
 # Committed on purpose (REPO-007): Package.resolved, Sources/MCVectorCore/Generated/,
 # Sources/MCVectorFFI/ (generated header + hand-written module.modulemap).
+
+# Link made by `swift package edit GlassKit` (see README.md).
+/Packages/GlassKit

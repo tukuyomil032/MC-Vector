@@ -9,8 +9,8 @@
         /// PLAYGROUND-<part>[-option…]: the UI Playground on one part, in front of
         /// the main window. Options, in any order: light (dark otherwise),
         /// macos15, simple (SF Symbol icons; colored otherwise) and small (20 pt
-        /// icons). The morphing bar opens with several items selected. The
-        /// assistant part also takes its sample's page (mark, cards, settings…).
+        /// icons). The assistant part also takes its sample's page (mark, cards,
+        /// settings…).
         @MainActor
         static func showPlayground(_ id: String) async {
             let words = id.dropFirst("PLAYGROUND-".count).split(separator: "-").map(String.init)
@@ -25,7 +25,7 @@
                 UserDefaults.standard.removeObject(forKey: key)
             }
             var preset = PlaygroundWindow.CapturePreset(
-                part: part, fallback: options.contains("macos15"), selection: .many,
+                part: part, fallback: options.contains("macos15"),
                 isDark: !options.contains("light"))
             applyVariants(options, to: &preset)
             PlaygroundWindow.capturePreset = preset
@@ -53,10 +53,6 @@
                 }
             guard let sampleID else {
                 playground.makeKeyAndOrderFront(nil)
-                // "click": real mouse clicks while capture.sh records (CAPTURE_RECORD).
-                if options.contains("click") { Task { await clickSegmentEnds(in: playground, id: id) } }
-                // "dentdrag": real drags onto a folder and a crumb (breadcrumbs page).
-                if options.contains("dentdrag") { Task { await dragOntoCrumbs(in: playground, id: id) } }
                 // "cardclick": opens the server card's popover (app-wide motion page).
                 if options.contains("cardclick") { Task { await clickServerCard(in: playground, id: id) } }
                 return
@@ -138,12 +134,8 @@
                 if let variant = FinderIconVariant(rawValue: word) { files.finderIcon = variant }
                 if let selection = PlaygroundState.Selection(rawValue: word) {
                     files.selection = selection
-                    preset.selection = selection
                 }
                 if let variant = PaletteVariant(rawValue: word) { preset.palette = variant }
-                if let variant = PressVariant(rawValue: word) { preset.press = variant }
-                if let variant = MeltVariant(rawValue: word) { preset.melt = variant }
-                if let variant = CrumbLookVariant(rawValue: word) { preset.crumbLook = variant }
                 if preset.part == .assistant, let part = AssistantSample.Part(rawValue: word) {
                     AssistantSample.capturePart = part
                 }
@@ -151,8 +143,7 @@
             }
         }
 
-        /// autoplay starts the Glass Motion autoplay; hold<id> holds that Files
-        /// button dragged 200 pt right (for measuring the stretch).
+        /// autoplay starts the app-wide motion autoplay.
         @MainActor
         private static func applyMotion(_ word: String, to preset: inout PlaygroundWindow.CapturePreset) {
             if word == "simple" { preset.iconStyle = .simple }
@@ -160,7 +151,6 @@
             if word == "autoplay" { preset.autoplay = true }
             // standard / own also pick the Finder-style toolbar window's host.
             if let host = FinderHostVariant(rawValue: word) { PlaygroundFilesState.shared.finderHost = host }
-            if word.hasPrefix("hold"), word.count > 4 { preset.hold = String(word.dropFirst(4)) }
         }
     }
 #endif

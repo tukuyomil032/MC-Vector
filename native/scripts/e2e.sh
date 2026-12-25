@@ -17,7 +17,7 @@ OFFLINE=0
 # States that reach the internet: real server jar downloads (create) and a
 # real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
 # network states here.
-NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-real-paper VERIFY-real-paper-dashboard)
+NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard)
 # Shared fixture helper reads FIXTURE.
 # shellcheck disable=SC2034
 FIXTURE=e2e
@@ -51,6 +51,8 @@ APP="$BUILD_DIR/app/MC-Vector Native.app"
 EXE="$APP/Contents/MacOS/MCVector"
 init_fixture_run
 write_stand_in_java
+# The checks leave the front to whoever is using the Mac.
+export MCVECTOR_BACKGROUND=1
 if [ "$NO_BUILD" -eq 0 ]; then "$NATIVE_DIR/build.sh"; fi
 if [ ! -x "$EXE" ]; then log_fail "App not found: $APP (run native/build.sh)"; exit 2; fi
 if [ "${#IDS[@]}" -eq 0 ]; then

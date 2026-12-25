@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#if DEBUG
+    import AppKit
+    import MCVectorCore
+    import SwiftUI
+
+    /// Presses buttons with mouse events at their place on screen. The other
+    /// states call the actions directly, so a button that takes no clicks
+    /// passes them.
+    extension CaptureState {
+        static func verifyButtonClicks(_ id: String, app: AppState, feedback: FeedbackCenter) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+                check("main window", false, "none")
+                return
+            }
+            // SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
+            NSApp.perform(
+                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
+                with: "AXEnhancedUserInterface")
+            if id == "VERIFY-clicks-plugins" {
+                await verifyInstallClick(app: app, in: main)
+                return
+            }
+
+            app.navigate(to: .console)
+            await click(L10n.t("nav.addServer"), in: main, opens: { app.activeSheet == .addServerChoice })
+            app.activeSheet = nil
+            _ = await waitForCaptureCondition { main.attachedSheet == nil }
+
+            await click(
+                L10n.t("console.actions.find"), in: main,
+                opens: { button(L10n.t("console.search.regex"), in: main) != nil })
+            await click(
+                L10n.t("common.close"), in: main,
+                opens: { button(L10n.t("console.search.regex"), in: main) == nil })
+            // No log lines yet: a toast says so instead of the save panel.
+            await click(
+                L10n.t("console.actions.saveLogs"), in: main,
+                opens: { feedback.toast?.title == L10n.t("console.toast.noLogsToSave") })
+
+            await makeSampleBackups(serverID: "server-1")
+            app.navigate(to: .backups)
+            for title in [
+                BackupsView.createTitle, L10n.t("backups.actions.restore"), L10n.t("backups.actions.tag"),
+                L10n.t("common.delete"),
+            ] {
+                await click(title, in: main, opens: { main.attachedSheet != nil || feedback.modal != nil })
+                feedback.finishConfirm(false)
+                await pressEscape(onSheetOf: main)
+            }
+
+            // Nothing typed: Add puts the caret in its field.
+            app.navigate(to: .users)
+            await click(
+                L10n.t("users.actions.add"), in: main,
+                opens: { (main.firstResponder as? NSTextView)?.isFieldEditor == true })
+
+            ProxyView.capturePreset = .selectAll
+            app.navigate(to: .proxy)
+            await click(L10n.t("proxySetup.buildNetwork"), in: main, opens: { feedback.modal != nil })
+            feedback.finishConfirm(false)
+            _ = await waitForCaptureCondition { main.attachedSheet == nil }
+            await click(L10n.t("proxySetup.viewHelp"), in: main, opens: { app.route == .proxyHelp })
+        }
+
+        /// The Install button on the first card of a real search.
+        private static func verifyInstallClick(app: AppState, in main: NSWindow) async {
+            PluginsView.capturePreset = .init(tab: .browse, selectFirst: false, installFirst: false)
+            app.navigate(to: .plugins)
+            let title = L10n.t("plugins.install.button")
+            _ = await waitForCaptureCondition(attempts: 150) { button(title, in: main) != nil }
+            let before = buttons(title, in: main).count
+            // A card being installed shows its progress in place of the button.
+            await click(
+                title, in: main, opens: { buttons(title, in: main).count < before || main.attachedSheet != nil })
+        }
+
+        /// Closes a sheet the way a person does. Ending it from AppKit leaves
+        /// SwiftUI's state open, and the sheet comes straight back.
+        private static func pressEscape(onSheetOf window: NSWindow) async {
+            if let sheet = window.attachedSheet,
+                let event = NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: sheet.windowNumber, context: nil, characters: "\u{1B}",
+                    charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53)
+            {
+                NSApp.sendEvent(event)
+            }
+            _ = await waitForCaptureCondition { window.attachedSheet == nil }
+        }
+
+        /// Clicks the button called `title` once and checks what it opens.
+        private static func click(_ title: String, in window: NSWindow, opens: () -> Bool) async {
+            guard await waitForCaptureCondition({ button(title, in: window) != nil }) else {
+                check("click \(title)", false, "button not found")
+                return
+            }
+            // Lets the screen's entrance finish, so the button is where it will be clicked.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard let frame = button(title, in: window) else {
+                check("click \(title)", false, "button went away")
+                return
+            }
+            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
+            check("not yet open: \(title)", !opens(), "already open before the click")
+            // Sent to the window, not posted to the system: needs no permission on CI.
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                {
+                    window.sendEvent(event)
+                }
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+            check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
+        }
+
+        private static func button(_ title: String, in window: NSWindow) -> CGRect? {
+            buttons(title, in: window).first
+        }
+
+        /// Screen frames of the enabled buttons called `title` in the window's accessibility tree.
+        private static func buttons(_ title: String, in window: NSWindow) -> [CGRect] {
+            var found: [CGRect] = []
+            var queue: [NSObject] = [window]
+            while !queue.isEmpty {
+                let element = queue.removeFirst()
+                if accessibility("Role", of: element) as? String == NSAccessibility.Role.button.rawValue,
+                    accessibility("Enabled", of: element, getter: "isAccessibilityEnabled") as? Bool != false,
+                    ["Label", "Title"].contains(where: { accessibility($0, of: element) as? String == title }),
+                    let frame = (accessibility("Frame", of: element) as? NSValue)?.rectValue
+                {
+                    found.append(frame)
+                }
+                queue += (accessibility("Children", of: element) as? [Any] ?? []).compactMap { $0 as? NSObject }
+            }
+            return found
+        }
+
+        /// SwiftUI's accessibility nodes answer NSAccessibility's methods
+        /// without conforming to its protocol in Swift, so they are asked by name.
+        private static func accessibility(_ name: String, of element: NSObject, getter: String? = nil) -> Any? {
+            let key = "accessibility" + name
+            guard element.responds(to: NSSelectorFromString(getter ?? key)) else { return nil }
+            return element.value(forKey: key)
+        }
+    }
+#endif

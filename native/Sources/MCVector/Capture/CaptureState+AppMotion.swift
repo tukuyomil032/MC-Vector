@@ -15,7 +15,7 @@
                 return
             }
             try? await Task.sleep(for: .milliseconds(1500))
-            guard let card = PlaygroundWindow.segmentedFrames["serverCard"], let content = window.contentView else {
+            guard let card = PlaygroundWindow.serverCardFrame, let content = window.contentView else {
                 signal("[capture] server card frame missing: \(id)")
                 return
             }

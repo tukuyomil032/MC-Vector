@@ -35,6 +35,23 @@ Everything — Cargo output, SwiftPM build and cache, temp files, the `.app` —
 
 Do not build with plain `swift build` or Xcode: the Swift package links the Rust static library that `build.sh` produces.
 
+## Working on GlassKit
+
+The glass controls come from the [GlassKit](https://github.com/tukuyomil032/GlassKit) package. To try changes to it in this app before they are released, point the build at your own checkout (run from the repository root):
+
+```sh
+swift package --package-path native --scratch-path native/.build/swift edit GlassKit --path /path/to/GlassKit
+native/build.sh
+```
+
+`build.sh` now compiles that checkout. Both path options are needed: without them SwiftPM does not change the build that `build.sh` runs. While editing, `native/Packages/GlassKit` is a link to your checkout; git ignores it.
+
+Go back to the released version with:
+
+```sh
+swift package --package-path native --scratch-path native/.build/swift unedit GlassKit
+```
+
 ## Updates (Sparkle)
 
 The Native app uses Sparkle 2.10.1 and the appcast at
@@ -137,13 +154,16 @@ The default suite runs `E2E-relaunch`, `E2E-navigate`, and every `VERIFY-*`
 state except `VERIFY-real-*`. `--all` includes the real Paper states, which
 require network access and a compatible Java installation. `--offline` skips
 every state that reaches the internet (`NETWORK_IDS` in `e2e.sh`: the server
-jar downloads of `VERIFY-create-paper`, `-vanilla` and `-cancel`, and
-`VERIFY-real-*`) and lists them as `SKIP`. Relaunch checks
+jar downloads of `VERIFY-create-paper`, `-vanilla` and `-cancel`, the plugin
+search of `VERIFY-clicks-plugins`, and `VERIFY-real-*`) and lists them as `SKIP`. Relaunch checks
 window restoration across two direct executable launches and graceful quits;
 navigation checks routes and Settings; verification states emit explicit
-success/failure checks for server, file, and editor operations. None of them
-posts system mouse events, so they need no Accessibility grant (only some
-capture states do).
+success/failure checks for server, file, and editor operations. `VERIFY-clicks`
+presses the glass buttons with mouse events sent to the app's own window; the
+other states call the actions directly. None of them posts system mouse events,
+so they need no Accessibility grant (only some capture states do). The app
+stays behind the one you are using (`MCVECTOR_BACKGROUND=1`, see
+`BackgroundRun.swift`), so you can keep working while the suite runs.
 
 ## CI
 

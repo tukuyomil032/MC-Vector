@@ -48,6 +48,8 @@
                 "VERIFY-create-vanilla", "VERIFY-create-cancel", "VERIFY-import", "VERIFY-start-stop", "VERIFY-crash",
                 "VERIFY-real-paper", "VERIFY-real-paper-dashboard", "VERIFY-template":
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
+            case "VERIFY-clicks", "VERIFY-clicks-plugins":
+                await verifyButtonClicks(id, app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
@@ -568,7 +570,7 @@
         }
 
         /// Two real backups of the fixture server, one tagged with a note.
-        private static func makeSampleBackups(serverID: String) async {
+        static func makeSampleBackups(serverID: String) async {
             for name in ["before-update.zip", "nightly.zip"] {
                 do {
                     let outcome = try await CoreClient.createBackup(

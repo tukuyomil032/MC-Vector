@@ -71,7 +71,7 @@
                     $0.frame(in: .global)
                 } action: {
                     // Where the card capture clicks.
-                    PlaygroundWindow.segmentedFrames["serverCard"] = $0
+                    PlaygroundWindow.serverCardFrame = $0
                 }
             }
         }
