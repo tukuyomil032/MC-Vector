@@ -154,13 +154,14 @@ The default suite runs `E2E-relaunch`, `E2E-navigate`, and every `VERIFY-*`
 state except `VERIFY-real-*`. `--all` includes the real Paper states, which
 require network access and a compatible Java installation. `--offline` skips
 every state that reaches the internet (`NETWORK_IDS` in `e2e.sh`: the server
-jar downloads of `VERIFY-create-paper`, `-vanilla` and `-cancel`, and
-`VERIFY-real-*`) and lists them as `SKIP`. Relaunch checks
+jar downloads of `VERIFY-create-paper`, `-vanilla` and `-cancel`, the plugin
+search of `VERIFY-clicks-plugins`, and `VERIFY-real-*`) and lists them as `SKIP`. Relaunch checks
 window restoration across two direct executable launches and graceful quits;
 navigation checks routes and Settings; verification states emit explicit
-success/failure checks for server, file, and editor operations. None of them
-posts system mouse events, so they need no Accessibility grant (only some
-capture states do). The app
+success/failure checks for server, file, and editor operations. `VERIFY-clicks`
+presses the glass buttons with mouse events sent to the app's own window; the
+other states call the actions directly. None of them posts system mouse events,
+so they need no Accessibility grant (only some capture states do). The app
 stays behind the one you are using (`MCVECTOR_BACKGROUND=1`, see
 `BackgroundRun.swift`), so you can keep working while the suite runs.
 
