@@ -13,6 +13,10 @@
                 check("main window", false, "none")
                 return
             }
+            // SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
+            NSApp.perform(
+                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
+                with: "AXEnhancedUserInterface")
             if id == "VERIFY-clicks-plugins" {
                 await verifyInstallClick(app: app, in: main)
                 return
