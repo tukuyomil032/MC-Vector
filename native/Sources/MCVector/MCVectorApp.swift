@@ -66,10 +66,6 @@ struct MCVectorApp: App {
     @State private var updater: AppUpdater
     /// Whether the AI assistant is open, and in the main window's panel or its own window.
     @State private var assistant = AssistantPresentation()
-    /// How held glass moves, app-wide. The UI Playground's Motion switch sets
-    /// it while spring and shader are being compared.
-    @AppStorage(Self.pressStyleKey) private var pressStyle = GlassPressStyle.spring
-    nonisolated static let pressStyleKey = "glass.pressStyle"
     /// Haptic taps when glass splits or joins (Settings > General, off by default).
     @AppStorage(Self.glassHapticsKey) private var glassHaptics = false
     nonisolated static let glassHapticsKey = "glass.haptics"
@@ -140,8 +136,7 @@ struct MCVectorApp: App {
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
-                .environment(\.glassPressStyle, pressStyle)
-                .environment(\.glassHaptics, glassHaptics)
+                .appGlass(haptics: glassHaptics)
                 .onAppear { appDelegate.attach(app: app, feedback: feedback, runtime: runtime) }
         }
         .defaultSize(width: 1200, height: 800)
@@ -165,8 +160,7 @@ struct MCVectorApp: App {
                 .environment(updater)
                 .environment(assistant)
                 .environment(\.locale, Locale(identifier: L10n.language))
-                .environment(\.glassPressStyle, pressStyle)
-                .environment(\.glassHaptics, glassHaptics)
+                .appGlass(haptics: glassHaptics)
         }
         .defaultSize(width: 900, height: 680)
         .windowToolbarStyle(.unified)
@@ -181,21 +175,19 @@ struct MCVectorApp: App {
                 .environment(runtime)
                 .environment(assistant)
                 .environment(\.locale, Locale(identifier: L10n.language))
-                .environment(\.glassPressStyle, pressStyle)
-                .environment(\.glassHaptics, glassHaptics)
+                .appGlass(haptics: glassHaptics)
         }
         .defaultSize(width: 560, height: 760)
         .windowResizability(.contentMinSize)
         .restorationBehavior(.disabled)
 
         #if DEBUG
-            // Develop › UI Playground (⌥⌘P): GlassKit's parts on their own.
+            // Develop › UI Playground (⌥⌘P): MC-Vector's own parts on their own.
             Window("UI Playground", id: PlaygroundWindow.windowID) {
                 PlaygroundWindow()
                     .environment(assistant)
                     .environment(\.locale, Locale(identifier: L10n.language))
-                    .environment(\.glassPressStyle, pressStyle)
-                    .environment(\.glassHaptics, glassHaptics)
+                    .appGlass(haptics: glassHaptics)
             }
             .defaultSize(width: 1180, height: 760)
             .restorationBehavior(.disabled)
@@ -204,8 +196,7 @@ struct MCVectorApp: App {
             Window("Files Sample", id: FilesSampleWindow.windowID) {
                 FilesSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
-                    .environment(\.glassPressStyle, pressStyle)
-                    .environment(\.glassHaptics, glassHaptics)
+                    .appGlass(haptics: glassHaptics)
             }
             .defaultSize(width: 1100, height: 720)
             .restorationBehavior(.disabled)
@@ -214,8 +205,7 @@ struct MCVectorApp: App {
             Window("Finder-Style Toolbar", id: FinderToolbarSampleWindow.windowID) {
                 FinderToolbarSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
-                    .environment(\.glassPressStyle, pressStyle)
-                    .environment(\.glassHaptics, glassHaptics)
+                    .appGlass(haptics: glassHaptics)
             }
             .defaultSize(width: 1100, height: 720)
             .restorationBehavior(.disabled)
