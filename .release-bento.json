@@ -29,7 +29,10 @@
       "Backups",
       "Finder",
       "Apple Intelligence",
-      "macOS 15"
+      "macOS 15",
+      "FilesKit",
+      "GlassKit",
+      "Get Info"
     ]
   },
   "hero": { "backdrop": ["aurora"], "wallpaper": null, "recipe": "glass-milky", "focus_y": 0.55 },
@@ -43,7 +46,7 @@
   "capture": {
     "command": "native/scripts/parts.sh --locale {locale} {ids}",
     "list": "native/scripts/parts.sh --list",
-    "notes": "Writes native/.build/parts/<locale>/<id>.png and parts.json. Builds the debug app first (add --no-build to skip). Window, toolbar and popover parts need Screen Recording for the terminal; toolbar drags need Accessibility for the debug app. Chat parts use the newest saved conversation of server-1 (--thread). New parts go in native/Sources/MCVector/Capture/Parts/PartsCatalog.swift with a test in PartsCatalogTests."
+    "notes": "Writes native/.build/parts/<locale>/<id>.png and parts.json. Files and plugin search parts use --fixture release (a server that looks in use). Builds the debug app first (add --no-build to skip). Window, toolbar and popover parts need Screen Recording for the terminal; toolbar drags need Accessibility for the debug app. Chat parts use the newest saved conversation of server-1 (--thread). New parts go in native/Sources/MCVector/Capture/Parts/PartsCatalog.swift with a test in PartsCatalogTests."
   },
   "icons": { "palette": ["#0A84FF", "#5AC8FA", "#BF5AF2"], "weight": "semibold", "size": 300 },
   "releases": [
@@ -111,6 +114,27 @@
         { "id": "search", "label": "Search, pin and rename", "kind": "icon-row" },
         { "id": "popover", "label": "History in the panel", "kind": "render-beside" },
         { "id": "summarized", "label": "Long chats keep going", "kind": "render-float" }
+      ]
+    },
+    {
+      "version": "0.0.2-beta.5",
+      "date": "2026-12-26",
+      "template": "mcv-beta5-b",
+      "template_file": "native/.build/release-art/0.0.2-beta.5/template-b.json",
+      "image": "native/.build/release-art/0.0.2-beta.5/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        { "id": "grouped", "label": "Grouped by kind", "kind": "render-float" },
+        { "id": "info", "label": "Get Info on any file", "kind": "render-float" },
+        { "id": "fileskit", "label": "FilesKit is open source", "kind": "icon-beside" },
+        { "id": "glasskit", "label": "GlassKit is open source", "kind": "icon-beside" },
+        { "id": "columns", "label": "Files, now on FilesKit", "kind": "render-float" },
+        { "id": "world", "label": "World details at a glance", "kind": "render-float" },
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" },
+        { "id": "zip", "label": "Empty folders stay in zips", "kind": "icon-row" },
+        { "id": "search", "label": "No mixed search results", "kind": "render-float" },
+        { "id": "rename", "label": "Rename keeps the extension", "kind": "render-float" },
+        { "id": "buttons", "label": "Buttons respond again", "kind": "render-beside" }
       ]
     }
   ]
