@@ -7,6 +7,17 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.5</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.5/MC-Vector_Native_0.0.2-beta.5.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.5
+
+### Bug Fixes
+- resolve Node.js for Codex MCP discovery in Native (#325)</description>
+    <pubDate>Sat, 26 Dec 2026 10:43:36 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.5/MC-Vector_Native_0.0.2-beta.5.zip" sparkle:version="1177" sparkle:shortVersionString="0.0.2-beta.5" length="39557233" type="application/octet-stream" sparkle:edSignature="/LGAQjY+fJlDmqR1w8w1qTgIJl+LKpBvCszeww39mmJ6esmGXe4PQcgEecs7zW5BfzhFzNZJ47A99BdfmG/nCA==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.4</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.4/MC-Vector_Native_0.0.2-beta.4.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.4
