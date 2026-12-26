@@ -325,6 +325,49 @@ mod tests {
         assert_eq!(std::fs::read(outside).unwrap(), b"outside data");
     }
 
+    /// Zips `names` from `root` and returns the archive's entry names, sorted.
+    fn zipped_names(root: &std::path::Path, names: &[&str]) -> Vec<String> {
+        let destination = root.join("archive.zip");
+        let sources = names.iter().map(|name| root.join(name)).collect();
+        compress_items(sources, destination.clone()).unwrap();
+        let archive = zip::ZipArchive::new(std::fs::File::open(destination).unwrap()).unwrap();
+        let mut entries: Vec<String> = archive
+            .file_names()
+            .map(|name| name.unwrap().into_owned())
+            .collect();
+        entries.sort();
+        entries
+    }
+
+    #[test]
+    fn compress_items_keeps_a_selected_empty_folder() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("empty")).unwrap();
+        assert_eq!(zipped_names(root.path(), &["empty"]), ["empty/"]);
+    }
+
+    #[test]
+    fn compress_items_keeps_an_empty_folder_beside_a_file() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("empty")).unwrap();
+        std::fs::write(root.path().join("a.txt"), "a").unwrap();
+        assert_eq!(
+            zipped_names(root.path(), &["empty", "a.txt"]),
+            ["a.txt", "empty/"]
+        );
+    }
+
+    #[test]
+    fn compress_items_lists_a_folder_and_its_nested_empty_folder_once() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("world/empty")).unwrap();
+        std::fs::write(root.path().join("world/level.dat"), "x").unwrap();
+        assert_eq!(
+            zipped_names(root.path(), &["world"]),
+            ["world/", "world/empty/", "world/level.dat"]
+        );
+    }
+
     #[test]
     fn compress_items_maps_a_missing_source_to_backup_io() {
         let root = tempfile::tempdir().unwrap();

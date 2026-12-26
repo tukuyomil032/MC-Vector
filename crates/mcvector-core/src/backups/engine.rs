@@ -2304,7 +2304,8 @@ pub(super) fn compress_item(sources: Vec<PathBuf>, destination: PathBuf) -> Resu
                         .map_err(|error| format!("Failed to resolve archive root: {error}"))?;
                 let entries = collect_files(source)
                     .map_err(|error| format!("Failed to collect files: {error}"))?;
-                for entry in entries {
+                // The folder itself goes in too, or an empty one would be missing.
+                for entry in std::iter::once(containment_root.clone()).chain(entries) {
                     append_source_entry(
                         zip,
                         &entry,
