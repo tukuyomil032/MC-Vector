@@ -5,9 +5,9 @@
     import GlassKit
 
     extension CaptureState {
-        /// Records real pointer events against the Own Finder-style toolbar.
+        /// Records real pointer events against the Files sample window's toolbar.
         @MainActor
-        static func captureFinderToolbar(_ action: String, in window: NSWindow, id: String) async {
+        static func captureFilesToolbar(_ action: String, in window: NSWindow, id: String) async {
             guard GlassDebug.sink != nil else { return }
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             guard AXIsProcessTrustedWithOptions(options) else {
@@ -62,12 +62,8 @@
                 await pressEscape(id: id)
                 await captureWait(600, step: "toolbar gap context menu dismissed", id: id)
             case "dragedit":
-                guard PlaygroundFilesState.shared.finderHost == .own else {
-                    GlassDebug.log("capture", "id=\(id) drag edit skipped; host is not own")
-                    return
-                }
-                PlaygroundFilesState.shared.ownCustomizeRequest += 1
-                GlassDebug.log("capture", "id=\(id) ownCustomizeRequest incremented")
+                FilesSampleWindow.model.isCustomizingToolbar = true
+                GlassDebug.log("capture", "id=\(id) customize toolbar opened")
                 await captureWait(800, step: "own editor open", id: id)
                 guard
                     let trash = GlassDebug.slotScreenRect(for: "trash", in: window),
@@ -102,7 +98,7 @@
             case "editmotion":
                 await editMotion(in: window, id: id)
             default:
-                GlassDebug.log("capture", "id=\(id) unknown Finder toolbar action=\(action)")
+                GlassDebug.log("capture", "id=\(id) unknown Files toolbar action=\(action)")
             }
             GlassDebug.log("capture", "id=\(id) action=\(action) done")
         }
@@ -159,7 +155,7 @@
         /// small move (a press there used to stay held), then drags one.
         @MainActor
         private static func editPress(in window: NSWindow, id: String) async {
-            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            FilesSampleWindow.model.isCustomizingToolbar = true
             await captureWait(900, step: "own editor open", id: id)
             for slot in ["group", "trash"] {
                 guard let rect = GlassDebug.slotScreenRect(for: slot, in: window) else {
@@ -184,7 +180,7 @@
         /// shows), then drags Trash back onto the palette to take it off.
         @MainActor
         private static func sheetDrag(in window: NSWindow, id: String) async {
-            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            FilesSampleWindow.model.isCustomizingToolbar = true
             await captureWait(1_200, step: "editor sheet open", id: id)
             // The editor is in the window itself, or in a popover's own window.
             let sheet =
@@ -226,7 +222,7 @@
             let list = CGPoint(x: window.frame.midX, y: window.frame.minY + 260)
             await postMouseClick(at: list, button: .left, label: "list outside editor", id: id)
             await captureWait(900, step: "editor closed by outside click", id: id)
-            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            FilesSampleWindow.model.isCustomizingToolbar = true
             await captureWait(1_200, step: "editor reopened", id: id)
         }
 
@@ -238,7 +234,7 @@
         /// next drag from the bar did not start (3 of 3 runs, 2026-12-07).
         @MainActor
         private static func editMotion(in window: NSWindow, id: String) async {
-            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            FilesSampleWindow.model.isCustomizingToolbar = true
             await captureWait(1_200, step: "editor open, bar lifted", id: id)
             let sheet =
                 NSApp.windows.first { $0.isVisible && GlassDebug.slotScreenRect(for: "palette.info", in: $0) != nil }
@@ -284,7 +280,7 @@
         /// of Rename, where it should stand alone.
         @MainActor
         private static func edgeDrop(in window: NSWindow, id: String) async {
-            PlaygroundFilesState.shared.ownCustomizeRequest += 1
+            FilesSampleWindow.model.isCustomizingToolbar = true
             await captureWait(1_200, step: "editor open", id: id)
             let palette =
                 NSApp.windows.first { $0.isVisible && GlassDebug.slotScreenRect(for: "palette.info", in: $0) != nil }

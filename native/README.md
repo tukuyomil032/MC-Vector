@@ -52,6 +52,22 @@ Go back to the released version with:
 swift package --package-path native --scratch-path native/.build/swift unedit GlassKit
 ```
 
+## FilesKit and the Files view
+
+The Files view is [FilesKit](https://github.com/tukuyomil032/FilesKit), a package of its own (MIT): the views, toolbar, file operations, undo, general icons and their English and Japanese texts. It knows nothing about servers. This app adds the rest in `Sources/MCVector/Files/`:
+
+- `MCVectorFileSystem` reads and changes files through the Rust core, and `FilesHost` holds one server's model, open file and Check Format.
+- `FilesView` shows `FilesBrowser`, the editor or the NBT viewer, and gives the browser Minecraft's facts, Check Format and the server's actions.
+- `MinecraftIcons` adds Minecraft's icons and file kinds.
+- `MCVectorFileSystemTests` runs the same steps on the core and on FilesKit's `LocalFileSystem` and compares the results. When you change file handling in one, change the other.
+
+To work on both at once, use a local checkout of FilesKit:
+
+```sh
+swift package --package-path native --scratch-path native/.build/swift edit FilesKit --path <path to FilesKit>
+swift package --package-path native --scratch-path native/.build/swift unedit FilesKit
+```
+
 ## Updates (Sparkle)
 
 The Native app uses Sparkle 2.10.1 and the appcast at
@@ -164,6 +180,8 @@ other states call the actions directly. None of them posts system mouse events,
 so they need no Accessibility grant (only some capture states do). The app
 stays behind the one you are using (`MCVECTOR_BACKGROUND=1`, see
 `BackgroundRun.swift`), so you can keep working while the suite runs.
+Both `e2e.sh` and `capture.sh` start a copy of the app marked `LSUIElement`
+(`native/.build/app-background`), which macOS never puts in front.
 
 ## CI
 

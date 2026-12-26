@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import FilesKit
 import GlassKit
 import MCVectorCore
 import SwiftUI
@@ -24,10 +25,10 @@ struct AppGeneralPane: View {
     @State private var model = AppSettingsModel()
     @AppStorage(BackupsLayout.storageKey) private var backupsLayout: BackupsLayout = .cards
     @AppStorage(PluginsPaging.storageKey) private var pluginsPaging: PluginsPaging = .infinite
-    @AppStorage(FileIconStyle.filesKey) private var fileIconStyle = FileIconStyle.color
-    @AppStorage(FileIconStyle.foldersKey) private var folderIconStyle = FileIconStyle.color
-    @AppStorage(FilesViewMode.defaultKey) private var filesViewMode = FilesViewMode.list
-    @AppStorage(FilesModel.hiddenKey) private var showsHiddenFiles = false
+    @AppStorage(FilesPreferences().fileIconStyleKey) private var fileIconStyle = FileIconStyle.color
+    @AppStorage(FilesPreferences().folderIconStyleKey) private var folderIconStyle = FileIconStyle.color
+    @AppStorage(FilesPreferences().defaultViewKey) private var filesViewMode = FilesViewMode.list
+    @AppStorage(FilesPreferences().showsHiddenKey) private var showsHiddenFiles = false
     @AppStorage(MCVectorApp.glassHapticsKey) private var glassHaptics = false
     @AppStorage(PluginsHeaderLayout.storageKey) private var pluginsHeader = PluginsHeaderLayout.fallback
     /// The screen the preview shows: the one whose look was last pointed at or changed.

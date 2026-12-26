@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #if DEBUG
+    import FilesKit
     import AppKit
     import Foundation
     import GlassKit
@@ -16,6 +17,9 @@
         var moveDestination: URL { folder.appendingPathComponent("move-destination", isDirectory: true) }
 
         func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+        func names(in folder: URL) -> [String] {
+            (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        }
         func file(_ name: String) -> URL { folder.appendingPathComponent(name) }
 
         /// The files and folders each check starts from.
@@ -62,9 +66,10 @@
                 return
             }
 
-            let model = FilesModel(serverID: server)
+            let host = FilesHost(serverID: server)
+            let model = host.model
             let feedback = FeedbackCenter()
-            model.feedback = feedback
+            host.feedback = feedback
             model.navigate(to: [fixture.name])
             await model.reload()
 
@@ -72,7 +77,7 @@
             await verifyMoveAndRename(model, feedback, fixture)
             await verifyNewFolderWithSelection(model, feedback, fixture)
             await verifyTrashUndo(model, feedback, fixture)
-            await verifyCheckFormat(model)
+            await verifyCheckFormat(host)
         }
 
         @MainActor
@@ -94,15 +99,16 @@
                 fixture.exists(source) && fixture.exists(firstPasteURL),
                 "source=\(fixture.exists(source)) destination=\(firstPasteURL.path)"
             )
-            let suffix = L10n.optional("native.files.copySuffix") ?? "copy"
-            let repeatedCopy = FilesModel.pasteName(
-                for: source.lastPathComponent, existing: [source.lastPathComponent], suffix: suffix)
+            // FilesKit's text, " copy" or " のコピー", so any second name that keeps the extension will do.
+            let stem = source.deletingPathExtension().lastPathComponent
+            let before = Set(fixture.names(in: fixture.copyDestination))
             await model.paste(move: false)
+            let added = Set(fixture.names(in: fixture.copyDestination)).subtracting(before)
             check(
                 "files: repeated paste uses Finder copy name",
-                fixture.exists(source) && fixture.exists(firstPasteURL)
-                    && fixture.exists(fixture.copyDestination.appendingPathComponent(repeatedCopy)),
-                "expected=\(repeatedCopy)"
+                fixture.exists(source) && fixture.exists(firstPasteURL) && added.count == 1
+                    && added.allSatisfy { $0.hasPrefix(stem + " ") && $0.hasSuffix(".\(source.pathExtension)") },
+                "added=\(added)"
             )
 
             model.navigate(to: [fixture.name, "folder-a"])
@@ -221,8 +227,8 @@
         }
 
         @MainActor
-        private static func verifyCheckFormat(_ model: FilesModel) async {
-            switch await model.validate("broken.yml") {
+        private static func verifyCheckFormat(_ host: FilesHost) async {
+            switch await host.validate("broken.yml") {
             case .problems(let problems):
                 check("files: validate broken YAML", problems.contains { $0.line == 3 }, "problems=\(problems)")
             case .ok:
@@ -230,13 +236,13 @@
             case .unsupported:
                 check("files: validate broken YAML", false, "YAML reported unsupported")
             }
-            let validYAML = await model.validate("valid.yml")
+            let validYAML = await host.validate("valid.yml")
             if case .ok = validYAML {
                 check("files: validate valid YAML", true)
             } else {
                 check("files: validate valid YAML", false, "got \(validYAML)")
             }
-            let jarValidation = await model.validate("unsupported.jar")
+            let jarValidation = await host.validate("unsupported.jar")
             if case .unsupported = jarValidation {
                 check("files: jar validation is unsupported", true)
             } else {
@@ -250,8 +256,9 @@
         static func showFilesFinderPaste(app: AppState, feedback: FeedbackCenter) async {
             let server = "server-1"
             app.navigate(to: .files)
-            let model = app.files(for: server)
-            model.feedback = feedback
+            let host = app.files(for: server)
+            let model = host.model
+            host.feedback = feedback
             model.navigate(to: [])
             await model.reload()
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import SwiftUI
 
 /// Check Format's problems in one file.
@@ -9,7 +10,7 @@ struct FilesValidationReport: Identifiable {
     let problems: [(line: Int, message: String)]
 }
 
-extension FilesModel {
+extension FilesHost {
     /// Checks one yml, json or properties file without opening it: a toast
     /// when it is fine, the list of problems in a sheet when it is not.
     func checkFormat(_ name: String) async {

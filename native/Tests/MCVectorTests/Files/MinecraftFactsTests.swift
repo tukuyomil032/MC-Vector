@@ -139,4 +139,22 @@ struct MinecraftFactsTests {
         #expect(unknown == nil)
         #expect(nbt == .nbtTags(2))
     }
+
+    @Test func aWorldsFactsAreShownInOrderAndMissingOnesLeftOut() async throws {
+        let workspace = try TestCore.workspace("minecraft-facts-shown")
+        try write(worldLevelData(), to: "world/level.dat", in: workspace.url)
+        let world = try #require(
+            await MinecraftFacts.load(
+                serverID: TestCore.serverID, relative: "\(workspace.relative)/world",
+                row: Fixtures.row("world", directory: true)))
+        let facts = world.filesFacts
+        #expect(facts.count == 6)
+        #expect(facts.prefix(3).map(\.value) == ["Survival World", "-42", "1.21.10"])
+        #expect(facts.last?.value.contains("2023") == true)
+    }
+
+    @Test func countsAreOneFactEach() {
+        #expect(MinecraftFacts.regionChunks(1_024).filesFacts.map(\.value) == ["1,024"])
+        #expect(MinecraftFacts.nbtTags(7).filesFacts.map(\.value) == ["7"])
+    }
 }

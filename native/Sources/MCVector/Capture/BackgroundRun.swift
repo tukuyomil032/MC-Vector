@@ -13,6 +13,17 @@
             environment["MCVECTOR_BACKGROUND"] == "1"
         }
 
+        /// A plain screenshot needs no mouse, and a click on its window would bring
+        /// this app to the front. States that click for themselves keep the mouse.
+        nonisolated static func ignoresMouse(_ arguments: [String]) -> Bool {
+            guard let flag = arguments.firstIndex(of: "--capture-state"), flag + 1 < arguments.count else {
+                return false
+            }
+            let id = arguments[flag + 1]
+            return !["VERIFY-", "E2E-", "MOTION-", "PLAYGROUND-"].contains(where: id.hasPrefix)
+                && id != "BACKUPS-context-menu"
+        }
+
         /// Call before the app starts.
         static func start() {
             let ignore: @convention(block) (NSApplication) -> Void = { _ in }
@@ -23,6 +34,14 @@
             NotificationCenter.default.addObserver(
                 forName: NSApplication.willFinishLaunchingNotification, object: nil, queue: nil
             ) { _ in MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) } }
+            if ignoresMouse(CommandLine.arguments) {
+                NotificationCenter.default.addObserver(
+                    forName: NSWindow.didUpdateNotification, object: nil, queue: nil
+                ) { note in
+                    let window = note.object as? NSWindow
+                    MainActor.assumeIsolated { window?.ignoresMouseEvents = true }
+                }
+            }
             replace("activate", of: NSApplication.self, with: ignore)
             replace("activateIgnoringOtherApps:", of: NSApplication.self, with: ignoreFlag)
             replace("isActive", of: NSApplication.self, with: yes)

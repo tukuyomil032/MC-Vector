@@ -58,7 +58,7 @@ struct AppStateTests {
         #expect(app.selectedServerID == nil)
     }
 
-    @Test func filesModelsAreOnePerServer() {
+    @Test func filesHostsAreOnePerServer() {
         let app = state()
         #expect(app.files(for: "a") === app.files(for: "a"))
         #expect(app.files(for: "a") !== app.files(for: "b"))

@@ -2,6 +2,7 @@
 
 #if DEBUG
     import Foundation
+    import FilesKit
     import GlassKit
     import MCVectorCore
     import Quartz
@@ -69,121 +70,56 @@
             }
         }
 
-        /// Every SVG the icon catalog names ships in the app, and names map as
-        /// Material Icon Theme does (Minecraft's folders to the app's own icons).
+        /// FilesKit's icons and the app's ship in the app and resolve to images.
         @MainActor
         static func verifyFileIcons() {
-            let named = Set(
-                [FileIconCatalog.plainFile, FileIconCatalog.plainFolder]
-                    + FileIconCatalog.minecraftFolders.values + FileIconCatalog.folders.values
-                    + FileIconCatalog.files.values + FileIconCatalog.extensions.values)
-            let missing = named.filter { FileIconImages.image(named: $0) == nil }.sorted()
-            check("file icons ship", missing.isEmpty, "missing: \(missing.joined(separator: ", "))")
+            let resolver = MinecraftIcons.resolver
+            let appNamed = Set(MinecraftIcons.folders.values).union(MinecraftIcons.extensions.values)
+            let appMissing = appNamed.filter { resolver.image($0) == nil }.sorted()
+            check("app file icons ship", appMissing.isEmpty, "missing: \(appMissing.joined(separator: ", "))")
             let files = [
                 "server.properties": "settings", "Bukkit.YML": "yaml", "paper.jar": "java", "r.0.0.mca": "minecraft",
-                "notes.unknown": FileIconCatalog.plainFile,
             ]
             let folders = [
                 "plugins": "folder-plugin", "Logs": "folder-log", "world": "mcv-folder-world",
-                "DIM-1": "mcv-folder-world-nether", "my-stuff": FileIconCatalog.plainFolder,
+                "DIM-1": "mcv-folder-world-nether",
             ]
             for (name, icon) in files { checkIcon(name, isDirectory: false, icon) }
             for (name, icon) in folders { checkIcon(name, isDirectory: true, icon) }
+            for isDirectory in [true, false] {
+                check(
+                    "plain icon ships, folder=\(isDirectory)",
+                    resolver.resolvedImage(for: "unknown", isDirectory: isDirectory) != nil)
+            }
         }
 
         private static func checkIcon(_ name: String, isDirectory: Bool, _ icon: String) {
-            let actual = FileIconCatalog.iconName(for: name, isDirectory: isDirectory)
+            let actual = MinecraftIcons.resolver.resolvedName(for: name, isDirectory: isDirectory)
             check("file icon \(name)", actual == icon, "got \(actual), expected \(icon)")
+            check(
+                "file icon \(name) ships",
+                MinecraftIcons.resolver.resolvedImage(for: name, isDirectory: isDirectory) != nil)
         }
 
-        /// Each folder keeps the view switched to in it, new folders open in the
-        /// default view, and column view stays while browsing.
+        /// Quick Look on the fixture's files, in the real panel.
         @MainActor
-        static func verifyViewModes() {
-            let serverID = "e2e-view-modes"
-            let model = FilesModel(serverID: serverID)
-            defer {
-                for folder in ["", "plugins", "config"] {
-                    FilesViewMode.forget(serverID: serverID, folder: folder)
-                }
-            }
-            model.viewMode = .icons
-            model.navigate(to: ["plugins"])
-            check("files view: new folder", model.viewMode == .preferred, "got \(model.viewMode)")
-            model.navigate(to: [])
-            check("files view: remembered", model.viewMode == .icons, "got \(model.viewMode)")
-            model.viewMode = .columns
-            model.navigate(to: ["config"])
-            check("files view: columns stay", model.viewMode == .columns, "got \(model.viewMode)")
-            check(
-                "files view: opening is not choosing",
-                FilesViewMode.remembered(serverID: serverID, folder: "config") == nil)
-        }
-
-        /// Opening folders one by one keeps every folder above as a filled
-        /// column (it used to go blank once it stopped being the current one).
-        @MainActor
-        static func verifyColumns() async {
-            let model = FilesModel(serverID: "server-1")
-            defer {
-                for folder in ["", "plugins", "plugins/Essentials"] {
-                    FilesViewMode.forget(serverID: "server-1", folder: folder)
-                }
-            }
+        static func verifyQuickLook() async {
+            let model = FilesHost(serverID: "server-1").model
             await model.reload()
-            model.navigate(to: ["plugins"])
-            await model.reload()
-            model.navigate(to: ["plugins", "Essentials"])
-            await model.reload()
-            let root = model.columnListings[""]?.map(\.name) ?? []
-            let plugins = model.columnListings["plugins"]?.map(\.name) ?? []
-            check("columns: server folder kept", root.contains("plugins"), "got \(root)")
-            check("columns: plugins kept", plugins.contains("Essentials"), "got \(plugins)")
-            check(
-                "columns: current folder not kept", model.columnListings["plugins/Essentials"] == nil,
-                "the current folder should come from its live rows")
-        }
-
-        /// Text facts (BOM, line endings, lines), the Open With list and the
-        /// Quick Look panel, on the fixture's files.
-        @MainActor
-        static func verifyPreviewAndInfo() async {
-            let model = FilesModel(serverID: "server-1")
-            await model.reload()
-            func facts(_ name: String) async -> TextFacts? {
-                guard let row = model.items.first(where: { $0.name == name }) else { return nil }
-                return await TextFacts.load(serverID: model.serverID, relative: model.relative(name), row: row)
-            }
-            let plain = await facts("server.properties")
-            check(
-                "info: plain text", plain == TextFacts(lines: 2, hasBOM: false, lineEnding: .lf, mixed: false),
-                "got \(String(describing: plain))")
-            let bom = await facts("bom-crlf.properties")
-            check(
-                "info: BOM and CRLF", bom?.hasBOM == true && bom?.lineEnding == .crlf, "got \(String(describing: bom))")
-            check("info: no text facts for a jar", await facts("server.jar") == nil)
-
-            let apps = model.openWithApps(for: "server.properties")
-            if apps.isEmpty {
-                // GitHub's macOS image may have no registered app for this fixture type.
-                // The Files context menu always exposes "Other…" independently of this list.
-                signal("[capture] open with: no registered apps; Other… remains available")
-            } else {
-                check("open with: default first", apps.first?.isDefault ?? false, "\(apps.map(\.name))")
-            }
-
             model.selection = ["server.properties"]
-            FilesQuickLook.shared.toggle(model)
-            let opened = await waitForCaptureCondition { FilesQuickLook.isOpen }
-            let shown = FilesQuickLook.shared.itemCount
+            model.toggleQuickLook()
+            // QLPreviewPanel.shared() would create the panel, so ask only once it exists.
+            func isOpen() -> Bool {
+                QLPreviewPanel.sharedPreviewPanelExists() && QLPreviewPanel.shared().isVisible
+            }
+            let opened = await waitForCaptureCondition { isOpen() }
             check("quick look: opens", opened)
-            check("quick look: shows the selection", shown == 1, "\(shown) items")
             check(
                 "quick look: panel reads it", QLPreviewPanel.shared()?.currentPreviewItem != nil,
                 "the panel has no current item")
-            FilesQuickLook.shared.toggle(model)
+            model.toggleQuickLook()
             // The panel stays visible while it animates closed; a fixed 400 ms was too short on CI.
-            let closed = await waitForCaptureCondition { !FilesQuickLook.isOpen }
+            let closed = await waitForCaptureCondition { !isOpen() }
             check("quick look: closes", closed, "the panel is still visible after 3 s")
         }
 
@@ -218,48 +154,11 @@
             check("region: chunk count", chunks == 2, "\(String(describing: chunks))")
         }
 
-        /// The Files toolbar's layout: saved, reloaded, previewed, dropped and reset.
-        @MainActor
-        static func verifyToolbarLayout() {
-            let key = "capture.files.toolbar.layout"
-            UserDefaults.standard.removeObject(forKey: key)
-            let layout = ToolbarLayout(key: key)
-            check("toolbar: starts with the default set", layout.tokens == ToolbarLayout.defaults)
-            layout.remove("finder")
-            check("toolbar: removing is saved", !ToolbarLayout(key: key).tokens.contains("finder"))
-            // A drag hovering over the bar shows the drop without saving it.
-            layout.hover = GlassBarHover(dragged: "finder", target: "trash", placement: .onto)
-            let shown = ToolbarLayout.groups(of: layout.shownTokens).first { $0.contains("trash") } ?? []
-            check("toolbar: hovering shows the drop", shown.contains("finder"), "\(shown)")
-            check("toolbar: hovering saves nothing", !ToolbarLayout(key: key).tokens.contains("finder"))
-            layout.drop(GlassBarHover(dragged: "finder", target: "trash", placement: .onto))
-            let joined = layout.groups.first { $0.contains("trash") } ?? []
-            check("toolbar: dropping onto a button joins its group", joined.contains("finder"), "\(joined)")
-            check("toolbar: dropping ends the hover", layout.hover == nil)
-            layout.drop(GlassBarHover(dragged: "finder", target: "rename", placement: .before))
-            let before = layout.groups.first { $0.contains("finder") } ?? []
-            check(
-                "toolbar: before a group's first button joins it", before.first == "finder" && before.count > 1,
-                "\(before)")
-            // Only the middle of a space makes a group of its own.
-            if let space = layout.tokens.last(where: { ToolbarLayout.isSpace($0) && $0 != layout.tokens.last }) {
-                layout.drop(GlassBarHover(dragged: "finder", target: space, placement: .alone))
-                let alone = layout.groups.first { $0.contains("finder") } ?? []
-                check("toolbar: the middle of a space stands alone", alone == ["finder"], "\(alone)")
-            }
-            layout.reset()
-            check("toolbar: Restore Defaults", ToolbarLayout(key: key).tokens == ToolbarLayout.defaults)
-            UserDefaults.standard.removeObject(forKey: key)
-        }
-
         @MainActor
         static func verifyFiles(app: AppState) async {
-            verifyToolbarLayout()
             await verifyNbt()
             verifyFileIcons()
-            verifyViewModes()
-            await verifyColumns()
-            await verifyPreviewAndInfo()
+            await verifyQuickLook()
             // Real file operations through the FFI, logged for capture.sh.
             let server = "server-1"
             func step(_ label: String, expectsError: Bool = false, _ work: () async throws -> Void) async {

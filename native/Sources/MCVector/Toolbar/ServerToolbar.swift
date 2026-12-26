@@ -18,7 +18,7 @@ struct ServerToolbar: ViewModifier {
     @Environment(AssistantPresentation.self) private var assistant
 
     func body(content: Content) -> some View {
-        if filesModel == nil {
+        if filesHost == nil {
             content
                 .navigationTitle(L10n.t(app.route.titleKey))
                 .navigationSubtitle(app.route.isServerView ? (app.selectedServer?.name ?? "") : "")
@@ -64,16 +64,16 @@ struct ServerToolbar: ViewModifier {
     }
 
     /// The selected server's files while the file browser (not the editor) shows.
-    private var filesModel: FilesModel? { Self.filesModel(app) }
+    private var filesHost: FilesHost? { Self.filesHost(app) }
 
     private var showsServerActions: Bool { Self.showsServerActions(app) }
 
     /// The selected server's files while the file browser (not the editor)
     /// shows: it puts its own Finder-style bar in the toolbar row then.
-    static func filesModel(_ app: AppState) -> FilesModel? {
+    static func filesHost(_ app: AppState) -> FilesHost? {
         guard app.route == .files, let server = app.selectedServer else { return nil }
-        let model = app.files(for: server.id)
-        return model.openedFile == nil ? model : nil
+        let host = app.files(for: server.id)
+        return host.openedFile == nil ? host : nil
     }
 
     /// ▶ ↻ ■ show on a server's views while a server is selected.

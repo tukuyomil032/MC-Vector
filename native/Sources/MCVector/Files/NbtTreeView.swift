@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import FilesKit
 import GlassKit
 import MCVectorCore
 import SwiftUI
@@ -51,7 +52,7 @@ struct NbtTreeView: View {
             Button(L10n.t("files.editor.close"), systemImage: "chevron.left", action: close)
                 .labelStyle(.iconOnly)
                 .help(L10n.t("files.editor.close"))
-            FileIconView(name: file.name, isDirectory: false)
+            FileIconView(name: file.name, isDirectory: false, icons: MinecraftIcons.resolver)
             Text(file.name)
                 .font(.headline)
                 .lineLimit(1)

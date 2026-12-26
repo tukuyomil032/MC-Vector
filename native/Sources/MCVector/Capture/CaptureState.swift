@@ -3,6 +3,7 @@
 // Debug-only capture tooling: one long switch of named screen states.
 
 #if DEBUG
+    import FilesKit
     import AppKit
     import GlassKit
     import MCVectorCore
@@ -272,7 +273,7 @@
                 // Opens folders one at a time, as clicks do, from the server folder.
                 FilesView.capturePreset = .init(viewMode: .columns)
                 app.navigate(to: .files)
-                let model = app.files(for: "server-1")
+                let model = app.files(for: "server-1").model
                 try? await Task.sleep(for: .milliseconds(700))
                 model.navigate(to: ["plugins"])
                 try? await Task.sleep(for: .milliseconds(500))
@@ -284,7 +285,7 @@
                 NbtTreeView.captureQuery = id == "FILES-nbt-search" ? "seed" : nil
                 app.navigate(to: .files)
                 try? await Task.sleep(for: .milliseconds(900))
-                app.files(for: "server-1").open("level.dat")
+                app.files(for: "server-1").model.open("level.dat")
             case "FILES-world-info":
                 FilesView.capturePreset = .init(selection: ["world"], viewMode: .gallery)
                 app.navigate(to: .files)
@@ -292,11 +293,11 @@
                 FilesView.capturePreset = .init(selection: ["server.properties"], viewMode: .list)
                 app.navigate(to: .files)
                 try? await Task.sleep(for: .milliseconds(900))
-                let model = app.files(for: "server-1")
+                let model = app.files(for: "server-1").model
                 if id == "FILES-info" {
                     model.infoTarget = "server.properties"
                 } else {
-                    FilesQuickLook.shared.toggle(model)
+                    model.toggleQuickLook()
                 }
             case "FILES-gallery":
                 FilesView.capturePreset = .init(selection: ["server.properties"], viewMode: .gallery)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import FilesKit
 import GlassKit
 import MCVectorCore
 import SwiftUI
@@ -147,7 +148,8 @@ struct MCVectorApp: App {
         .restorationBehavior(.disabled)
         .commands {
             ShellCommands(app: app, updater: updater)
-            FilesCommands()
+            FilesCommands(
+                language: { L10n.language }, rootTitle: { L10n.t("native.files.menu.serverFolder") })
             EditorCommands()
         }
 
@@ -196,15 +198,6 @@ struct MCVectorApp: App {
             // The Files toolbar candidates need a real window toolbar.
             Window("Files Sample", id: FilesSampleWindow.windowID) {
                 FilesSampleWindow()
-                    .environment(\.locale, Locale(identifier: L10n.language))
-                    .appGlass(haptics: glassHaptics)
-            }
-            .defaultSize(width: 1100, height: 720)
-            .restorationBehavior(.disabled)
-
-            // The Finder-style Files toolbar, Standard and Own side by side.
-            Window("Finder-Style Toolbar", id: FinderToolbarSampleWindow.windowID) {
-                FinderToolbarSampleWindow()
                     .environment(\.locale, Locale(identifier: L10n.language))
                     .appGlass(haptics: glassHaptics)
             }

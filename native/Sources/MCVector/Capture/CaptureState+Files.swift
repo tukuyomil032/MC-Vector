@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #if DEBUG
+    import FilesKit
     import MCVectorCore
     import SwiftUI
 
@@ -11,7 +12,7 @@
             app.navigate(to: .files)
             guard let server = app.selectedServerID else { return }
             try? await Task.sleep(for: .seconds(0.9))
-            app.files(for: server).isCustomizingToolbar = true
+            app.files(for: server).model.isCustomizingToolbar = true
         }
 
         /// FILES-new, -move, -activity, -trashed, -rename, -filter: the Files view
@@ -32,7 +33,7 @@
             FilesView.capturePreset = .init(selection: ["config"])
             app.navigate(to: .files)
             guard let server = app.selectedServerID else { return }
-            let files = app.files(for: server)
+            let files = app.files(for: server).model
             try? await Task.sleep(for: .seconds(0.9))
             switch id {
             case "FILES-new": files.isShowingNew = true

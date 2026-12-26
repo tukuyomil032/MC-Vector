@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import Foundation
 import MCVectorCore
 import MCVectorEditorKit
@@ -18,9 +19,14 @@ private enum SyntaxValidation {
     case unsupported
 }
 
-extension FilesModel {
+extension FilesHost {
     func canValidate(_ name: String) -> Bool {
         Self.canValidate(name)
+    }
+
+    /// Check Format takes one file at a time.
+    static func canValidate(_ entries: [FileEntry]) -> Bool {
+        entries.count == 1 && canValidate(entries[0].name)
     }
 
     static func canValidate(_ name: String) -> Bool {
@@ -31,7 +37,7 @@ extension FilesModel {
     func validate(_ name: String) async -> FilesValidation {
         guard let format = Self.validationFormat(for: name) else { return .unsupported }
 
-        let filePath = relative(name)
+        let filePath = model.relative(name)
         let text: String
         do {
             text = try await CoreClient.readTextDocument(serverID: serverID, relative: filePath).text

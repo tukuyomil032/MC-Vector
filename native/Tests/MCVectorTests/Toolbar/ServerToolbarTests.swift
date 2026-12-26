@@ -29,17 +29,17 @@ struct ServerToolbarTests {
 
     @Test func theFileBrowserHasItsOwnBar() {
         let app = app(route: .files)
-        #expect(ServerToolbar.filesModel(app) === app.files(for: "a"))
+        #expect(ServerToolbar.filesHost(app) === app.files(for: "a"))
     }
 
     @Test func theEditorUsesTheWindowsBar() {
         let app = app(route: .files)
         app.files(for: "a").openedFile = OpenedFile(relative: "a.yml", name: "a.yml", size: 1)
-        #expect(ServerToolbar.filesModel(app) == nil)
+        #expect(ServerToolbar.filesHost(app) == nil)
     }
 
     @Test func otherViewsUseTheWindowsBar() {
-        #expect(ServerToolbar.filesModel(app(route: .console)) == nil)
-        #expect(ServerToolbar.filesModel(app(selected: nil, route: .files)) == nil)
+        #expect(ServerToolbar.filesHost(app(route: .console)) == nil)
+        #expect(ServerToolbar.filesHost(app(selected: nil, route: .files)) == nil)
     }
 }

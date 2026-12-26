@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Writes the Files view's own SVG icons into native/Resources/MaterialIcons,
-// in the same format as Material Icon Theme's folder icons:
+// Writes the app-specific icons into native/Resources/MaterialIcons, in the format used by Material Icon Theme:
 //
 //   <svg viewBox="0 0 16 16"><path id="folder" …/><path id="motive" …/></svg>
 //
 // - The folder outline is Material Icon Theme's (MIT), shared by all its folders.
-// - Each motive is a Material Design Icons glyph (Pictogrammers, Apache-2.0,
-//   @mdi/svg 7.4.47) scaled into the lower right, where Material places its
-//   motives. Coordinates are baked into the path data; no transform attribute.
+// - Each app-specific motive is a Material Design Icons glyph (Pictogrammers,
+//   Apache-2.0, @mdi/svg 7.4.47) scaled into the lower right, where Material
+//   places its motives. Coordinates are baked into the path data.
 //
-// Outputs (prefixed mcv- so they are never mistaken for Material's own files):
-//   - mcv-folder-<name>.svg: folders Material has no icon for (Minecraft's).
-//   - mcv-folder.svg and mcv-file.svg: the plain folder and file, in Material's
-//     default blue-grey (#90a4ae); Material generates its own at build time.
+// Outputs mcv-folder-<name>.svg, prefixed mcv- so they are never mistaken for
+// Material's own files. The plain folder and file are FilesKit's.
 //
 // Usage: bun native/scripts/build-folder-icons.ts
 //   Rewrites a file only when its content changes. Run it after changing a
@@ -25,14 +22,11 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(SCRIPT_DIR, '..', '..');
-const OUTPUT_DIR = join(SCRIPT_DIR, '..', 'Resources', 'MaterialIcons');
+const APP_OUTPUT_DIR = join(SCRIPT_DIR, '..', 'Resources', 'MaterialIcons');
 
 /** Material Icon Theme's folder outline (icons/folder-*.svg, path id="folder"). */
 const FOLDER_PATH =
   'm6.922 3.768-.644-.536A1 1 0 0 0 5.638 3H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7.562a1 1 0 0 1-.64-.232';
-
-/** Material's default folder and file color. */
-const PLAIN = '#90a4ae';
 
 /** Material Design Icons glyphs (24×24), copied from @mdi/svg 7.4.47. */
 const MDI = {
@@ -50,7 +44,6 @@ const MDI = {
   newspaper:
     'M20 3H4C2.89 3 2 3.89 2 5V19C2 20.11 2.89 21 4 21H20C21.11 21 22 20.11 22 19V5C22 3.89 21.11 3 20 3M5 7H10V13H5V7M19 17H5V15H19V17M19 13H12V11H19V13M19 9H12V7H19V9Z',
   bucket: 'M3 4H21V7H20L17.5 21H6.5L4 7H3V4Z',
-  file: 'M13,9V3.5L18.5,9M6,2C4.89,2 4,2.89 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2H6Z',
 } as const;
 
 /** Minecraft's folders: name in the file name, folder color, motive color, glyph. */
@@ -141,8 +134,8 @@ function folderIcon(color: string, light?: string, glyph?: keyof typeof MDI): st
   return svg(paths);
 }
 
-async function writeIfChanged(name: string, content: string): Promise<boolean> {
-  const path = join(OUTPUT_DIR, name);
+async function writeIfChanged(directory: string, name: string, content: string): Promise<boolean> {
+  const path = join(directory, name);
   const current = await readFile(path, 'utf8').catch(() => null);
   if (current === content) return false;
   await writeFile(path, content);
@@ -150,18 +143,13 @@ async function writeIfChanged(name: string, content: string): Promise<boolean> {
   return true;
 }
 
-const icons: [string, string][] = [
-  ['mcv-folder.svg', folderIcon(PLAIN)],
-  // The plain file fills the square like Material's file icons.
-  ['mcv-file.svg', svg(`<path fill="${PLAIN}" d="${transformPath(MDI.file, 16 / 24, 0, 0)}"/>`)],
-  ...MINECRAFT_FOLDERS.map(([name, color, light, glyph]): [string, string] => [
-    `mcv-folder-${name}.svg`,
-    folderIcon(color, light, glyph),
-  ]),
-];
+const icons = MINECRAFT_FOLDERS.map(([name, color, light, glyph]): [string, string] => [
+  `mcv-folder-${name}.svg`,
+  folderIcon(color, light, glyph),
+]);
 
 let changed = 0;
 for (const [name, content] of icons) {
-  if (await writeIfChanged(name, content)) changed += 1;
+  if (await writeIfChanged(APP_OUTPUT_DIR, name, content)) changed += 1;
 }
 console.log(changed === 0 ? 'Icons are up to date.' : `Updated ${changed} icon(s).`);

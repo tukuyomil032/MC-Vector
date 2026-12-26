@@ -745,137 +745,18 @@
     "en": "UTF-8 with BOM",
     "ja": "UTF-8（BOM 付き）"
   },
-  "native.files.modified": {
-    "en": "Modified",
-    "ja": "更新日時"
-  },
-  "native.files.moveTo": {
-    "en": "Move {count} item(s) to:",
-    "ja": "{count} 件の移動先："
-  },
-  "native.files.name": {
-    "en": "Name",
-    "ja": "名前"
-  },
-  "native.files.openInFinder": {
-    "en": "Show in Finder",
-    "ja": "Finder で表示"
-  },
   "native.files.quoted": {
     "en": "“{name}”",
     "ja": "「{name}」"
   },
-  "native.files.itemCount": {
-    "en": "{count} items",
-    "ja": "{count} 個の項目"
-  },
-  "native.files.newFolder": {
-    "en": "New Folder",
-    "ja": "新しいフォルダ"
-  },
-  "native.files.newFile": {
-    "en": "New File",
-    "ja": "新しいファイル"
-  },
-  "native.files.create": {
-    "en": "Create",
-    "ja": "作成"
-  },
-  "native.files.new": {
-    "en": "New",
-    "ja": "新規作成"
-  },
-  "native.files.importFiles": {
-    "en": "Import Files…",
-    "ja": "ファイルを読み込む…"
-  },
+  "native.files.root": { "en": "the server folder", "ja": "サーバーフォルダ" },
   "native.files.activity.compressing": {
     "en": "Compressing {subject}…",
     "ja": "{subject}を圧縮中…"
   },
-  "native.files.activity.extracting": {
-    "en": "Extracting {subject}…",
-    "ja": "{subject}を解凍中…"
-  },
-  "native.files.activity.duplicating": {
-    "en": "Duplicating {subject}…",
-    "ja": "{subject}を複製中…"
-  },
-  "native.files.activity.trashing": {
-    "en": "Moving {subject} to the Trash…",
-    "ja": "{subject}をゴミ箱に入れています…"
-  },
-  "native.files.activity.created": {
-    "en": "Created {subject}",
-    "ja": "{subject}を作りました"
-  },
-  "native.files.activity.extracted": {
-    "en": "Extracted into {subject}",
-    "ja": "{subject}に解凍しました"
-  },
   "native.files.activity.trashed": {
     "en": "Moved {subject} to the Trash",
     "ja": "{subject}をゴミ箱に入れました"
-  },
-  "native.files.activity.pathCopied": {
-    "en": "Path copied",
-    "ja": "パスをコピーしました"
-  },
-  "native.files.duplicateFailed": {
-    "en": "Could not duplicate",
-    "ja": "複製できませんでした"
-  },
-  "native.files.trashFailed": {
-    "en": "Could not move to the Trash",
-    "ja": "ゴミ箱に入れられませんでした"
-  },
-  "native.files.open": {
-    "en": "Open",
-    "ja": "開く"
-  },
-  "native.files.duplicate": {
-    "en": "Duplicate",
-    "ja": "複製"
-  },
-  "native.files.moveToTrash": {
-    "en": "Move to Trash",
-    "ja": "ゴミ箱に入れる"
-  },
-  "native.files.trashConfirm": {
-    "en": "Move {subject} to the Trash?",
-    "ja": "{subject}をゴミ箱に入れますか？"
-  },
-  "native.files.trashFolderNote": {
-    "en": "Everything inside the folder goes to the Trash too.",
-    "ja": "フォルダの中の項目もゴミ箱に入ります。"
-  },
-  "native.files.revealInFinder": {
-    "en": "Show in Finder",
-    "ja": "Finder で表示"
-  },
-  "native.files.copyPath": {
-    "en": "Copy Path",
-    "ja": "パスをコピー"
-  },
-  "native.files.toolbarCopy": {
-    "en": "Copy",
-    "ja": "コピー"
-  },
-  "native.files.toolbarPaste": {
-    "en": "Paste",
-    "ja": "ペースト"
-  },
-  "native.files.toolbarNewFolderWithSelection": {
-    "en": "New Folder with Selection",
-    "ja": "選択項目から新規フォルダ"
-  },
-  "native.files.toolbarShare": {
-    "en": "Share",
-    "ja": "共有"
-  },
-  "native.files.toolbarUndo": {
-    "en": "Undo",
-    "ja": "取り消す"
   },
   "native.files.toolbarValidate": {
     "en": "Check Format",
@@ -892,70 +773,7 @@
   },
   "native.files.validationLine": { "en": "Line {line}", "ja": "{line} 行目" },
   "native.files.validationOpenLine": { "en": "Open at this line", "ja": "この行を開く" },
-  "native.files.menu.view": { "en": "View", "ja": "表示" },
-  "native.files.pasteMove": { "en": "Move Item Here", "ja": "項目をここに移動" },
   "native.files.overflowServer": { "en": "Server", "ja": "サーバー" },
-  "native.files.copyItems": { "en": "Copy Items", "ja": "項目をコピー" },
-  "native.files.copyItemsFailed": {
-    "en": "Could not copy the items to the clipboard.",
-    "ja": "項目をクリップボードにコピーできませんでした。"
-  },
-  "native.files.copySuffix": { "en": "copy", "ja": "コピー" },
-  "native.files.paste": { "en": "Paste", "ja": "ペースト" },
-  "native.files.pasteIntoDescendant": {
-    "en": "A folder cannot be pasted into itself or one of its subfolders.",
-    "ja": "フォルダを、そのフォルダ自身や中のフォルダにはペーストできません。"
-  },
-  "native.files.newFolderWithItems": { "en": "New Folder with Items", "ja": "選択項目から新規フォルダ" },
-  "native.files.activity.pasting": { "en": "Pasting {subject}…", "ja": "{subject}をペーストしています…" },
-  "native.files.move": { "en": "Move", "ja": "移動" },
-  "native.files.undoFailed": { "en": "Undo or Redo Failed", "ja": "取り消し・やり直しに失敗しました" },
-  "native.files.undo.error.outsideRoot": {
-    "en": "The item is outside the server folder.",
-    "ja": "項目がサーバーフォルダの外にあります。"
-  },
-  "native.files.undo.error.missing": { "en": "The item no longer exists.", "ja": "項目が見つかりません。" },
-  "native.files.undo.error.alreadyExists": {
-    "en": "An item with the same name already exists.",
-    "ja": "同じ名前の項目がすでにあります。"
-  },
-  "native.files.undo.error.symbolicLink": {
-    "en": "Paths containing symbolic links cannot be used.",
-    "ja": "シンボリックリンクを含むパスは操作できません。"
-  },
-  "native.files.undo.error.notDirectory": {
-    "en": "The destination folder is missing or is not a directory.",
-    "ja": "移動先のフォルダが見つからないか、フォルダではありません。"
-  },
-  "native.files.undo.error.notEmpty": { "en": "The folder is not empty.", "ja": "フォルダが空ではありません。" },
-  "native.files.undo.error.rollbackFailed": {
-    "en": "The operation failed and some items could not be returned to their previous locations.",
-    "ja": "操作に失敗し、一部の項目を元の場所に戻せませんでした。"
-  },
-  "native.files.undo.error.unsupportedEntry": {
-    "en": "This item type cannot be handled by undo or redo.",
-    "ja": "この種類の項目は取り消し・やり直しに対応していません。"
-  },
-  "native.files.undo.folderNotEmpty": {
-    "en": "The new folder contains items that were not part of this action.",
-    "ja": "新しいフォルダに、この操作の対象ではない項目が入っています。"
-  },
-  "native.files.undo.entryMissing": {
-    "en": "An item needed for this operation no longer exists.",
-    "ja": "操作する項目が見つかりません。"
-  },
-  "native.files.undo.pathChanged": {
-    "en": "A file path has changed or is occupied by another item.",
-    "ja": "操作のあとにファイルの場所が変わったか、同じ場所に別の項目があります。"
-  },
-  "native.files.undo.rollbackFailed": {
-    "en": "{operation} Restoring the previous state also failed. {rollback}",
-    "ja": "{operation} 元に戻す処理にも失敗しました。{rollback}"
-  },
-  "native.files.undo.folderCleanupFailed": {
-    "en": "{operation} Cleaning up the created folder also failed. {cleanup}",
-    "ja": "{operation} 作ったフォルダの片付けにも失敗しました。{cleanup}"
-  },
   "native.files.validationSyntax": { "en": "Invalid {format} syntax.", "ja": "{format}の書き方に誤りがあります。" },
   "native.files.validationUnavailable": {
     "en": "Could not validate the file. {details}",
@@ -968,82 +786,6 @@
   "native.files.showHidden": {
     "en": "Show Hidden Files",
     "ja": "隠しファイルを表示"
-  },
-  "native.files.refresh": {
-    "en": "Refresh",
-    "ja": "最新にする"
-  },
-  "native.files.addFavorite": {
-    "en": "Add to Favorites",
-    "ja": "よく使うフォルダに追加"
-  },
-  "native.files.removeFavorite": {
-    "en": "Remove from Favorites",
-    "ja": "よく使うフォルダから外す"
-  },
-  "native.files.favorites": {
-    "en": "Favorites",
-    "ja": "よく使うフォルダ"
-  },
-  "native.files.filter": {
-    "en": "Filter",
-    "ja": "絞り込み"
-  },
-  "native.files.noMatches": {
-    "en": "No Matching Items",
-    "ja": "一致する項目がありません"
-  },
-  "native.files.back": {
-    "en": "Back",
-    "ja": "戻る"
-  },
-  "native.files.forward": {
-    "en": "Forward",
-    "ja": "進む"
-  },
-  "native.files.backForward": {
-    "en": "Back/Forward",
-    "ja": "戻る／進む"
-  },
-  "native.files.select": {
-    "en": "Select",
-    "ja": "選択"
-  },
-  "native.files.selectAll": {
-    "en": "Select All",
-    "ja": "すべて選択"
-  },
-  "native.files.items": {
-    "en": "Items",
-    "ja": "項目"
-  },
-  "native.files.created": {
-    "en": "Created",
-    "ja": "作成日時"
-  },
-  "native.files.moveTitle": {
-    "en": "Move {subject} to…",
-    "ja": "{subject}の移動先"
-  },
-  "native.files.moveHere": {
-    "en": "Move Here",
-    "ja": "ここに移動"
-  },
-  "native.files.currentLocation": {
-    "en": "Already in this folder",
-    "ja": "今ある場所です"
-  },
-  "native.files.noFolders": {
-    "en": "No folders",
-    "ja": "フォルダはありません"
-  },
-  "native.files.servers": {
-    "en": "Server folder",
-    "ja": "サーバーのフォルダー"
-  },
-  "native.files.size": {
-    "en": "Size",
-    "ja": "サイズ"
   },
   "native.import.chooseAnother": {
     "en": "Choose Another…",
@@ -1539,52 +1281,8 @@
   "native.files.view.list": { "en": "List", "ja": "リスト" },
   "native.files.view.columns": { "en": "Columns", "ja": "カラム" },
   "native.files.view.gallery": { "en": "Gallery", "ja": "ギャラリー" },
-  "native.files.iconSize": { "en": "Icon size", "ja": "アイコンの大きさ" },
-  "native.files.kind": { "en": "Kind", "ja": "種類" },
-  "native.files.where": { "en": "Where", "ja": "場所" },
-  "native.files.lines": { "en": "Lines", "ja": "行数" },
-  "native.files.menu.go": { "en": "Go", "ja": "移動" },
-  "native.files.menu.groupBy": { "en": "Group By", "ja": "グループ" },
-  "native.files.menu.up": { "en": "Enclosing Folder", "ja": "上のフォルダ" },
   "native.files.menu.serverFolder": { "en": "Server Folder", "ja": "サーバーフォルダ" },
-  "native.files.menu.customizeToolbar": { "en": "Customize Toolbar…", "ja": "ツールバーをカスタマイズ…" },
-  "native.files.toolbarSpace": { "en": "Space", "ja": "スペース" },
-  "native.files.toolbarEditor.dragItems": {
-    "en": "Drag your favorite items into the toolbar…",
-    "ja": "よく使う項目をツールバーにドラッグしてください…"
-  },
-  "native.files.toolbarEditor.dragDefaults": {
-    "en": "…or drag the default set into the toolbar.",
-    "ja": "…または、デフォルトセットをツールバーにドラッグしてください。"
-  },
-  "native.files.toolbarEditor.groups": { "en": "Making groups", "ja": "グループの作り方" },
-  "native.files.toolbarEditor.removeSpace": {
-    "en": "Drag a space off the toolbar: the buttons on both sides join one piece of glass.",
-    "ja": "スペースをツールバーから外すと、両側のボタンが 1 つのガラスにつながります。"
-  },
-  "native.files.toolbarEditor.stack": {
-    "en": "Drop a button next to another: it joins that group. Drop it on the middle of the line between two groups: it stands alone.",
-    "ja": "ボタンを別のボタンの横に落とすと、そのグループに入ります。グループの間の線のまん中に落とすと、1 つだけの枠になります。"
-  },
-  "native.files.toolbarEditor.addSpace": {
-    "en": "Drag Space between two buttons to split their group.",
-    "ja": "2 つのボタンの間にスペースを入れると、グループが分かれます。"
-  },
-  "native.files.toolbarFlexibleSpace": { "en": "Flexible Space", "ja": "フレキシブルスペース" },
-  "native.files.toolbarEditor.restoreDefaults": { "en": "Restore Defaults", "ja": "デフォルトに戻す" },
   "native.files.toolbarEditor.done": { "en": "Done", "ja": "完了" },
-  "native.files.menu.view.icons": { "en": "as Icons", "ja": "アイコン表示" },
-  "native.files.menu.view.list": { "en": "as List", "ja": "リスト表示" },
-  "native.files.menu.view.columns": { "en": "as Columns", "ja": "カラム表示" },
-  "native.files.menu.view.gallery": { "en": "as Gallery", "ja": "ギャラリー表示" },
-  "native.files.encoding": { "en": "Encoding", "ja": "文字コード" },
-  "native.files.encoding.utf8": { "en": "UTF-8", "ja": "UTF-8" },
-  "native.files.encoding.utf8bom": { "en": "UTF-8 with BOM", "ja": "UTF-8（BOM 付き）" },
-  "native.files.lineEndings": { "en": "Line endings", "ja": "改行" },
-  "native.files.lineEndings.lf": { "en": "LF (macOS, Linux)", "ja": "LF（macOS・Linux）" },
-  "native.files.lineEndings.crlf": { "en": "CRLF (Windows)", "ja": "CRLF（Windows）" },
-  "native.files.lineEndings.mixed": { "en": "Mixed", "ja": "混在" },
-  "native.files.quickLook": { "en": "Quick Look", "ja": "クイックルック" },
   "native.files.chunks": { "en": "Chunks", "ja": "チャンク" },
   "native.files.nbtTags": { "en": "Tags", "ja": "タグ" },
   "native.world.name": { "en": "World", "ja": "ワールド名" },
@@ -1622,35 +1320,7 @@
   "native.nbt.kind.long_array": { "en": "Long Array", "ja": "Long の配列" },
   "native.nbt.kind.list": { "en": "List", "ja": "List（リスト）" },
   "native.nbt.kind.compound": { "en": "Compound", "ja": "Compound（まとまり）" },
-  "native.files.getInfo": { "en": "Get Info", "ja": "情報を見る" },
-  "native.files.openWith": { "en": "Open With", "ja": "このアプリケーションで開く" },
-  "native.files.openWithDefault": { "en": "{app} (default)", "ja": "{app}（デフォルト）" },
-  "native.files.openWithOther": { "en": "Other…", "ja": "その他…" },
-  "native.files.groupBy": { "en": "Group", "ja": "グループ" },
-  "native.files.groupBy.none": { "en": "No Groups", "ja": "グループなし" },
-  "native.files.groupBy.kind": { "en": "Group by Kind", "ja": "種類でまとめる" },
-  "native.files.groupBy.modified": { "en": "Group by Date Modified", "ja": "更新日でまとめる" },
-  "native.files.groupBy.size": { "en": "Group by Size", "ja": "サイズでまとめる" },
-  "native.files.group.folder": { "en": "Folders", "ja": "フォルダ" },
-  "native.files.group.config": { "en": "Settings", "ja": "設定" },
-  "native.files.group.log": { "en": "Logs", "ja": "ログ" },
-  "native.files.group.java": { "en": "Java", "ja": "Java" },
-  "native.files.group.archive": { "en": "Archives", "ja": "圧縮ファイル" },
-  "native.files.group.image": { "en": "Images", "ja": "画像" },
   "native.files.group.minecraft": { "en": "Minecraft Data", "ja": "Minecraft のデータ" },
-  "native.files.group.script": { "en": "Scripts", "ja": "スクリプト" },
-  "native.files.group.text": { "en": "Text", "ja": "テキスト" },
-  "native.files.group.code": { "en": "Code", "ja": "コード" },
-  "native.files.group.other": { "en": "Other", "ja": "その他" },
-  "native.files.group.today": { "en": "Today", "ja": "今日" },
-  "native.files.group.yesterday": { "en": "Yesterday", "ja": "昨日" },
-  "native.files.group.week": { "en": "Previous 7 Days", "ja": "過去7日間" },
-  "native.files.group.month": { "en": "Previous 30 Days", "ja": "過去30日間" },
-  "native.files.group.older": { "en": "Earlier", "ja": "それ以前" },
-  "native.files.group.folders": { "en": "Folders", "ja": "フォルダ" },
-  "native.files.group.small": { "en": "Under 1 MB", "ja": "1 MB 未満" },
-  "native.files.group.medium": { "en": "1 MB to 100 MB", "ja": "1〜100 MB" },
-  "native.files.group.large": { "en": "Over 100 MB", "ja": "100 MB 以上" },
   "native.help.native.settings.fileIcons.folders": {
     "en": "Color gives folders such as world, plugins and logs their own colored icon. Simple shows every folder in the accent color.",
     "ja": "カラーは、world、plugins、logs などのフォルダを、それぞれ色付きのアイコンで表示します。シンプルは、どのフォルダもアクセントカラーで表示します。"

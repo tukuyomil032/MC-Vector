@@ -21,22 +21,22 @@ struct FilesValidationSheetTests {
     @Test func validFileShowsSuccessWithoutAReport() async throws {
         let workspace = try TestCore.workspace("check-ok")
         try TestDirectory.write("{}", to: "valid.json", in: workspace.url)
-        let model = FilesModel(serverID: TestCore.serverID)
+        let host = FilesHost(serverID: TestCore.serverID)
         let feedback = FeedbackCenter()
-        model.feedback = feedback
-        model.navigate(to: [workspace.relative])
-        await model.checkFormat("valid.json")
-        #expect(model.validationReport == nil)
+        host.feedback = feedback
+        host.model.navigate(to: [workspace.relative])
+        await host.checkFormat("valid.json")
+        #expect(host.validationReport == nil)
         #expect(feedback.toast?.kind == .success)
         #expect(feedback.toast?.title == L10n.t("native.files.validationOK", ["name": "valid.json"]))
     }
 
     @Test func unsupportedFileShowsWarningWithoutReadingIt() async {
-        let model = FilesModel(serverID: "missing-check-format")
+        let host = FilesHost(serverID: "missing-check-format")
         let feedback = FeedbackCenter()
-        model.feedback = feedback
-        await model.checkFormat("missing.bin")
-        #expect(model.validationReport == nil)
+        host.feedback = feedback
+        await host.checkFormat("missing.bin")
+        #expect(host.validationReport == nil)
         #expect(feedback.toast?.kind == .warning)
         #expect(feedback.toast?.title == L10n.t("native.files.validationUnsupported", ["name": "missing.bin"]))
     }
@@ -44,18 +44,18 @@ struct FilesValidationSheetTests {
     @Test func syntaxAndReadProblemsProduceReports() async throws {
         let workspace = try TestCore.workspace("check-problems")
         try TestDirectory.write("{\n  \"broken\": ]\n}", to: "broken.json", in: workspace.url)
-        let model = FilesModel(serverID: TestCore.serverID)
+        let host = FilesHost(serverID: TestCore.serverID)
         let feedback = FeedbackCenter()
-        model.feedback = feedback
-        model.navigate(to: [workspace.relative])
-        await model.checkFormat("broken.json")
-        let syntax = try #require(model.validationReport)
+        host.feedback = feedback
+        host.model.navigate(to: [workspace.relative])
+        await host.checkFormat("broken.json")
+        let syntax = try #require(host.validationReport)
         #expect(syntax.name == "broken.json")
         #expect(!syntax.problems.isEmpty)
         #expect(syntax.problems.allSatisfy { $0.line > 0 && !$0.message.isEmpty })
         #expect(feedback.toast == nil)
-        await model.checkFormat("missing.json")
-        let read = try #require(model.validationReport)
+        await host.checkFormat("missing.json")
+        let read = try #require(host.validationReport)
         #expect(read.id != syntax.id)
         #expect(read.name == "missing.json")
         #expect(read.problems.count == 1)
@@ -65,10 +65,10 @@ struct FilesValidationSheetTests {
     @Test func noFeedbackStillAllowsChecking() async throws {
         let workspace = try TestCore.workspace("check-no-feedback")
         try TestDirectory.write("{}", to: "valid.json", in: workspace.url)
-        let model = FilesModel(serverID: TestCore.serverID)
-        model.navigate(to: [workspace.relative])
-        await model.checkFormat("valid.json")
-        await model.checkFormat("unsupported.txt")
-        #expect(model.validationReport == nil)
+        let host = FilesHost(serverID: TestCore.serverID)
+        host.model.navigate(to: [workspace.relative])
+        await host.checkFormat("valid.json")
+        await host.checkFormat("unsupported.txt")
+        #expect(host.validationReport == nil)
     }
 }

@@ -55,6 +55,7 @@ write_stand_in_java
 export MCVECTOR_BACKGROUND=1
 if [ "$NO_BUILD" -eq 0 ]; then "$NATIVE_DIR/build.sh"; fi
 if [ ! -x "$EXE" ]; then log_fail "App not found: $APP (run native/build.sh)"; exit 2; fi
+use_background_app
 if [ "${#IDS[@]}" -eq 0 ]; then
   IDS=(E2E-relaunch E2E-navigate)
   while IFS= read -r id; do
