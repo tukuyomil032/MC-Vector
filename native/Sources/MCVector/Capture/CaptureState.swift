@@ -460,6 +460,8 @@
                 }
             case "VERIFY-files":
                 await verifyFiles(app: app)
+            case "VERIFY-rename":
+                await verifyRenameSelection(app: app, feedback: feedback)
             default:
                 if let route = AppRoute.allCases.first(where: { id == "ROUTE-\($0.rawValue)" }) {
                     app.navigate(to: route)
