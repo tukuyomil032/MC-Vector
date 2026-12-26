@@ -32,8 +32,8 @@ let package = Package(
             revision: "5a30db4ce7908a5414e7b499e2379bdc49991cd1"
         ),
         // GlassKit and FilesKit are 0.x, so minor releases may break compatibility.
-        .package(url: "https://github.com/tukuyomil032/GlassKit", .upToNextMinor(from: "0.2.1")),
-        .package(url: "https://github.com/tukuyomil032/FilesKit", .upToNextMinor(from: "0.1.0")),
+        .package(url: "https://github.com/tukuyomil032/GlassKit", .upToNextMinor(from: "0.2.2")),
+        .package(url: "https://github.com/tukuyomil032/FilesKit", .upToNextMinor(from: "0.1.1")),
     ],
     targets: [
         .target(
