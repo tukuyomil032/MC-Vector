@@ -31,7 +31,11 @@ struct MCVectorAppTests {
     /// editor (and its Editor menu) shows.
     @Test func noMenuKeyIsClaimedTwiceAppWide() throws {
         let shell = try ShortcutScan.shortcuts(in: "MCVectorApp.swift")
-        let files = try FilesShortcutsTests.filesKeys()
+        // FilesKit's keys, as its README lists them.
+        let files = [
+            "⌘D", "⌘.delete", "⌘F", "⌥⌘C", "⌘R", "⌘Y", "⌘I", "⌃⌘N", "⌥⌘V", "⇧⌘.", "⌘[", "⌘]", "⌘.upArrow",
+            "⌘1", "⌘2", "⌘3", "⌘4",
+        ]
         let editor = try ShortcutScan.shortcuts(in: "Files/Editor/EditorCommands.swift")
         let all = shell + files + editor
         let twice = Dictionary(grouping: all, by: { $0 }).filter { $0.value.count > 1 }.keys

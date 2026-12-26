@@ -19,8 +19,6 @@
             let part: PlaygroundPart
             let fallback: Bool
             let isDark: Bool
-            var iconStyle: FileIconStyle = .color
-            var iconSize = 32.0
             /// Opens the ⌘K palette in this look.
             var palette: PaletteVariant?
             /// Starts the app-wide motion autoplay (for recordings).
@@ -63,8 +61,6 @@
                 state.part = preset.part
                 state.forcesFallback = preset.fallback
                 state.isDark = preset.isDark
-                state.iconStyle = preset.iconStyle
-                state.iconSize = preset.iconSize
                 if let palette = preset.palette {
                     state.palette = palette
                     state.isPaletteOpen = true

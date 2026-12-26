@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import Foundation
 import MCVectorCore
 
@@ -20,8 +21,8 @@ enum Fixtures {
     static func row(
         _ name: String, directory: Bool = false, size: UInt64 = 0, modified: UInt64 = 1_700_000_000,
         created: UInt64? = nil, children: UInt32? = nil
-    ) -> FileRow {
-        FileRow(
+    ) -> FileEntry {
+        FileEntry(
             FileItem(
                 name: name, isDirectory: directory, size: size, modified: modified, created: created,
                 childCount: children))

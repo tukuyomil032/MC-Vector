@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import SwiftUI
 
 /// A small drawing of one Files view, for the default view picker in App Settings.

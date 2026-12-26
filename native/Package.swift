@@ -31,8 +31,9 @@ let package = Package(
             url: "https://github.com/krzyzanowskim/STTextView-Plugin-Neon",
             revision: "5a30db4ce7908a5414e7b499e2379bdc49991cd1"
         ),
-        // GlassKit is 0.x, so minor releases may break compatibility.
+        // GlassKit and FilesKit are 0.x, so minor releases may break compatibility.
         .package(url: "https://github.com/tukuyomil032/GlassKit", .upToNextMinor(from: "0.2.1")),
+        .package(url: "https://github.com/tukuyomil032/FilesKit", .upToNextMinor(from: "0.1.0")),
     ],
     targets: [
         .target(
@@ -97,6 +98,7 @@ let package = Package(
             dependencies: [
                 "MCVectorCore",
                 "MCVectorEditorKit",
+                .product(name: "FilesKit", package: "FilesKit"),
                 .product(name: "GlassKit", package: "GlassKit"),
                 "AIAssistantUI",
                 "MCVectorAssistant",
@@ -145,7 +147,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MCVectorTests",
-            dependencies: ["MCVector", "MCVectorCore"],
+            dependencies: ["MCVector", "MCVectorCore", .product(name: "FilesKit", package: "FilesKit")],
             path: "Tests/MCVectorTests"
         ),
         // Tests are laid out like Sources: Sources/<Target>/<path>/Foo.swift is

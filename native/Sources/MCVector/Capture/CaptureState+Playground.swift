@@ -8,8 +8,7 @@
     extension CaptureState {
         /// PLAYGROUND-<part>[-option…]: the UI Playground on one part, in front of
         /// the main window. Options, in any order: light (dark otherwise),
-        /// macos15, simple (SF Symbol icons; colored otherwise) and small (20 pt
-        /// icons). The assistant part also takes its sample's page (mark, cards,
+        /// macos15. The assistant part also takes its sample's page (mark, cards,
         /// settings…).
         @MainActor
         static func showPlayground(_ id: String) async {
@@ -21,9 +20,7 @@
             let options = Set(words.dropFirst())
             // Every capture starts from the default toolbars: a drag capture
             // saves its layout, and the next one would start from it.
-            for key in ["playground.finderToolbar.own", "playground.files.ownBar"] {
-                UserDefaults.standard.removeObject(forKey: key)
-            }
+            UserDefaults.standard.removeObject(forKey: "playground.files.toolbar.layout")
             var preset = PlaygroundWindow.CapturePreset(
                 part: part, fallback: options.contains("macos15"),
                 isDark: !options.contains("light"))
@@ -32,12 +29,11 @@
             let main = NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
             NotificationCenter.default.post(name: .openPlayground, object: nil)
             try? await Task.sleep(for: .milliseconds(1200))
-            let sampleIDs = [FilesSampleWindow.windowID, FinderToolbarSampleWindow.windowID]
             guard
                 let playground = NSApp.windows.first(where: { window in
                     let identifier = window.identifier?.rawValue ?? ""
                     return window.isVisible && window !== main && identifier.hasPrefix(PlaygroundWindow.windowID)
-                        && !sampleIDs.contains { identifier.hasPrefix($0) }
+                        && !identifier.hasPrefix(FilesSampleWindow.windowID)
                 })
             else {
                 signal("[capture] UI Playground did not open")
@@ -45,22 +41,16 @@
             }
             main?.orderOut(nil)
             NSApp.activate()
-            let sampleID: String? =
-                switch part {
-                case .filesWindow: FilesSampleWindow.windowID
-                case .finderToolbar: FinderToolbarSampleWindow.windowID
-                default: nil
-                }
-            guard let sampleID else {
+            guard part == .filesWindow else {
                 playground.makeKeyAndOrderFront(nil)
                 // "cardclick": opens the server card's popover (app-wide motion page).
                 if options.contains("cardclick") { Task { await clickServerCard(in: playground, id: id) } }
                 return
             }
-            // The toolbar candidates are in their own windows.
+            // The Files sample is in its own window.
             try? await Task.sleep(for: .milliseconds(800))
             if let sample = NSApp.windows.first(where: {
-                $0.isVisible && $0.identifier?.rawValue.hasPrefix(sampleID) == true
+                $0.isVisible && $0.identifier?.rawValue.hasPrefix(FilesSampleWindow.windowID) == true
             }) {
                 playground.orderOut(nil)
                 sample.makeKeyAndOrderFront(nil)
@@ -94,27 +84,17 @@
                 // "customize" opens Customize Toolbar…, which used to crash.
                 if options.contains("customize") {
                     try? await Task.sleep(for: .milliseconds(400))
-                    let files = PlaygroundFilesState.shared
-                    // The Own bars open their editor in the window, not a sheet.
-                    let ownEditor = part == .finderToolbar ? files.finderHost == .own : files.toolbar == .own
-                    if ownEditor {
-                        files.ownCustomizeRequest += 1
-                    } else {
-                        sample.toolbar?.runCustomizationPalette(nil)
-                    }
+                    FilesSampleWindow.model.isCustomizingToolbar = true
                     try? await Task.sleep(for: .milliseconds(800))
-                    if !ownEditor || part == .filesWindow {
-                        check("customize sheet", sample.attachedSheet != nil)
-                    }
                 }
-                if GlassDebug.sink != nil, part == .finderToolbar || part == .filesWindow,
+                if GlassDebug.sink != nil,
                     let action = [
                         "clickmenu", "rightclick", "dragedit", "menuedit", "presshold", "editpress", "sheetdrag",
                         "edgedrop", "editmotion",
                     ]
                     .first(where: options.contains)
                 {
-                    Task { await captureFinderToolbar(action, in: sample, id: id) }
+                    Task { await captureFilesToolbar(action, in: sample, id: id) }
                 }
             } else {
                 signal("[capture] Files sample window did not open")
@@ -122,19 +102,10 @@
         }
 
         /// Candidate names in the state id (for example
-        /// PLAYGROUND-filesWindow-compact-hover-pathBar-one) pick those candidates.
+        /// PLAYGROUND-palette-sheet) pick those candidates.
         @MainActor
         private static func applyVariants(_ words: Set<String>, to preset: inout PlaygroundWindow.CapturePreset) {
-            let files = PlaygroundFilesState.shared
-            files.isDark = preset.isDark
             for word in words {
-                if let variant = ToolbarVariant(rawValue: word) { files.toolbar = variant }
-                if let variant = SearchVariant(rawValue: word) { files.search = variant }
-                if let variant = PathVariant(rawValue: word) { files.path = variant }
-                if let variant = FinderIconVariant(rawValue: word) { files.finderIcon = variant }
-                if let selection = PlaygroundState.Selection(rawValue: word) {
-                    files.selection = selection
-                }
                 if let variant = PaletteVariant(rawValue: word) { preset.palette = variant }
                 if preset.part == .assistant, let part = AssistantSample.Part(rawValue: word) {
                     AssistantSample.capturePart = part
@@ -146,11 +117,7 @@
         /// autoplay starts the app-wide motion autoplay.
         @MainActor
         private static func applyMotion(_ word: String, to preset: inout PlaygroundWindow.CapturePreset) {
-            if word == "simple" { preset.iconStyle = .simple }
-            if word == "small" { preset.iconSize = 20 }
             if word == "autoplay" { preset.autoplay = true }
-            // standard / own also pick the Finder-style toolbar window's host.
-            if let host = FinderHostVariant(rawValue: word) { PlaygroundFilesState.shared.finderHost = host }
         }
     }
 #endif

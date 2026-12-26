@@ -1,5 +1,5 @@
 {
-  "originHash" : "f35e0e93b248ef4a324a1b01917419817a67d4bde5a98c36b528ff11dd52739b",
+  "originHash" : "25f8f138ea77799f1875a3260c8590ae8d1f66e0c02132a72964156f1e2d34d5",
   "pins" : [
     {
       "identity" : "coretextswift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "833177201d6421e6322296f39fce6ff6ae52618a",
         "version" : "0.2.0"
+      }
+    },
+    {
+      "identity" : "fileskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tukuyomil032/FilesKit",
+      "state" : {
+        "revision" : "2ca39636d660e7a221ea42415e3ba898ef53903b",
+        "version" : "0.1.0"
       }
     },
     {

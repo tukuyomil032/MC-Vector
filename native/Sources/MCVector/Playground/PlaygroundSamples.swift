@@ -10,12 +10,9 @@
         var body: some View {
             switch state.part {
             case .appMotion: AppMotionSample(state: state)
-            case .finderToolbar: FinderToolbarSample()
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)
             case .assistant: AssistantSample()
-            case .icons: IconComparisonSample(state: state)
-            case .iconsList: IconListSample(state: state)
             }
         }
     }

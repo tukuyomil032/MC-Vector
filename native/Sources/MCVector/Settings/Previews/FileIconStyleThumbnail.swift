@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import SwiftUI
 
 /// A three-row Files list drawn with one icon style, for the file and folder
@@ -22,7 +23,9 @@ struct FileIconStyleThumbnail: View {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(names.enumerated()), id: \.offset) { index, name in
                     HStack(spacing: 5) {
-                        FileIconView(name: name, isDirectory: isDirectory, size: 12, style: style)
+                        FileIconView(
+                            name: name, isDirectory: isDirectory, size: 12, style: style,
+                            icons: MinecraftIcons.resolver)
                         Capsule()
                             .fill(PreviewPalette.faint(scheme))
                             .frame(width: [38, 30, 34][index], height: 4)

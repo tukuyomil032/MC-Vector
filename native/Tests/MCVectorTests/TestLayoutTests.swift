@@ -13,7 +13,7 @@ struct TestLayoutTests {
     /// Generated bindings and DEBUG-only tooling are not app code.
     static let skipped = ["MCVectorCore/Generated/", "MCVector/Playground/", "MCVector/Capture/"]
 
-    /// Paths under Sources/ (e.g. "MCVector/Files/FilesModel.swift").
+    /// Paths under Sources/ (e.g. "MCVector/Files/FilesHost.swift").
     static let sources: [String] = {
         let root = native.appendingPathComponent("Sources")
         guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
@@ -48,7 +48,7 @@ struct TestLayoutTests {
 
     @Test func theSourcesAreFound() {
         #expect(Self.sources.count > 150)
-        #expect(Self.sources.contains("MCVector/Files/FilesModel.swift"))
+        #expect(Self.sources.contains("MCVector/Files/FilesHost.swift"))
     }
 
     @Test func theMirrorPathIsDerivedFromTheSourcePath() {

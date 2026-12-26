@@ -4,27 +4,24 @@
     import GlassKit
     import SwiftUI
 
-    /// The Playground side of the Files toolbar candidates: they live in their
-    /// own window (a real toolbar); this opens it and offers the same switches.
+    /// The Playground side of the Files sample: it lives in its own window (a
+    /// real toolbar), which this opens.
     struct FilesWindowSample: View {
         @Environment(\.openWindow) private var openWindow
 
         var body: some View {
             VStack(alignment: .leading, spacing: 16) {
-                Button(playgroundText("見本の窓を開く", "Open the Sample Window"), systemImage: "macwindow") {
+                Button(playgroundText("見本のウィンドウを開く", "Open the Sample Window"), systemImage: "macwindow") {
                     openWindow(id: FilesSampleWindow.windowID)
                 }
                 .glassButtonStyle(prominent: true)
                 Text(
                     playgroundText(
-                        "ツールバーを右クリックして「ツールバーをカスタマイズ…」も試せる。窓を狭めると、入りきらない項目は » に入る。",
-                        "Right-click the toolbar to try Customize Toolbar…. Narrow the window to see items move into »."
+                        "FilesKit に、このアプリのアイコン、情報、書式チェック、» のメニューを足したものです。部品そのものの見本は FilesKit の Playground にあります。",
+                        "FilesKit with what this app adds: icons, facts, Check Format and the » menu. The parts themselves are in FilesKit's Playground."
                     )
                 )
                 .foregroundStyle(.secondary)
-                FilesSampleControls(state: PlaygroundFilesState.shared)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .frame(maxWidth: 820)
             }
             .onAppear { openWindow(id: FilesSampleWindow.windowID) }
         }

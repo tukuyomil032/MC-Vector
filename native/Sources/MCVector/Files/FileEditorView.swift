@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import FilesKit
 import GlassKit
 import MCVectorCore
 import SwiftUI
@@ -96,7 +97,7 @@ struct FileEditorView: View {
             .help(L10n.t("files.editor.close"))
             .disabled(document.isSaving)
 
-            FileIconView(name: document.fileName, isDirectory: false)
+            FileIconView(name: document.fileName, isDirectory: false, icons: MinecraftIcons.resolver)
             Text(document.fileName)
                 .font(.headline)
                 .lineLimit(1)

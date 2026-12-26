@@ -28,7 +28,7 @@ final class AppState {
     // MARK: Files
 
     /// Each server's Files state, shared by the Files view and the window toolbar.
-    @ObservationIgnored private var filesModels: [String: FilesModel] = [:]
+    @ObservationIgnored private var filesHosts: [String: FilesHost] = [:]
 
     /// The Plugins view's state for the selected server, made when the view is entered and
     /// dropped when it is left, so each visit starts fresh as before.
@@ -50,11 +50,13 @@ final class AppState {
         return plugins(for: server)
     }
 
-    func files(for serverID: String) -> FilesModel {
-        if let model = filesModels[serverID] { return model }
-        let model = FilesModel(serverID: serverID)
-        filesModels[serverID] = model
-        return model
+    func files(for serverID: String) -> FilesHost {
+        if let host = filesHosts[serverID] { return host }
+        let host = FilesHost(
+            serverID: serverID,
+            serverName: { [weak self] in self?.servers.first { $0.id == serverID }?.name ?? "" })
+        filesHosts[serverID] = host
+        return host
     }
 
     // MARK: Navigation (React uiStore)
