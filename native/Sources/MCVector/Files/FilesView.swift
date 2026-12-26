@@ -44,6 +44,10 @@ struct FilesView: View {
         }
         .animation(Motion.standard, value: host.openedFile)
         .onChange(of: model.items) { host.openPendingFile() }
+        // FilesKit does not watch the folder. The browser lists it itself when the editor closes.
+        .onChange(of: app.filesRevision[serverID]) {
+            if host.openedFile == nil { Task { await model.reload() } }
+        }
         .onAppear { host.feedback = feedback }
         #if DEBUG
             .onAppear { applyCapturePreset() }

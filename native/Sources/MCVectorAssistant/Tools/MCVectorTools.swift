@@ -16,6 +16,8 @@ struct MCVectorToolContext: Sendable {
     let localizer: MCVectorAssistantLocalizer
     /// Called after `create_server` succeeds, so the app can bind the conversation to the new server.
     let onServerCreated: @Sendable (CreatedServerInfo) async -> Void
+    /// Called with the server's id after a tool that can change its files has run.
+    let onFilesChanged: @Sendable (String) async -> Void
 
     init(
         binding: ServerBinding,
@@ -23,6 +25,7 @@ struct MCVectorToolContext: Sendable {
         plugins: PluginRecordCache,
         choices: ApprovalChoiceStore = ApprovalChoiceStore(),
         localizer: @escaping MCVectorAssistantLocalizer = MCVectorAssistantLocalization.bundleLocalizer,
+        onFilesChanged: @escaping @Sendable (String) async -> Void = { _ in },
         onServerCreated: @escaping @Sendable (CreatedServerInfo) async -> Void
     ) {
         self.binding = binding
@@ -30,6 +33,7 @@ struct MCVectorToolContext: Sendable {
         self.plugins = plugins
         self.choices = choices
         self.localizer = localizer
+        self.onFilesChanged = onFilesChanged
         self.onServerCreated = onServerCreated
     }
 
@@ -908,13 +912,19 @@ public enum MCVectorTools {
             annotations: MCPToolAnnotations(
                 readOnlyHint: readOnly, destructiveHint: readOnly == true ? nil : destructive)
         ) { raw in
+            // Before the tool runs: `create_server` binds the conversation to another server.
+            let serverID = context.binding.current.serverID
+            let result: MCPToolResult
             do {
-                return try await run(try ToolArguments(raw))
+                result = try await run(try ToolArguments(raw))
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                return MCPToolResult(text: context.errorMessage(for: error), isError: true)
+                result = MCPToolResult(text: context.errorMessage(for: error), isError: true)
             }
+            // Also after a failure: moving several files can stop halfway. A deleted server has no files to list.
+            if readOnly != true, name != "delete_server", let serverID { await context.onFilesChanged(serverID) }
+            return result
         }
     }
 

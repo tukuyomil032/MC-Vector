@@ -169,6 +169,7 @@ final class AssistantSessions {
                         guard let session else { return nil }
                         return await self?.serverCreated(info, session: session)
                     }
+                    session.onFilesChanged = { [weak self] in self?.app.filesChanged($0) }
                     live[id]?.state = .ready(session)
                     observeActivity(of: session)
                     trimSessions(for: serverID)
