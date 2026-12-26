@@ -1,0 +1,5 @@
+nickname-prefix: '~'
+teleport-cooldown: 0
+teleport-delay: 3
+starting-balance: 100
+currency-symbol: '$'

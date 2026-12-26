@@ -1,0 +1,5 @@
+chunk-loading-basic:
+  player-max-chunk-load-rate: 100.0
+proxies:
+  velocity:
+    enabled: false

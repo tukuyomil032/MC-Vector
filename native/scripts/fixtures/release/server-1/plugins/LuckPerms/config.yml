@@ -1,0 +1,7 @@
+server: survival
+storage-method: h2
+sync-minutes: -1
+messaging-service: auto
+auto-push-updates: true
+log-notify: true
+primary-group-calculation: parents-by-weight

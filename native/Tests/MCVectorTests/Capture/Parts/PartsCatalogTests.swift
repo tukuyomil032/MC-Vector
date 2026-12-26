@@ -63,10 +63,24 @@
             #expect(PartsCatalog.part("ai-chat-approval-start") != nil)
         }
 
-        @Test func everyBeta2AreaIsCovered() throws {
+        /// Beta 5: Files on FilesKit, and the plugin search and button fixes.
+        @Test func beta5PartsAreListed() throws {
+            guard #available(macOS 26, *) else { return }
+            #expect(PartsCatalog.part("files-info")?.method == .popover)
+            for id in [
+                "files-columns", "files-grouped", "files-world", "files-rename", "plugins-search", "plugins-card",
+            ] {
+                #expect(PartsCatalog.part(id)?.method == .window, "\(id)")
+            }
+            // Files parts open with a preset that sets the whole view, so each needs a fixed size.
+            let sized = PartsCatalog.all.filter { $0.group == "Files" && $0.id != "files-rename" }
+            #expect(sized.allSatisfy { $0.height != nil })
+        }
+
+        @Test func everyAreaIsCovered() throws {
             guard #available(macOS 26, *) else { return }
             let groups = Set(PartsCatalog.all.map(\.group))
-            #expect(groups == ["AI assistant", "Settings", "Plugins"])
+            #expect(groups == ["AI assistant", "Settings", "Plugins", "Files"])
             #expect(PartsCatalog.part("settings-updates") != nil)
             #expect(PartsCatalog.part("missing") == nil)
         }

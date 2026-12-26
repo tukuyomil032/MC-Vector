@@ -1,0 +1,5 @@
+chunks:
+  auto-save-interval: default
+  max-auto-save-chunks-per-tick: 24
+environment:
+  optimize-explosions: true

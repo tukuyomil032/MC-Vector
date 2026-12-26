@@ -124,6 +124,15 @@
             return made
         }
 
+        /// The Plugins view's model after a real search on Modrinth.
+        func pluginResults(query: String) async throws -> PluginsModel {
+            let model = PluginsModel(server: try await server())
+            model.query = query
+            model.search()
+            for _ in 0..<150 where model.load != .loaded { try await Task.sleep(for: .milliseconds(100)) }
+            return model
+        }
+
         /// Asks for approval of an MC-Vector tool as Claude Code does and waits for the preview.
         /// `onDevice`: the bare tool name, as Apple Intelligence's host asks (no MCP prefix).
         func requestApproval(
@@ -162,7 +171,7 @@
         static let upgradeInput: JSONValue = ["version": "1.21.11"]
         static let trashInput: JSONValue = ["entries": ["logs/latest.log", "empty"]]
 
-        static let all: [UIPart] = assistantParts + historyParts + settingsParts + pluginParts
+        static let all: [UIPart] = assistantParts + historyParts + settingsParts + pluginParts + filesParts
 
         static func part(_ id: String) -> UIPart? { all.first { $0.id == id } }
 
@@ -462,6 +471,29 @@
                     "plugins-toolbar-drag-source", "Switches, Modrinth dragged toward Hangar",
                     // Its segments are narrower, so it is dragged further for the lens to lift.
                     drag: ToolbarDrag(control: 1, fraction: 0.55)),
+                UIPart(
+                    id: "plugins-search", group: "Plugins", title: "Search results",
+                    method: .window, width: 470, height: 412, backdrop: true
+                ) { context in
+                    let model = try await context.pluginResults(query: "essentials")
+                    // The one-row header fits a side column; the user's own choice stays as it is.
+                    let defaults = UserDefaults(suiteName: "parts.plugins-search") ?? .standard
+                    defaults.set(PluginsHeaderLayout.field.rawValue, forKey: PluginsHeaderLayout.storageKey)
+                    return AnyView(
+                        PluginsView(model: model)
+                            .environment(context.app)
+                            .environment(context.feedback)
+                            .defaultAppStorage(defaults))
+                },
+                UIPart(
+                    id: "plugins-card", group: "Plugins", title: "Plugin card with Install",
+                    method: .window, width: 360
+                ) { context in
+                    let model = try await context.pluginResults(query: "LuckPerms")
+                    guard let item = model.results.first else { throw PartsError.noImage }
+                    return AnyView(
+                        PluginCard(item: item, isSelected: false, progress: nil, installed: nil) {}.padding(8))
+                },
             ]
         }
 
