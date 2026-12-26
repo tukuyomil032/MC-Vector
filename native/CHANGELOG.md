@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.0.2-beta.5
+
+### Bug Fixes
+- resolve Node.js for Codex MCP discovery in Native (#325)
+
+### Maintenance
+- use FilesKit for the Native Files view (#335)
+- update Minecraft version list (#331)
+
+### Other Changes
+- update FilesKit and GlassKit, and fix rename, file list and plugin search (#336)
+- use the published GlassKit package and fix unresponsive buttons (#333)
+
 ## v0.0.2-beta.4
 
 ### Bug Fixes
