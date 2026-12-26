@@ -153,6 +153,13 @@ final class AppState {
         backupsRevision[serverID, default: 0] += 1
     }
 
+    /// Bumped when the assistant may have changed a server's files; the Files view lists its folder again.
+    private(set) var filesRevision: [String: Int] = [:]
+
+    func filesChanged(_ serverID: String) {
+        filesRevision[serverID, default: 0] += 1
+    }
+
     /// Set to open (or bring forward) the Settings window; the window clears it.
     var settingsRequest: SettingsRequest?
 

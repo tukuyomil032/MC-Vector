@@ -130,9 +130,15 @@ final class PluginsModel {
     var blocked: Blocked?
 
     private var searchTask: Task<Void, Never>?
+    private let searchPlugins: PluginSearch
+    /// Counts the searches: a page asked for by an earlier one is dropped when it comes.
+    @ObservationIgnored private var searchNumber = 0
 
-    init(server: ServerProfile) {
+    typealias PluginSearch = @Sendable (PluginSearchInput) async throws(CoreError) -> PluginSearchPage
+
+    init(server: ServerProfile, searchPlugins: @escaping PluginSearch = CoreClient.searchPlugins) {
         self.server = server
+        self.searchPlugins = searchPlugins
         support = CoreClient.pluginSupport(software: server.software)
         source = support.sources.first ?? .modrinth
     }
@@ -185,19 +191,26 @@ final class PluginsModel {
     func loadMore() async {
         guard load == .loaded, !isLoadingMore, !reachedEnd else { return }
         isLoadingMore = true
-        defer { isLoadingMore = false }
+        let number = searchNumber
         await fetch(page: page + 1, append: true)
+        // A new search has ended this one already, and can be loading more itself.
+        if number == searchNumber { isLoadingMore = false }
     }
 
     private func fetch(page: Int, append: Bool) async {
-        if !append { withAnimation(Motion.standard) { load = .loading } }
+        if !append {
+            searchNumber += 1
+            isLoadingMore = false
+            withAnimation(Motion.standard) { load = .loading }
+        }
+        let number = searchNumber
         let input = PluginSearchInput(
             source: source, query: query.trimmingCharacters(in: .whitespaces),
             software: server.software, gameVersion: server.version,
             offset: UInt32(page) * Self.pageSize, limit: Self.pageSize, sort: sort, category: category)
         do {
-            let result = try await CoreClient.searchPlugins(input)
-            guard !Task.isCancelled else { return }
+            let result = try await searchPlugins(input)
+            guard !Task.isCancelled, number == searchNumber else { return }
             let items = result.items.map(PluginItem.init)
             withAnimation(Motion.standard) {
                 if append {
@@ -214,7 +227,7 @@ final class PluginsModel {
                 load = .loaded
             }
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, number == searchNumber else { return }
             if append {
                 reachedEnd = true
             } else {

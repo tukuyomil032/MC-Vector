@@ -4,6 +4,7 @@ import AIAssistantCore
 import Foundation
 import MCPKit
 import MCVectorCore
+import Synchronization
 import Testing
 
 @testable import MCVectorAssistant
@@ -61,6 +62,49 @@ struct MCVectorToolsTests {
                 "list_players", "list_backups", "get_server_settings", "list_server_versions", "list_plugin_versions",
                 "list_files",
             ])
+    }
+
+    /// The server ids `onFilesChanged` was called with while `name` ran.
+    private func fileChanges(_ name: String, _ arguments: [String: MCPValue], backend: FakeBackend = FakeBackend())
+        async throws -> [String]
+    {
+        let changed = Mutex<[String]>([])
+        let context = MCVectorToolContext(
+            binding: ServerBinding(serverID: "srv", control: nil), backend: backend, plugins: PluginRecordCache(),
+            onFilesChanged: { id in changed.withLock { $0.append(id) } }, onServerCreated: { _ in })
+        _ = try await call(MCVectorTools.tools(context: context), name, .object(arguments))
+        return changed.withLock { $0 }
+    }
+
+    @Test func aToolThatCanChangeFilesTellsTheApp() async throws {
+        #expect(
+            try await fileChanges("write_config_file", ["path": .string("ops.yml"), "content": .string("a: 1")]) == [
+                "srv"
+            ])
+        #expect(
+            try await fileChanges(
+                "create_file_entry", ["parent": .string(""), "name": .string("notes"), "directory": .bool(true)]) == [
+                    "srv"
+                ])
+        #expect(try await fileChanges("restore_backup", ["name": .string("backup.zip")]) == ["srv"])
+    }
+
+    /// Moving several files can stop halfway, with some of them moved.
+    @Test func aFailedChangeTellsTheAppToo() async throws {
+        let backend = FakeBackend()
+        backend.withState { $0.managementFailures = ["move_files"] }
+        #expect(
+            try await fileChanges(
+                "move_files", ["entries": .array([.string("a")]), "destination": .string("b")], backend: backend) == [
+                    "srv"
+                ])
+    }
+
+    /// Nothing is left to list after a deletion.
+    @Test func readingAndDeletingTheServerTellNothing() async throws {
+        #expect(try await fileChanges("get_server_properties", [:]).isEmpty)
+        #expect(try await fileChanges("list_files", [:]).isEmpty)
+        #expect(try await fileChanges("delete_server", [:]).isEmpty)
     }
 
     @Test func getServerPropertiesReturnsTextAndStructuredContent() async throws {

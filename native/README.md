@@ -37,7 +37,7 @@ Do not build with plain `swift build` or Xcode: the Swift package links the Rust
 
 ## Working on GlassKit
 
-The glass controls come from the [GlassKit](https://github.com/tukuyomil032/GlassKit) package. To try changes to it in this app before they are released, point the build at your own checkout (run from the repository root):
+The glass controls come from the [GlassKit](https://github.com/tukuyomil032/GlassKit) package; its [docs](https://github.com/tukuyomil032/GlassKit/tree/main/docs) have the guides and the API reference. To try changes to it in this app before they are released, point the build at your own checkout (run from the repository root):
 
 ```sh
 swift package --package-path native --scratch-path native/.build/swift edit GlassKit --path /path/to/GlassKit
@@ -55,6 +55,8 @@ swift package --package-path native --scratch-path native/.build/swift unedit Gl
 ## FilesKit and the Files view
 
 The Files view is [FilesKit](https://github.com/tukuyomil032/FilesKit), a package of its own (MIT): the views, toolbar, file operations, undo, general icons and their English and Japanese texts. It knows nothing about servers. This app adds the rest in `Sources/MCVector/Files/`:
+
+FilesKit's [docs](https://github.com/tukuyomil032/FilesKit/tree/main/docs) have the guides and the API reference. FilesKit does not watch the folder: code outside the Files view that changes a server's files calls `AppState.filesChanged(_:)`, and the open list is read again. The assistant's tools do this.
 
 - `MCVectorFileSystem` reads and changes files through the Rust core, and `FilesHost` holds one server's model, open file and Check Format.
 - `FilesView` shows `FilesBrowser`, the editor or the NBT viewer, and gives the browser Minecraft's facts, Check Format and the server's actions.

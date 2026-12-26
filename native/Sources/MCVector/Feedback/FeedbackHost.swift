@@ -93,9 +93,7 @@ struct PromptSheet: View {
     let request: FeedbackCenter.PromptRequest
     let finish: (String?) -> Void
     @State private var value: String
-    @State private var selection: TextSelection?
     @State private var error: String?
-    @FocusState private var isFocused: Bool
 
     init(request: FeedbackCenter.PromptRequest, finish: @escaping (String?) -> Void) {
         self.request = request
@@ -112,13 +110,13 @@ struct PromptSheet: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            TextField(request.label, text: $value, selection: $selection, prompt: request.placeholder.map(Text.init))
-                .textFieldStyle(.roundedBorder)
-                .labelsHidden()
-                .focused($isFocused)
-                .onSubmit(submit)
-                // The error is about the submitted value; editing starts over.
-                .onChange(of: value) { error = nil }
+            PromptField(
+                text: $value, label: request.label, placeholder: request.placeholder,
+                selection: request.selectsBaseName ? { NSRange(Self.baseName(of: $0), in: $0) } : nil,
+                onSubmit: submit, onCancel: { finish(nil) }
+            )
+            // The error is about the submitted value; editing starts over.
+            .onChange(of: value) { error = nil }
             if let error {
                 Text(error)
                     .font(.callout)
@@ -136,24 +134,10 @@ struct PromptSheet: View {
         }
         .padding(20)
         .frame(width: 400)
-        .onAppear {
-            isFocused = true
-            // The field selects everything when it takes focus; narrow it afterwards.
-            if request.selectsBaseName {
-                Task {
-                    try? await Task.sleep(for: .milliseconds(60))
-                    selectBaseName()
-                }
-            }
-        }
     }
 
-    /// "server.properties" opens with "server" selected, like Finder's rename.
-    private func selectBaseName() {
-        selection = TextSelection(range: Self.baseName(of: value))
-    }
-
-    /// The name without its extension; a dotfile ("\.env") and a name
+    /// The name without its extension, which a rename selects ("server" of
+    /// "server.properties"), like Finder's; a dotfile ("\.env") and a name
     /// without one are selected whole.
     nonisolated static func baseName(of value: String) -> Range<String.Index> {
         let ext = (value as NSString).pathExtension

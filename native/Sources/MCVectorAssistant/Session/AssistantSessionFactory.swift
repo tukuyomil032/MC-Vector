@@ -10,6 +10,9 @@ import Synchronization
 /// control, so the conversation carries on with it.
 public typealias AssistantServerCreatedHandler = @MainActor @Sendable (CreatedServerInfo) async -> (any ServerControl)?
 
+/// The host's reaction to a tool that can change the files of the server with this id.
+public typealias AssistantFilesChangedHandler = @MainActor @Sendable (String) -> Void
+
 /// Why a session could not start.
 public enum AssistantSessionError: Error, LocalizedError, Equatable {
     case toolServerFailed(String)
@@ -41,6 +44,12 @@ public final class AssistantSession {
     public var onServerCreated: AssistantServerCreatedHandler? {
         get { hooks.handler.withLock { $0 } }
         set { hooks.handler.withLock { $0 = newValue } }
+    }
+
+    /// Called with a server's id after a tool that can change its files has run.
+    public var onFilesChanged: AssistantFilesChangedHandler? {
+        get { hooks.filesChanged.withLock { $0 } }
+        set { hooks.filesChanged.withLock { $0 = newValue } }
     }
 
     public var threadID: UUID { runtime.threadID }
@@ -75,9 +84,15 @@ public final class AssistantSession {
     }
 }
 
-/// What the tools reach back to after `create_server`, set once the session exists.
+/// What the tools reach back to, set once the session exists.
 final class SessionHooks: Sendable {
     let handler = Mutex<AssistantServerCreatedHandler?>(nil)
+    let filesChanged = Mutex<AssistantFilesChangedHandler?>(nil)
+
+    func tellFilesChanged(_ serverID: String) async {
+        let handler = filesChanged.withLock { $0 }
+        await handler?(serverID)
+    }
 }
 
 /// Starts conversations with the assistant: a model, a runtime and an MCP server that serves the
@@ -167,16 +182,17 @@ public final class AssistantSessionFactory {
         let backend = self.backend
         let store = self.store
         let toolContext = MCVectorToolContext(
-            binding: binding, backend: backend, plugins: plugins, choices: choices, localizer: localizer
-        ) { [hooks] created in
-            let handler = hooks.handler.withLock { $0 }
-            let newControl = await handler?(created)
-            binding.bind(serverID: created.server.id, control: newControl)
-            // The conversation now belongs to the new server; later saves go there.
-            _ = try? await store.move(threadID: creationThreadID, toServerID: created.server.id)
-            await onHistoryChange?(serverID)
-            await onHistoryChange?(created.server.id)
-        }
+            binding: binding, backend: backend, plugins: plugins, choices: choices, localizer: localizer,
+            onFilesChanged: { [hooks] in await hooks.tellFilesChanged($0) },
+            onServerCreated: { [hooks] created in
+                let handler = hooks.handler.withLock { $0 }
+                let newControl = await handler?(created)
+                binding.bind(serverID: created.server.id, control: newControl)
+                // The conversation now belongs to the new server; later saves go there.
+                _ = try? await store.move(threadID: creationThreadID, toServerID: created.server.id)
+                await onHistoryChange?(serverID)
+                await onHistoryChange?(created.server.id)
+            })
         let policy: AssistantToolPolicy?
         let onDeviceTools = thread.provider == .appleIntelligence ? Self.onDeviceTools(context: toolContext) : nil
         if thread.provider == .appleIntelligence {

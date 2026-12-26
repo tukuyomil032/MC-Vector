@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #if DEBUG
+    import AIAssistantCore
     import Foundation
     import FilesKit
     import GlassKit
+    import MCVectorAssistant
     import MCVectorCore
     import Quartz
 
@@ -209,7 +211,64 @@
                 "[capture] root: \(listing.map { $0.isDirectory ? $0.name + "/" : $0.name }.joined(separator: " "))"
             )
             app.navigate(to: .files)
+            await verifyAssistantChange(app: app, server: server)
         }
+
+        /// A file the assistant makes shows in the open list, which keeps its folder and selection.
+        @MainActor
+        private static func verifyAssistantChange(app: AppState, server: String) async {
+            let name = "assistant-note.txt"
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "mcvector-e2e-\(UUID().uuidString)", isDirectory: true)
+            let suite = "mcvector-e2e-assistant"
+            guard let defaults = UserDefaults(suiteName: suite) else { return }
+            defer {
+                defaults.removePersistentDomain(forName: suite)
+                try? FileManager.default.removeItem(at: folder)
+            }
+            func wait(_ isDone: () -> Bool) async -> Bool {
+                for _ in 0..<250 {
+                    if isDone() { return true }
+                    try? await Task.sleep(for: .milliseconds(20))
+                }
+                return false
+            }
+
+            let model = app.files(for: server).model
+            guard await wait({ model.items.contains { $0.name == "eula.txt" } }) else {
+                check("assistant change: the list is shown", false)
+                return
+            }
+            model.selection = ["eula.txt"]
+            let path = model.path
+            let settings = AssistantSettings(defaults: defaults)
+            settings.defaultProvider = .claude
+            let sessions = AssistantSessions(
+                app: app, runtime: ServerRuntime(feedback: FeedbackCenter()), settings: settings,
+                store: ConversationStore(rootDirectory: folder))
+            sessions.newConversation(for: server)
+            var session: AssistantSession?
+            _ = await wait {
+                if case .ready(let ready) = sessions.state(for: server) { session = ready }
+                return session != nil
+            }
+            do {
+                let result = try await session?.callToolForCapture(
+                    "create_file_entry",
+                    arguments: .object(["parent": .string(""), "name": .string(name), "directory": .bool(false)]))
+                check("assistant change: the tool ran", result?.isError == false, result?.text ?? "no session")
+            } catch {
+                check("assistant change: the tool ran", false, "\(error)")
+            }
+            let isListed = await wait { model.items.contains { $0.name == name } }
+            check("assistant change: the new file is listed", isListed)
+            check(
+                "assistant change: folder and selection are kept",
+                model.path == path && model.selection == ["eula.txt"], "\(model.path) \(model.selection)")
+            await sessions.endAll()
+            try? await CoreClient.deleteFileEntries(serverID: server, entries: [name])
+        }
+
         @MainActor
         private static func verifyFileRoundTrip(server: String) async {
             let url = try? CoreClient.fileEntryURL(serverID: server, relative: "bom-crlf.properties")

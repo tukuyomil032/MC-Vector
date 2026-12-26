@@ -211,6 +211,14 @@ struct AppStateTests {
         #expect(app.backupsRevision == ["a": 2, "b": 1])
     }
 
+    @Test func filesRevisionCountsPerServer() {
+        let app = state()
+        app.filesChanged("a")
+        app.filesChanged("a")
+        app.filesChanged("b")
+        #expect(app.filesRevision == ["a": 2, "b": 1])
+    }
+
     @Test func sheetIDsAreDistinct() {
         let sheets: [ActiveSheet] = [
             .addServerChoice, .addServer, .importServer, .serverEula(serverID: "a"), .serverEula(serverID: "b"),
