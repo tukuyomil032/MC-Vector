@@ -155,6 +155,74 @@ struct PluginsModelTests {
         #expect(model.page == 0)
     }
 
+    /// Answers a search only when the test says so, in any order.
+    private actor Catalog {
+        private var waiting: [String: CheckedContinuation<Result<PluginSearchPage, CoreError>, Never>] = [:]
+
+        func search(_ input: PluginSearchInput) async throws(CoreError) -> PluginSearchPage {
+            let result = await withCheckedContinuation { waiting["\(input.query) \(input.offset)"] = $0 }
+            return try result.get()
+        }
+
+        /// Waits for the search for `key` ("query offset") and ends it.
+        func answer(_ key: String, _ result: Result<PluginSearchPage, CoreError>) async {
+            while waiting[key] == nil, !Task.isCancelled { await Task.yield() }
+            waiting.removeValue(forKey: key)?.resume(returning: result)
+        }
+    }
+
+    private func page(_ prefix: String, count: Int = Int(PluginsModel.pageSize)) -> PluginSearchPage {
+        PluginSearchPage(items: (0..<count).map { project("\(prefix)\($0)") }, total: 100)
+    }
+
+    /// Scrolls for more of "old", then searches for "new", whose first page arrives first.
+    private func searchAgainWhileLoadingMore(
+        then late: Result<PluginSearchPage, CoreError>
+    ) async -> (model: PluginsModel, catalog: Catalog) {
+        let catalog = Catalog()
+        let model = PluginsModel(server: Fixtures.server("plugins-test", software: "Paper")) {
+            input throws(CoreError) in try await catalog.search(input)
+        }
+        model.query = "old"
+        model.search()
+        await catalog.answer("old 0", .success(page("old")))
+        while model.load != .loaded { await Task.yield() }
+
+        let more = Task { await model.loadMore() }
+        while !model.isLoadingMore { await Task.yield() }
+        model.query = "new"
+        model.search()
+        await catalog.answer("new 0", .success(page("new")))
+        while model.results.first?.record.id != "new0" { await Task.yield() }
+        // The next page of the new search does not wait for the old one.
+        #expect(!model.isLoadingMore)
+        await catalog.answer("old 24", late)
+        await more.value
+        return (model, catalog)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aLatePageOfTheLastSearchIsNotAdded() async throws {
+        let (model, catalog) = await searchAgainWhileLoadingMore(then: .success(page("late")))
+        #expect(model.results.count == 24)
+        #expect(model.results.allSatisfy { $0.record.id.hasPrefix("new") })
+        // With another page the search below would ask for a page that no one answers.
+        try #require(model.page == 0)
+
+        let more = Task { await model.loadMore() }
+        await catalog.answer("new 24", .success(page("more")))
+        await more.value
+        #expect(model.results.count == 48)
+        #expect(model.page == 1)
+        #expect(!model.isLoadingMore)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aLateFailureOfTheLastSearchDoesNotEndTheNewOne() async {
+        let failure = CoreError(code: "plugins.network", message: "offline", retryable: true)
+        let (model, _) = await searchAgainWhileLoadingMore(then: .failure(failure))
+        #expect(!model.reachedEnd)
+        #expect(model.load == .loaded)
+    }
+
     @Test func choosingTheSourceThatIsAlreadyShownChangesNothing() {
         let model = paper()
         model.selection = "modrinth-abc"
