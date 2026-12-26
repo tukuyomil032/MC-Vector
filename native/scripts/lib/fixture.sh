@@ -40,6 +40,12 @@ prepare_fixture() {
     sed "s#__DATA_DIR__#$dir#g" "$NATIVE_DIR/scripts/fixtures/$FIXTURE/servers.json" > "$dir/servers.json"
     # Each registered server gets its managed folder, like a real installation,
     # so clone/delete/file actions have something to work on.
+    if [ -d "$NATIVE_DIR/scripts/fixtures/$FIXTURE/server-1" ]; then
+      prepare_release_server "$dir/servers/server-1"
+      printf '{"locale":"%s"}\n' "$LOCALE" > "$dir/config.json"
+      write_stand_in_ngrok "$dir"
+      return
+    fi
     local server_id
     # Fixture IDs have no whitespace.
     # shellcheck disable=SC2013
@@ -91,6 +97,49 @@ prepare_fixture() {
   printf '{"locale":"%s"}\n' "$LOCALE" > "$dir/config.json"
   write_stand_in_ngrok "$dir"
   prepare_import_sources "$(dirname "$dir")/import-source"
+}
+
+# prepare_release_server <server folder>: the "release" fixture, a server that looks like one in
+# use (its texts are in fixtures/release/server-1). Jars are empty blocks of a believable size:
+# they take no disk space, and nothing here starts them. Region files hold random bytes, since
+# zipping refuses zeros (they shrink too much, as in a zip bomb).
+prepare_release_server() {
+  local tree="$1"
+  ensure_inside_run "$tree"
+  mkdir -p "$(dirname "$tree")"
+  cp -R "$NATIVE_DIR/scripts/fixtures/$FIXTURE/server-1" "$tree"
+  # A world has an empty datapacks folder from the start.
+  mkdir -p "$tree/world/datapacks" "$tree/world/region" "$tree/world/playerdata"
+  # Written here since .gitignore leaves out every logs folder.
+  mkdir -p "$tree/logs"
+  printf '[21:40:%s INFO]: %s\n' 02 'Starting minecraft server version 1.21.10' 02 'Loading properties' \
+    09 'Preparing level "world"' 14 'Done (12.418s)! For help, type "help"' > "$tree/logs/latest.log"
+  cp "$NATIVE_DIR/Resources/AppIcon.icns" "$tree/server-icon.icns"
+  run_logged "server-icon" sips -s format png -Z 512 "$tree/server-icon.icns" --out "$tree/server-icon.png"
+  rm "$tree/server-icon.icns"
+  mkfile -n 51643k "$tree/server.jar"
+  mkfile -n 1482k "$tree/plugins/LuckPerms-Bukkit-5.5.17.jar"
+  mkfile -n 3105k "$tree/plugins/EssentialsX-2.21.2.jar"
+  head -c 7409664 /dev/urandom > "$tree/world/region/r.0.0.mca"
+  head -c 5242880 /dev/urandom > "$tree/world/region/r.0.-1.mca"
+  head -c 6463488 /dev/urandom > "$tree/world/region/r.-1.0.mca"
+  # level.dat: LevelName "Survival", LastPlayed 2026-12-25 21:40 (Japan), survival, 1.21.10.
+  {
+    printf '\012\000\000\012\000\004Data\010\000\011LevelName\000\010Survival'
+    printf '\004\000\012LastPlayed\000\000\001\242\255\067\035\000'
+    printf '\003\000\010GameType\000\000\000\000\001\000\010hardcore\000'
+    printf '\012\000\020WorldGenSettings\004\000\004seed\000\000\000\000\111\226\002\322\000'
+    printf '\012\000\007Version\010\000\004Name\000\0071.21.10\003\000\002Id\000\000\021\314\000'
+    printf '\003\000\013DataVersion\000\000\021\314\000\000'
+  } | gzip -n -c > "$tree/world/level.dat"
+  # Different days, as in a folder used for months (contents first: they change the folder's date).
+  touch -t 202609121015 "$tree/eula.txt" "$tree/server-icon.png"
+  touch -t 202610301842 "$tree/server.jar" "$tree/bukkit.yml"
+  touch -t 202611081120 "$tree"/config/*.yml "$tree/spigot.yml" "$tree/config"
+  touch -t 202612021933 "$tree"/plugins/*.jar "$tree"/plugins/*/config.yml "$tree"/plugins/*/ "$tree/plugins"
+  touch -t 202612201406 "$tree/server.properties" "$tree/world/datapacks"
+  touch -t 202612252140 "$tree"/world/region/* "$tree/world/region" "$tree/world/playerdata" \
+    "$tree/world/level.dat" "$tree/world" "$tree/logs/latest.log" "$tree/logs"
 }
 
 # The debug app runs this instead of Java (MCVECTOR_DEBUG_JAVA), so the

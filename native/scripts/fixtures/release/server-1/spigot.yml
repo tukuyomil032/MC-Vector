@@ -1,0 +1,9 @@
+settings:
+  save-user-cache-on-stop-only: false
+  restart-on-crash: true
+world-settings:
+  default:
+    mob-spawn-range: 8
+    merge-radius:
+      item: 2.5
+      exp: 3.0

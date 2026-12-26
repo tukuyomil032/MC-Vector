@@ -21,6 +21,10 @@
             CommandLine.arguments.contains("--list-parts") || CommandLine.arguments.contains("--render-parts")
         }
 
+        private static var isInBackground: Bool {
+            BackgroundRun.isRequested(ProcessInfo.processInfo.environment)
+        }
+
         private static func value(after flag: String) -> String? {
             let arguments = CommandLine.arguments
             guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
@@ -31,7 +35,7 @@
         static func runAndExit() -> Never {
             let app = NSApplication.shared
             // A regular app can become active, so windows draw as key (accent-colored buttons).
-            app.setActivationPolicy(.regular)
+            if !isInBackground { app.setActivationPolicy(.regular) }
             app.appearance = NSAppearance(named: .darkAqua)
             // Start once launching has finished: activation asked for earlier is dropped.
             let observer = NotificationCenter.default.addObserver(
@@ -187,7 +191,11 @@
             window: NSWindow, to url: URL, drag: ToolbarDrag? = nil, popover: Bool = false
         ) async throws -> CGSize {
             window.appearance = NSAppearance(named: .darkAqua)
-            window.level = .floating
+            if isInBackground {
+                window.ignoresMouseEvents = true
+            } else {
+                window.level = .floating
+            }
             if let screen = NSScreen.main?.visibleFrame {
                 window.setFrameTopLeftPoint(CGPoint(x: screen.minX + 40, y: screen.maxY - 40))
             }

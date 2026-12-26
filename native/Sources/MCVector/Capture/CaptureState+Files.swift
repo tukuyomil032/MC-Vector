@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #if DEBUG
+    import AppKit
     import FilesKit
     import MCVectorCore
     import SwiftUI
@@ -13,6 +14,41 @@
             guard let server = app.selectedServerID else { return }
             try? await Task.sleep(for: .seconds(0.9))
             app.files(for: server).model.isCustomizingToolbar = true
+        }
+
+        /// VERIFY-rename: Rename… in the real Files view, whose sheet selects the name without
+        /// its extension and keeps it selected once the focus has settled.
+        @MainActor
+        static func verifyRenameSelection(app: AppState, feedback: FeedbackCenter) async {
+            app.navigate(to: .files)
+            guard let server = app.selectedServerID else { return }
+            let files = app.files(for: server).model
+            try? await Task.sleep(for: .seconds(0.9))
+            for (name, expected) in [("eula.txt", "eula"), ("server.properties", "server"), ("config", "config")] {
+                let rename = Task { await files.rename(name) }
+                let selections = await promptSelections()
+                check(
+                    "rename: \(name) selects \(expected)", selections.last == expected,
+                    "selected in turn: \(selections)")
+                feedback.finishPrompt(nil)
+                await rename.value
+                try? await Task.sleep(for: .seconds(0.5))
+            }
+        }
+
+        /// What the open prompt's field has selected, each time it changes in two seconds:
+        /// the sheet can move the focus after the field is up.
+        @MainActor
+        private static func promptSelections() async -> [String] {
+            var seen: [String] = []
+            for _ in 0..<100 {
+                try? await Task.sleep(for: .milliseconds(20))
+                let editor = NSApp.windows.lazy.compactMap { $0.attachedSheet?.firstResponder as? NSTextView }.first
+                guard let editor else { continue }
+                let selected = (editor.string as NSString).substring(with: editor.selectedRange())
+                if seen.last != selected { seen.append(selected) }
+            }
+            return seen
         }
 
         /// FILES-new, -move, -activity, -trashed, -rename, -filter: the Files view

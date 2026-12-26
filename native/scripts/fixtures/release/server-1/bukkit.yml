@@ -1,0 +1,10 @@
+settings:
+  allow-end: true
+  warn-on-overload: true
+  shutdown-message: Server closed
+spawn-limits:
+  monsters: 70
+  animals: 10
+ticks-per:
+  animal-spawns: 400
+  monster-spawns: 1

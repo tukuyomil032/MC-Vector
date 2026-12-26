@@ -32,12 +32,14 @@ With no <id>, choose parts from a list; with no --locale, choose the language.
 
 Options:
   --locale <en|ja>      UI language
-  --fixture <name>      Server data from native/scripts/fixtures/<name> (default: e2e)
+  --fixture <name>      Server data from native/scripts/fixtures/<name> (default: e2e;
+                        "release" looks like a server in use)
   --thread <uuid|latest>  Saved conversation of server-1 for the chat parts
                         (default: latest, the newest one)
   --no-build            Do not run native/build.sh first
   --all                 Write every part
   --list                Print the parts and exit
+  MCVECTOR_BACKGROUND=0 lets the app come to the front (dragged parts always do)
   -h, --help            Show this help and exit
 EOF
 }
@@ -82,6 +84,13 @@ fi
 case "$LOCALE" in en|ja) ;; *) log_fail "Unsupported locale: $LOCALE"; exit 2 ;; esac
 
 setup_build_env
+# The app stays behind the one in use, except to drag a toolbar switch: that needs the real mouse.
+if [ -z "${MCVECTOR_BACKGROUND:-}" ]; then
+  MCVECTOR_BACKGROUND=1
+  case " ${IDS[*]-} " in *-drag-*) MCVECTOR_BACKGROUND=0 ;; esac
+  if [ "$ALL" -eq 1 ]; then MCVECTOR_BACKGROUND=0; fi
+fi
+export MCVECTOR_BACKGROUND
 APP="$BUILD_DIR/app/MC-Vector Native.app"
 EXE="$APP/Contents/MacOS/MCVector"
 OUT_DIR="$BUILD_DIR/parts/$LOCALE"
@@ -99,6 +108,7 @@ if [ ! -x "$EXE" ]; then
   log_fail "App not found: $APP (run native/build.sh)"
   exit 1
 fi
+use_background_app
 write_stand_in_java
 
 DATA_DIR="$RUN_DIR/fixtures/$FIXTURE-$LOCALE"
@@ -108,7 +118,9 @@ LOG_FILE="$RUN_DIR/logs/parts.log"
 launch_parts() {
   prepare_fixture "$DATA_DIR"
   : > "$LOG_FILE"
-  open -n -F "$APP" --env "MCVECTOR_DATA_DIR=$DATA_DIR" --env "MCVECTOR_CAPTURE_SIGNAL=$LOG_FILE" \
+  local open_flags=(-n -F)
+  if [ "$MCVECTOR_BACKGROUND" = 1 ]; then open_flags+=(-g --env MCVECTOR_BACKGROUND=1); fi
+  open "${open_flags[@]}" "$APP" --env "MCVECTOR_DATA_DIR=$DATA_DIR" --env "MCVECTOR_CAPTURE_SIGNAL=$LOG_FILE" \
     --env "MC_VECTOR_E2E=1" --env "MCVECTOR_DEBUG_JAVA=$STAND_IN_JAVA" \
     --env "PARTS_SETTLE_MS=${PARTS_SETTLE_MS:-}" --args "$@" 2>>"$LOG_FILE"
 }
