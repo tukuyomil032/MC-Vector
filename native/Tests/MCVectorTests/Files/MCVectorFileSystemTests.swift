@@ -248,6 +248,8 @@ struct MCVectorFileSystemTests {
     }
 
     @Test func localURLsPointIntoTheServerFolder() throws {
+        // Starts the core: alone or first, nothing else has done it yet.
+        _ = try TestCore.dataDirectory()
         let files = MCVectorFileSystem(serverID: TestCore.serverID)
         let url = try #require(try files.localURL("server.properties"))
         #expect(FileManager.default.fileExists(atPath: url.path))
