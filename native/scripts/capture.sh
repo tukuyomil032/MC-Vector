@@ -70,6 +70,8 @@ if [ "$FIXTURE" != "empty" ] && [ ! -f "$NATIVE_DIR/scripts/fixtures/$FIXTURE/se
 fi
 
 setup_build_env
+# The app stays behind the one in use; MCVECTOR_BACKGROUND=0 lets it come to the front.
+export MCVECTOR_BACKGROUND="${MCVECTOR_BACKGROUND:-1}"
 APP="$BUILD_DIR/app/MC-Vector Native.app"
 EXE="$APP/Contents/MacOS/MCVector"
 OUT_DIR="$BUILD_DIR/captures/$LOCALE"
@@ -89,6 +91,7 @@ if [ ! -x "$EXE" ]; then
   log_fail "App not found: $APP (run native/build.sh)"
   exit 1
 fi
+use_background_app
 
 # Compile the window lookup helper once; its module cache stays in native/.build.
 WINDOW_ID="$TOOLS_DIR/window-id"

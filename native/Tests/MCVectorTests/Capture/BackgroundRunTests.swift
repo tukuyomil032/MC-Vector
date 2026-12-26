@@ -11,5 +11,14 @@
             #expect(!BackgroundRun.isRequested(["MCVECTOR_BACKGROUND": "0"]))
             #expect(!BackgroundRun.isRequested([:]))
         }
+
+        @Test func onlyPlainScreenshotsIgnoreTheMouse() {
+            #expect(BackgroundRun.ignoresMouse(["MCVector", "--capture-state", "FILES-root"]))
+            for id in ["VERIFY-clicks", "E2E-navigate", "MOTION-tearoff", "PLAYGROUND-finderToolbar"] {
+                #expect(!BackgroundRun.ignoresMouse(["MCVector", "--capture-state", id]), "\(id)")
+            }
+            #expect(!BackgroundRun.ignoresMouse(["MCVector"]))
+            #expect(!BackgroundRun.ignoresMouse(["MCVector", "--capture-state"]))
+        }
     }
 #endif
