@@ -22,11 +22,15 @@
             return samples.contains { $0.overflows || $0.showsScroller }
         }
 
-        /// The widths the content had to lay itself out in; more than one moves it sideways.
-        var widths: Set<CGFloat> { Set(samples.map { $0.visible.width.rounded() }) }
+        /// The width changed by more than the part of a point that a moving screen wavers by,
+        /// so the content moved sideways. A scroll bar takes about 17 points.
+        var movedSideways: Bool {
+            let widths = samples.map(\.visible.width)
+            return (widths.max() ?? 0) - (widths.min() ?? 0) > 1.5
+        }
     }
 
-    /// Reads every scroll view right of the sidebar, about once per frame. A timer drives it:
+    /// Reads every scroll view of the content, about once per frame. A timer drives it:
     /// a display link may stay silent where no display refreshes, as on a CI machine.
     @MainActor
     private final class ScrollRecorder: NSObject {
@@ -64,9 +68,10 @@
                 let id = ObjectIdentifier(view)
                 guard !known.contains(id) else { continue }
                 if traces[id] == nil { views.append(view) }
-                // The part under the toolbar does not count as visible.
+                // The parts under the toolbar and the sidebar do not count as visible.
                 var visible = view.contentView.bounds.size
                 visible.height -= view.contentInsets.top + view.contentInsets.bottom
+                visible.width -= view.contentInsets.left + view.contentInsets.right
                 let sample = ScrollSample(
                     visible: visible, content: view.documentView?.frame.size ?? .zero,
                     showsScroller: view.scrollerStyle == .legacy && view.hasVerticalScroller
@@ -75,11 +80,25 @@
             }
         }
 
-        private func scrollViews() -> [NSScrollView] {
+        /// Where every scroll view of the window is, the sidebar's too, for a failure's message.
+        var places: String {
+            scrollViews(everywhere: true).map {
+                let frame = $0.convert($0.bounds, to: nil)
+                let name = String(describing: type(of: $0)).prefix(24)
+                return "\(name) x\(Int(frame.minX)) w\(Int(frame.width)) h\(Int(frame.height))"
+                    + " left\(Int($0.contentInsets.left))"
+                    + (known.contains(ObjectIdentifier($0)) ? " old" : "")
+            }.joined(separator: ", ")
+        }
+
+        /// The sidebar's list is left out by its middle: content may reach under the sidebar.
+        private func scrollViews(everywhere: Bool = false) -> [NSScrollView] {
             var found: [NSScrollView] = []
             var queue = window.contentView.map { [$0] } ?? []
             while let view = queue.popLast() {
-                if let scroll = view as? NSScrollView, scroll.convert(scroll.bounds, to: nil).minX > 150 {
+                if let scroll = view as? NSScrollView,
+                    everywhere || scroll.convert(scroll.bounds, to: nil).midX > 250
+                {
                     found.append(scroll)
                 }
                 queue.append(contentsOf: view.subviews)
@@ -119,9 +138,9 @@
                     }
                     check(
                         "\(route.rawValue) \(height) steady",
-                        !traces.isEmpty && traces.allSatisfy { !$0.flashed && $0.widths.count == 1 },
+                        !traces.isEmpty && traces.allSatisfy { !$0.flashed && !$0.movedSideways },
                         traces.isEmpty
-                            ? "no new scroll view in \(recorder.readings) readings"
+                            ? "no new scroll view in \(recorder.readings) readings; now: \(recorder.places)"
                             : "a scroll bar flashed or the width changed")
                 }
             }
