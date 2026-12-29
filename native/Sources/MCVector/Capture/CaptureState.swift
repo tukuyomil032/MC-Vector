@@ -61,6 +61,8 @@
                 await verifySpotlight(id, app: app)
             case "ONBOARDING-stage", "ONBOARDING-stage-scene", "ONBOARDING-stage-hide":
                 await verifyStage(id)
+            case "PROXY-live-velocity":
+                await verifyRealVelocity(app: app, runtime: runtime)
             case "SHELL-ROOT":
                 app.navigate(to: .dashboard)
             case "CONTENT-noserver-empty", "CONTENT-noserver-select":
