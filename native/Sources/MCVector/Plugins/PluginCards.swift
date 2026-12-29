@@ -87,8 +87,6 @@ struct PluginCard: View {
     let installed: InstalledItem?
     let install: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
         let record = item.record
         VStack(alignment: .leading, spacing: 10) {
@@ -115,18 +113,7 @@ struct PluginCard: View {
             }
         }
         .padding(14)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(
-                    isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isSelected ? 2 : 0.5)
-        )
-        .scaleEffect(isHovered ? 1.01 : 1)
-        .shadow(color: .black.opacity(isHovered ? 0.12 : 0), radius: 8, y: 3)
-        .animation(Motion.snappy, value: isHovered)
-        .animation(Motion.standard, value: isSelected)
-        .onHover { isHovered = $0 }
-        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .glassTilt(in: .rect(cornerRadius: 12), isSelected: isSelected)
     }
 
     @ViewBuilder private var action: some View {

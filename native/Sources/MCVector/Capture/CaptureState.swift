@@ -55,6 +55,8 @@
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case "MOTION-plugins-scroll":
+                await measurePluginScrolling(app: app)
             case "VERIFY-scroll-steady":
                 await verifySteadyScrolling(app: app)
             case "VERIFY-customize-toolbar":
