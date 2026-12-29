@@ -26,11 +26,13 @@
         var widths: Set<CGFloat> { Set(samples.map { $0.visible.width.rounded() }) }
     }
 
-    /// Reads every scroll view right of the sidebar, once per frame.
+    /// Reads every scroll view right of the sidebar, about once per frame. A timer drives it:
+    /// a display link may stay silent where no display refreshes, as on a CI machine.
     @MainActor
     private final class ScrollRecorder: NSObject {
         private let window: NSWindow
-        private var link: CADisplayLink?
+        private var timer: Timer?
+        private(set) var readings = 0
         private(set) var traces: [ObjectIdentifier: ScrollTrace] = [:]
         private var known: Set<ObjectIdentifier> = []
         /// Kept, so that an address is not used again for another view.
@@ -45,16 +47,19 @@
         }
 
         func start() {
-            link = window.contentView?.displayLink(target: self, selector: #selector(frame))
-            link?.add(to: .main, forMode: .common)
+            let timer = Timer(
+                timeInterval: 1 / 120, target: self, selector: #selector(frame), userInfo: nil, repeats: true)
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
         }
 
         func stop() -> [ScrollTrace] {
-            link?.invalidate()
+            timer?.invalidate()
             return views.compactMap { traces[ObjectIdentifier($0)] }
         }
 
         @objc private func frame() {
+            readings += 1
             for view in scrollViews() {
                 let id = ObjectIdentifier(view)
                 guard !known.contains(id) else { continue }
@@ -115,7 +120,9 @@
                     check(
                         "\(route.rawValue) \(height) steady",
                         !traces.isEmpty && traces.allSatisfy { !$0.flashed && $0.widths.count == 1 },
-                        traces.isEmpty ? "no scroll view" : "a scroll bar flashed or the width changed")
+                        traces.isEmpty
+                            ? "no new scroll view in \(recorder.readings) readings"
+                            : "a scroll bar flashed or the width changed")
                 }
             }
         }
