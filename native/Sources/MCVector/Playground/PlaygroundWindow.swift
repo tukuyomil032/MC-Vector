@@ -27,7 +27,7 @@
         @State private var state = PlaygroundState()
 
         var body: some View {
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: $state.columnVisibility) {
                 List(PlaygroundPart.allCases, selection: $state.part) { part in
                     Label(part.title, systemImage: part.symbol).tag(part)
                 }
