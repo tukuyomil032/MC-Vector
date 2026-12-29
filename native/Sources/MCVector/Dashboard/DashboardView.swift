@@ -12,8 +12,6 @@ struct DashboardView: View {
     let serverID: String
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
-    @State private var size = CGSize(width: 1_000, height: 700)
-    @State private var upperHeight: CGFloat = 300
     @State private var copied = false
 
     private var server: ServerProfile? { app.servers.first { $0.id == serverID } }
@@ -26,23 +24,22 @@ struct DashboardView: View {
     private static let spacing: CGFloat = 14
     private static let padding: CGFloat = 16
 
-    /// The charts fill what the cards above leave of the visible height
-    /// (never less than 220 pt; then the page scrolls).
-    private var chartHeight: CGFloat { Self.chartHeight(viewHeight: size.height, upperHeight: upperHeight) }
-
-    static func chartHeight(viewHeight: CGFloat, upperHeight: CGFloat) -> CGFloat {
-        max(220, viewHeight - upperHeight - spacing - padding * 2)
-    }
+    /// The charts are never lower than this; then the page scrolls.
+    private static let minimumChartHeight: CGFloat = 220
 
     /// Wide enough for the cards side by side.
     static func isWide(_ width: CGFloat) -> Bool { width >= wideWidth }
 
     var body: some View {
-        // A ScrollView keeps the content inside the toolbar's safe area.
-        ScrollView {
-            VStack(spacing: Self.spacing) {
-                Group {
-                    if size.width >= Self.wideWidth {
+        // A scroll view keeps the content inside the toolbar's safe area.
+        FittingScrollView { size in
+            Group {
+                if Self.isWide(size.width) {
+                    // The charts fill what the cards above leave of the visible height.
+                    FillingRows(
+                        height: size.height - Self.padding * 2, spacing: Self.spacing,
+                        minimumRest: Self.minimumChartHeight
+                    ) {
                         VStack(spacing: Self.spacing) {
                             EqualColumns(spacing: Self.spacing) {
                                 statusCard
@@ -52,33 +49,18 @@ struct DashboardView: View {
                             EqualColumns(spacing: Self.spacing) { kpiCards }
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                    } else {
-                        VStack(spacing: Self.spacing) {
-                            statusCard
-                            infoCard
-                            kpiCards
-                        }
+                        EqualColumns(spacing: Self.spacing) { chartCards }
                     }
-                }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    upperHeight = $0
-                }
-
-                if size.width >= Self.wideWidth {
-                    EqualColumns(spacing: Self.spacing) { chartCards }
-                        .frame(height: chartHeight)
                 } else {
-                    VStack(spacing: Self.spacing) { chartCards.frame(height: 240) }
+                    VStack(spacing: Self.spacing) {
+                        statusCard
+                        infoCard
+                        kpiCards
+                        chartCards.frame(height: 240)
+                    }
                 }
             }
             .padding(Self.padding)
-        }
-        .onGeometryChange(for: CGSize.self) {
-            $0.size
-        } action: {
-            size = $0
         }
         .task { await runtime.refreshMetrics(serverID) }
     }
