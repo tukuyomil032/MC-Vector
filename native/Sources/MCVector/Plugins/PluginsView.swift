@@ -296,6 +296,7 @@ struct PluginsView: View {
                 Text(error.uiText)
             } actions: {
                 Button(L10n.t("plugins.browser.retry")) { model.search() }
+                    .glassButtonStyle()
             }
             .transition(.motionFade)
         case .loaded where model.results.isEmpty:
@@ -374,6 +375,7 @@ extension PluginsView {
                 Text(error.uiText)
             } actions: {
                 Button(L10n.t("plugins.browser.retry")) { Task { await model.reloadInstalled(checkUpdates: true) } }
+                    .glassButtonStyle()
             }
         case .loaded where model.installed.isEmpty:
             ContentUnavailableView(
@@ -519,7 +521,7 @@ private struct BulkBar: View {
                     Text(progress.currentFile).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Button(L10n.t("common.cancel"), action: cancel).controlSize(.small)
+                Button(L10n.t("common.cancel"), action: cancel).glassButtonStyle().controlSize(.small)
             }
             .font(.callout)
             ProgressView(value: fraction)

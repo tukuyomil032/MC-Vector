@@ -39,12 +39,14 @@ struct ImportServerSheet: View {
                 Button(L10n.t(ImportServerRules.cancelKey(isCreating: model.isCreating))) {
                     if model.isCreating { model.cancel() } else { app.activeSheet = nil }
                 }
+                .glassButtonStyle()
             }
             if !model.isCreating {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("importServer.importButton")) {
                         Task { await importServer() }
                     }
+                    .glassButtonStyle(prominent: true)
                     .disabled(!model.isValid)
                 }
             }
@@ -108,6 +110,7 @@ private struct ImportServerForm: View {
                         ) {
                             pickFolder()
                         }
+                        .glassButtonStyle()
                         .disabled(model.phase == .analyzing)
                     }
                 }

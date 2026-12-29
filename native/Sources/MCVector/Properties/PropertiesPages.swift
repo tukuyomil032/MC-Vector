@@ -23,6 +23,7 @@ struct PropertiesPage: View {
                 Text("\(L10n.t("properties.loadFailedDescription"))\n\(error.uiText)")
             } actions: {
                 Button(L10n.t("properties.retry")) { Task { await model.reloadAgain() } }
+                    .glassButtonStyle()
             }
         case .loaded:
             Form {

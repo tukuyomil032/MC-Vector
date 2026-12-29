@@ -201,6 +201,7 @@ struct InstalledRow: View {
             switch item.plugin.update {
             case .available(let version):
                 Button(L10n.t("plugins.browser.update"), action: update)
+                    .glassButtonStyle()
                     .help(L10n.t("plugins.browser.latestTooltip", ["fileName": version]))
                     .disabled(isBusy)
             case .upToDate:

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import GlassKit
 import MCVectorCore
 import SwiftUI
 
@@ -214,6 +215,7 @@ private struct ShellSheetPlaceholder: View {
             HStack {
                 Spacer()
                 Button(L10n.t("common.close")) { dismiss() }
+                    .glassButtonStyle()
                     .keyboardShortcut(.cancelAction)
             }
         }

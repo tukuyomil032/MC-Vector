@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import GlassKit
 import SwiftUI
 
 /// Presents `FeedbackCenter.modal` with the standard components:
@@ -127,9 +128,11 @@ struct PromptSheet: View {
                 Button(L10n.t("common.cancel")) { finish(nil) }
                     .keyboardShortcut(.cancelAction)
                 Button(request.confirmLabel, action: submit)
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
                     .disabled(trimmed.isEmpty)
             }
+            .glassButtonStyle()
             .padding(.top, 4)
         }
         .padding(20)

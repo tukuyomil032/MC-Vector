@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import GlassKit
 import MCVectorCore
 import SwiftUI
 
@@ -64,9 +65,10 @@ struct PluginInstallSheet: View {
                     dismiss()
                     Task { await model.execute(pending, feedback: feedback) }
                 }
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
             }
+            .glassButtonStyle()
         }
         .padding(20)
         .frame(width: 460)
