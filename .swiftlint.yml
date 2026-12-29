@@ -12,6 +12,8 @@ excluded:
   # later Droppy changes can be taken over; MC-Vector's own code around it is linted.
   - native/Sources/AIAssistantCore
   - native/Sources/AIAssistantUI
+  # A modified copy of GlassIntroKit (Apache-2.0, see NOTICE there), kept close to it.
+  - native/Sources/GlassIntroKit
 
 line_length:
   warning: 120

@@ -10,8 +10,11 @@ import Testing
 @Suite("Test layout")
 struct TestLayoutTests {
     static let native = TestDirectory.nativeDirectory
-    /// Generated bindings and DEBUG-only tooling are not app code.
-    static let skipped = ["MCVectorCore/Generated/", "MCVector/Playground/", "MCVector/Capture/"]
+    /// Generated bindings, DEBUG-only tooling and the GlassIntroKit copy are not app code.
+    /// What MC-Vector added to that copy is tested in GlassIntroKitTests.
+    static let skipped = [
+        "MCVectorCore/Generated/", "MCVector/Playground/", "MCVector/Capture/", "GlassIntroKit/",
+    ]
 
     /// Paths under Sources/ (e.g. "MCVector/Files/FilesHost.swift").
     static let sources: [String] = {

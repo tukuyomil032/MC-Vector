@@ -223,11 +223,13 @@ native/
 ├─ build.sh  run.sh  test.sh
 ├─ scripts/
 │  ├─ lib/            shared shell helpers (logging, bindings)
+│  ├─ build-shaders.sh compiles GlassIntroKit's Metal scene (run after changing the .metal file)
 │  ├─ sync-strings.ts generates Resources/Localizable.xcstrings
 │  └─ sync-versions.ts generates Resources/minecraft-versions.json
 ├─ Resources/         Info.plist template, Localizable.xcstrings, native-strings.json
 ├─ Sources/
 │  ├─ MCVector/       SwiftUI app
+│  ├─ GlassIntroKit/  modified copy of GlassIntroKit, for the welcome tour (Apache-2.0)
 │  ├─ MCVectorCore/   typed Swift API over the Rust core (+ Generated/)
 │  └─ MCVectorFFI/    C header and module map for the Rust library
 └─ Tests/             one test target per module, laid out like Sources/
@@ -247,6 +249,8 @@ Run everything with `native/test.sh`, or one area with `native/test.sh --filter 
 
 ## License
 
-Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)), except the AI assistant described below. The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
+Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)), except the AI assistant and the GlassIntroKit copy described below. The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
 
 The AI assistant (`Sources/AIAssistantCore/` and `Sources/AIAssistantUI/`) is a modified version of **Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app**, licensed under the GNU Affero General Public License v3.0 with additional terms under section 7 (see `LICENSE`, `NOTICE.md` and `THIRD_PARTY_NOTICES.md` in each folder). It is not the original Droppy Code and is not made by, endorsed by, or affiliated with Droppy or Jordy Spruit. Because the native app links these parts, **the native app as distributed is conveyed under the terms of the AGPLv3**; the rest of `native/` stays GPLv3-or-later, which is compatible.
+
+`Sources/GlassIntroKit/` is a modified copy of **[GlassIntroKit](https://github.com/Jiaxu-Li/GlassIntroKit) by Jiaxu Li**, licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE` there), which may be combined with (A)GPLv3 code. Say so at the top of every file of the copy you change, as the ones changed so far do, and do not reformat it: `swift-format` and SwiftLint skip the folder.
