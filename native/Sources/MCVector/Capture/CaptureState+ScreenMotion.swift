@@ -29,6 +29,61 @@
     }
 
     extension CaptureState {
+        /// MOTION-sidebar-<route>: closes and opens the sidebar twice, for a recording of the blur.
+        static func showSidebarMotion(_ id: String, app: AppState) async {
+            let route = AppRoute(rawValue: String(id.dropFirst("MOTION-sidebar-".count))) ?? .dashboard
+            app.navigate(to: route)
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                // Asked directly: an action sent to nil needs the app to be in front.
+                guard let split = splitViewController() else {
+                    signal("[capture] no split view to toggle")
+                    return
+                }
+                for turn in 0..<4 {
+                    // As the menu does it, then as a click on the toolbar's button does.
+                    if turn < 2 { split.toggleSidebar(nil) } else { await clickSidebarButton() }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    let isClosed = split.splitViewItems.contains { $0.behavior == .sidebar && $0.isCollapsed }
+                    signal("[capture] sidebar \(isClosed ? "closed" : "open")")
+                }
+            }
+        }
+
+        private static func clickSidebarButton() async {
+            let item = NSApp.windows.compactMap(\.toolbar).flatMap(\.items).first {
+                $0.itemIdentifier.rawValue.hasSuffix("toggleSidebar")
+            }
+            guard let view = item?.view, let window = view.window else {
+                signal("[capture] no sidebar button")
+                return
+            }
+            let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let event = NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                {
+                    window.sendEvent(event)
+                }
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+        }
+
+        private static func splitViewController() -> NSSplitViewController? {
+            var queue = NSApp.windows.filter(\.canBecomeMain).compactMap(\.contentView)
+            while let view = queue.popLast() {
+                // The inspector has a split view of its own.
+                if let split = view as? NSSplitView, let controller = split.delegate as? NSSplitViewController,
+                    controller.splitViewItems.contains(where: { $0.behavior == .sidebar })
+                {
+                    return controller
+                }
+                queue.append(contentsOf: view.subviews)
+            }
+            return nil
+        }
+
         /// MOTION-plugins-scroll: scrolls through 60 or more live search results and prints the
         /// frames the main thread missed (needs the network).
         static func measurePluginScrolling(app: AppState) async {

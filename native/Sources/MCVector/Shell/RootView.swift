@@ -16,14 +16,19 @@ struct RootView: View {
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// Changes as the sidebar starts to move, for the content's blur.
+    @State private var sidebarMoves = SidebarMoves()
 
     var body: some View {
         @Bindable var app = app
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView()
+                .background { SidebarCollapseReader(moves: $sidebarMoves) }
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
         } detail: {
             ContentRouter()
+                // 0.73 s, a little longer than the sidebar takes to open or close.
+                .glassBlurPulse(sidebarMoves.count, hold: 0.48, radius: 10)
                 // Toasts sit just below the toolbar, centered on the content.
                 .overlay(alignment: .top) { ToastHUD(feedback: feedback) }
                 .serverToolbar()

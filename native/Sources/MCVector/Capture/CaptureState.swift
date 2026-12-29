@@ -55,6 +55,8 @@
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case let id where id.hasPrefix("MOTION-sidebar-"):
+                await showSidebarMotion(id, app: app)
             case "MOTION-plugins-scroll":
                 await measurePluginScrolling(app: app)
             case "VERIFY-scroll-steady":
