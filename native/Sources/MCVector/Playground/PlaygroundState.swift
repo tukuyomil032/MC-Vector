@@ -18,12 +18,13 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case appMotion, filesWindow, palette, assistant
+        case cardTilt, appMotion, filesWindow, palette, assistant
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .cardTilt: playgroundText("プラグインカードの傾き", "Plugin Card Tilt")
             case .appMotion: playgroundText("全体の動き", "App-Wide Motion")
             case .filesWindow: playgroundText("ファイル画面", "Files View")
             case .palette: playgroundText("⌘K パレット", "⌘K Palette")
@@ -33,6 +34,7 @@
 
         var symbol: String {
             switch self {
+            case .cardTilt: "rotate.3d"
             case .appMotion: "rectangle.stack"
             case .filesWindow: "macwindow"
             case .palette: "command"
@@ -45,7 +47,7 @@
     @MainActor
     @Observable
     final class PlaygroundState {
-        var part: PlaygroundPart = .appMotion
+        var part: PlaygroundPart = .cardTilt
         /// Bumped to (re)start the autoplay.
         var autoplayRun = 0
         /// Captures play it several times, so one whole run lands in the recording.
