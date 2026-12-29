@@ -166,9 +166,15 @@ struct PluginsModelTests {
 
         /// Waits for the search for `key` ("query offset") and ends it.
         func answer(_ key: String, _ result: Result<PluginSearchPage, CoreError>) async {
-            while waiting[key] == nil, !Task.isCancelled { await Task.yield() }
+            while waiting[key] == nil, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
             waiting.removeValue(forKey: key)?.resume(returning: result)
         }
+    }
+
+    /// Sleeps between looks: a loop of yields can keep a slow machine from running the work it
+    /// waits for. Ends with the test's time limit.
+    private func wait(until condition: () -> Bool) async {
+        while !condition(), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
     }
 
     private func page(_ prefix: String, count: Int = Int(PluginsModel.pageSize)) -> PluginSearchPage {
@@ -186,14 +192,14 @@ struct PluginsModelTests {
         model.query = "old"
         model.search()
         await catalog.answer("old 0", .success(page("old")))
-        while model.load != .loaded { await Task.yield() }
+        await wait { model.load == .loaded }
 
         let more = Task { await model.loadMore() }
-        while !model.isLoadingMore { await Task.yield() }
+        await wait { model.isLoadingMore }
         model.query = "new"
         model.search()
         await catalog.answer("new 0", .success(page("new")))
-        while model.results.first?.record.id != "new0" { await Task.yield() }
+        await wait { model.results.first?.record.id == "new0" }
         // The next page of the new search does not wait for the old one.
         #expect(!model.isLoadingMore)
         await catalog.answer("old 24", late)
