@@ -26,6 +26,8 @@ struct PluginsView: View {
             /// Installs the first result for real (confirming the preview) and
             /// then shows Installed.
             var installFirst = false
+            /// Asks to install the first result and leaves the question open.
+            var confirmFirst = false
         }
 
         static var capturePreset: CapturePreset?
@@ -122,6 +124,10 @@ struct PluginsView: View {
                         try? await Task.sleep(for: .milliseconds(100))
                     }
                     model.selection = model.results.first?.id
+                }
+                if preset.confirmFirst {
+                    _ = await CaptureState.waitForCaptureCondition(attempts: 100) { !model.results.isEmpty }
+                    if let first = model.results.first { await model.install(first, feedback: feedback) }
                 }
                 if preset.installFirst {
                     for _ in 0..<100 where model.results.isEmpty {

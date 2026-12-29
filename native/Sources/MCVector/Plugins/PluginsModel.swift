@@ -134,11 +134,20 @@ final class PluginsModel {
     /// Counts the searches: a page asked for by an earlier one is dropped when it comes.
     @ObservationIgnored private var searchNumber = 0
 
-    typealias PluginSearch = @Sendable (PluginSearchInput) async throws(CoreError) -> PluginSearchPage
+    /// Icons of projects that are not among the results (dependencies, updates), once looked up.
+    private(set) var icons: [PluginProject: String] = [:]
+    private let projectRecord: ProjectLookup
 
-    init(server: ServerProfile, searchPlugins: @escaping PluginSearch = CoreClient.searchPlugins) {
+    typealias PluginSearch = @Sendable (PluginSearchInput) async throws(CoreError) -> PluginSearchPage
+    typealias ProjectLookup = @Sendable (PluginProject) async throws(CoreError) -> PluginProjectRecord
+
+    init(
+        server: ServerProfile, searchPlugins: @escaping PluginSearch = CoreClient.searchPlugins,
+        projectRecord: @escaping ProjectLookup = CoreClient.pluginProjectRecord
+    ) {
         self.server = server
         self.searchPlugins = searchPlugins
+        self.projectRecord = projectRecord
         support = CoreClient.pluginSupport(software: server.software)
         source = support.sources.first ?? .modrinth
     }
@@ -424,8 +433,30 @@ final class PluginsModel {
 
 }
 
-// Installed tab, kept apart so the type body stays within the lint limit.
+// Icons and the installed tab, kept apart so the type body stays within the lint limit.
 extension PluginsModel {
+    // MARK: Icons
+
+    /// The project's icon, if a search result or a lookup has given one.
+    func iconURL(for project: PluginProject) -> String? {
+        results.first { $0.record.project == project }?.record.iconUrl ?? icons[project]
+    }
+
+    /// Looks up the icons the results do not have. The install sheet shows letters until
+    /// they come, and keeps them when a lookup fails.
+    func loadIcons(for artifacts: [PluginArtifactPreview]) async {
+        let missing = Set(artifacts.map(\.project)).filter { iconURL(for: $0) == nil }
+        let lookup = projectRecord
+        await withTaskGroup(of: (PluginProject, String?).self) { group in
+            for project in missing {
+                group.addTask { (project, try? await lookup(project).iconUrl) }
+            }
+            for await (project, icon) in group {
+                if let icon { icons[project] = icon }
+            }
+        }
+    }
+
     // MARK: Installed
 
     func reloadInstalled(checkUpdates: Bool) async {

@@ -13,15 +13,16 @@ struct PluginIcon: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-        AsyncImage(url: url.flatMap(URL.init(string:))) { phase in
+        AsyncImage(url: url.flatMap(URL.init(string:)), transaction: Transaction(animation: Motion.standard)) { phase in
             if let image = phase.image {
-                image.resizable().interpolation(.high).scaledToFill()
+                image.resizable().interpolation(.high).scaledToFill().transition(.opacity)
             } else {
                 Text(name.first.map { String($0).uppercased() } ?? "?")
                     .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.quaternary)
+                    .transition(.opacity)
             }
         }
         .frame(width: size, height: size)
