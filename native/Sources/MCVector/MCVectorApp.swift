@@ -68,6 +68,8 @@ struct MCVectorApp: App {
     @State private var updater: AppUpdater
     /// Whether the AI assistant is open, and in the main window's panel or its own window.
     @State private var assistant = AssistantPresentation()
+    /// The welcome tour: opens by itself once, and from Settings > About.
+    @State private var onboarding = OnboardingCoordinator()
     /// Haptic taps when glass splits or joins (Settings > General, off by default).
     @AppStorage(Self.glassHapticsKey) private var glassHaptics = false
     nonisolated static let glassHapticsKey = "glass.haptics"
@@ -135,6 +137,7 @@ struct MCVectorApp: App {
                 .environment(ngrok)
                 .environment(updater)
                 .environment(assistant)
+                .environment(onboarding)
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
@@ -162,6 +165,7 @@ struct MCVectorApp: App {
                 .environment(ngrok)
                 .environment(updater)
                 .environment(assistant)
+                .environment(onboarding)
                 .environment(\.locale, Locale(identifier: L10n.language))
                 .appGlass(haptics: glassHaptics)
         }

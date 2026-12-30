@@ -35,7 +35,8 @@ enum SettingsSection: String, CaseIterable, Hashable, Sendable {
 
     var pages: [SettingsPage] { pageGroups.flatMap { $0 } }
 
-    var firstPage: SettingsPage { pages[0] }
+    /// What opens first: About for the app, though it is the last one in the sidebar.
+    var firstPage: SettingsPage { self == .app ? .app(.about) : pages[0] }
 }
 
 /// Pages of the App tile.

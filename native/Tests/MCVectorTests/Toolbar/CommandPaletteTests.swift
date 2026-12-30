@@ -132,6 +132,6 @@ struct CommandPaletteTests {
         try #require(items.first { $0.id == "add-server" }).run()
         #expect(app.activeSheet == .addServerChoice)
         try #require(items.first { $0.id == "settings" }).run()
-        #expect(app.settingsRequest?.page == .app(.general))
+        #expect(app.settingsRequest?.page == .app(.about))
     }
 }

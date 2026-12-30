@@ -13,10 +13,7 @@
                 check("main window", false, "none")
                 return
             }
-            // SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
-            NSApp.perform(
-                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
-                with: "AXEnhancedUserInterface")
+            buildAccessibilityTree()
             if id == "VERIFY-clicks-plugins" {
                 await verifyInstallClick(app: app, in: main)
                 return
@@ -90,7 +87,7 @@
         }
 
         /// Clicks the button called `title` once and checks what it opens.
-        private static func click(_ title: String, in window: NSWindow, opens: () -> Bool) async {
+        static func click(_ title: String, in window: NSWindow, opens: () -> Bool) async {
             guard await waitForCaptureCondition({ button(title, in: window) != nil }) else {
                 check("click \(title)", false, "button not found")
                 return
@@ -101,8 +98,14 @@
                 check("click \(title)", false, "button went away")
                 return
             }
-            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
             check("not yet open: \(title)", !opens(), "already open before the click")
+            await press(at: frame, in: window)
+            check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
+        }
+
+        /// Presses the middle of a place on screen.
+        static func press(at frame: CGRect, in window: NSWindow) async {
+            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
             // Sent to the window, not posted to the system: needs no permission on CI.
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 if let event = NSEvent.mouseEvent(
@@ -113,22 +116,57 @@
                 }
                 try? await Task.sleep(for: .milliseconds(90))
             }
-            check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
         }
 
         private static func button(_ title: String, in window: NSWindow) -> CGRect? {
             buttons(title, in: window).first
         }
 
+        /// SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
+        static func buildAccessibilityTree() {
+            NSApp.perform(
+                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
+                with: "AXEnhancedUserInterface")
+        }
+
         /// Screen frames of the enabled buttons called `title` in the window's accessibility tree.
-        private static func buttons(_ title: String, in window: NSWindow) -> [CGRect] {
+        static func buttons(_ title: String, in window: NSWindow) -> [CGRect] {
+            elements(.button, in: window) { element in
+                accessibility("Enabled", of: element, getter: "isAccessibilityEnabled") as? Bool != false
+                    && ["Label", "Title"].contains { accessibility($0, of: element) as? String == title }
+            }
+        }
+
+        /// Screen frames of the words `text` in the window's accessibility tree.
+        static func texts(_ text: String, in window: NSWindow) -> [CGRect] {
+            elements(.staticText, in: window) { element in
+                ["Value", "Label"].contains { accessibility($0, of: element) as? String == text }
+            }
+        }
+
+        /// The roles and names in a window, for a scene that did not find what it looks for.
+        static func describeElements(of window: NSWindow) -> String {
+            var lines: [String] = []
+            _ = elements(.button, in: window) { element in
+                lines.append("button \(["Label", "Title"].map { accessibility($0, of: element) as? String ?? "-" })")
+                return false
+            }
+            _ = elements(.staticText, in: window) { element in
+                lines.append("text \(["Value", "Label"].map { accessibility($0, of: element) as? String ?? "-" })")
+                return false
+            }
+            return lines.joined(separator: "; ")
+        }
+
+        /// Screen frames of the elements with this role in the window's accessibility tree.
+        static func elements(
+            _ role: NSAccessibility.Role, in window: NSWindow, where matches: (NSObject) -> Bool = { _ in true }
+        ) -> [CGRect] {
             var found: [CGRect] = []
             var queue: [NSObject] = [window]
             while !queue.isEmpty {
                 let element = queue.removeFirst()
-                if accessibility("Role", of: element) as? String == NSAccessibility.Role.button.rawValue,
-                    accessibility("Enabled", of: element, getter: "isAccessibilityEnabled") as? Bool != false,
-                    ["Label", "Title"].contains(where: { accessibility($0, of: element) as? String == title }),
+                if accessibility("Role", of: element) as? String == role.rawValue, matches(element),
                     let frame = (accessibility("Frame", of: element) as? NSValue)?.rectValue
                 {
                     found.append(frame)

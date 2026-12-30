@@ -120,7 +120,7 @@ public final class AssistantModel {
     func textEngine(preferring provider: ProviderKind?) -> TextGeneration.Engine? {
         let preferred = provider ?? settings.defaultProvider
         if preferred == .appleIntelligence { return .appleIntelligence }
-        for kind in [preferred] + ProviderKind.allCases {
+        for kind in [preferred] + providers.availableProviders {
             guard let executable = providers.executable(for: kind) else { continue }
             let environment = providers.environment(for: kind)
             switch kind {

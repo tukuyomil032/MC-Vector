@@ -13,6 +13,8 @@ struct RootView: View {
     @Environment(ServerRuntime.self) private var runtime
     @Environment(NgrokModel.self) private var ngrok
     @Environment(AssistantPresentation.self) private var assistant
+    @Environment(AppUpdater.self) private var updater
+    @Environment(OnboardingCoordinator.self) private var onboarding
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -97,6 +99,11 @@ struct RootView: View {
         .task {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
+            if onboarding.opensTourAtLaunch {
+                onboarding.showTour(hasServers: app.mayHaveServers, updater: updater, assistant: assistant) {
+                    app.openSettings(.app(.about))
+                }
+            }
             #if DEBUG
                 if CaptureState.requestedID == "STRESS-assistant-toolbar" {
                     await assistantToolbarStress()
@@ -106,10 +113,18 @@ struct RootView: View {
                     await LiveHistoryCheck.run(app: app, runtime: runtime, assistant: assistant)
                 } else if CaptureState.requestedID == "LIVE-tools" {
                     await LiveToolsCheck.run(app: app, runtime: runtime, assistant: assistant)
+                } else if let film = CaptureState.requestedID, film.hasPrefix("TOURFILM-") {
+                    await CaptureState.showFilm(film, app: app, runtime: runtime, assistant: assistant)
                 } else if let requested = CaptureState.requestedID {
                     // "<ID>-assistant" captures <ID> with the assistant's panel open.
                     let (id, opensAssistant) = CaptureState.splitAssistantSuffix(requested)
                     if opensAssistant { assistant.isOpen = true }
+                    CaptureState.openTour = { [app, updater, assistant] in
+                        $0.showTour(
+                            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: $1
+                        ) { app.openSettings(.app(.about)) }
+                    }
+                    CaptureState.onboarding = onboarding
                     await CaptureState.apply(
                         id, app: app, feedback: feedback, runtime: runtime, ngrok: ngrok
                     )

@@ -49,6 +49,8 @@
                 "VERIFY-create-vanilla", "VERIFY-create-cancel", "VERIFY-import", "VERIFY-start-stop", "VERIFY-crash",
                 "VERIFY-real-paper", "VERIFY-real-paper-dashboard", "VERIFY-template":
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
+            case "VERIFY-tour", "VERIFY-tour-reduced":
+                await verifyTour(app: app, isReduced: id == "VERIFY-tour-reduced")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":
                 await verifyButtonClicks(id, app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
@@ -67,6 +69,10 @@
                 await verifyToolbarCustomization(app: app)
             case "ONBOARDING-spotlight", "ONBOARDING-spotlight-small":
                 await verifySpotlight(id, app: app)
+            case "ONBOARDING-tour-ending":
+                await showTourEnding()
+            case _ where id.hasPrefix("ONBOARDING-tour-"):
+                showTourPage(id)
             case "ONBOARDING-stage", "ONBOARDING-stage-scene", "ONBOARDING-stage-hide":
                 await verifyStage(id)
             case "PROXY-live-velocity":

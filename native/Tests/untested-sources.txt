@@ -6,6 +6,15 @@
 MCVector/Files/FilesView.swift  # puts FilesKit's browser, the editor or the NBT viewer on screen; FilesHost holds the state and is tested
 MCVector/Guides/ProxyGuideStage.swift  # draws one ProxyGuideFrame; the frames and positions are tested in ProxyGuideTimelineTests
 MCVector/Guides/ProxyGuideView.swift  # shows ProxyGuide's pages and the playback, which are tested
+MCVector/Onboarding/Tour/Pages/TourAppSettings.swift  # controls bound to TourPreferences, which is tested
+MCVector/Onboarding/Tour/Pages/TourPluginsSettings.swift  # controls bound to TourPreferences, which is tested
+MCVector/Onboarding/Tour/Pages/TourSetting.swift  # the look of one setting and its choices; nothing is decided
+MCVector/Onboarding/Tour/TourItemView.swift  # draws a TourItem and its way between two pages; which one travels is tested in TourFlowTests
+MCVector/Onboarding/Tour/TourOpeningFilm.swift  # draws one moment of TourOpening, which is tested
+MCVector/Onboarding/Tour/TourOpeningPlayer.swift  # plays a film with TourClock, which is tested
+MCVector/Onboarding/Tour/TourVideo.swift  # plays files with AVFoundation; nothing is decided
+MCVector/Onboarding/Tour/TourView.swift  # puts a TourPage in the places of TourLayout; both and TourFlow are tested
+MCVector/Onboarding/Tour/WelcomeTourView.swift  # shows the film, then the pages; both have their own tests
 MCVector/Settings/Previews/BackupsLayoutThumbnail.swift  # draws fixed sample rows; the stripes and the first-row pill are decoration
 MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed picture per view mode, nothing is decided
 MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided
@@ -34,6 +43,7 @@ AIAssistantCore/Support/JSONValue.swift  # used by every Core test that builds o
 AIAssistantCore/Support/ObservedValue.swift  # observation wrapper with no decisions
 AIAssistantCore/Support/PendingReplies.swift  # request/reply bookkeeping exercised by the Codex session tests
 AIAssistantCore/Support/RecentCache.swift  # tiny LRU cache for rendered text
+AIAssistantCore/Runtime/CaptureConversation.swift  # debug-only: a scripted conversation for native/scripts/tour-videos.sh
 AIAssistantCore/Support/Shell.swift  # login-shell PATH lookup; the resolver tests inject it
 AIAssistantCore/Support/StdioFramer.swift  # newline framing exercised by the session tests and live CLI runs
 AIAssistantCore/Support/StdioProcess.swift  # launches a child process; needs a real CLI
@@ -77,6 +87,7 @@ AIAssistantUI/Composer/DownloadsPopover.swift  # SwiftUI view
 AIAssistantUI/Composer/EditorAttachments.swift  # SwiftUI view
 AIAssistantUI/Composer/FollowUpEditor.swift  # SwiftUI view
 AIAssistantUI/Composer/FollowUpQueueTab.swift  # SwiftUI view
+AIAssistantUI/Composer/ModelEffortEditor.swift  # SwiftUI view around the effort slider, which is tested in EffortSliderTests
 AIAssistantUI/Composer/PromptEditor.swift  # SwiftUI view
 AIAssistantUI/Composer/QuestionTab.swift  # SwiftUI view
 AIAssistantUI/Diff/DiffInspector.swift  # tests owed: unifiedLines and the trimmed hunks; the rest is SwiftUI
