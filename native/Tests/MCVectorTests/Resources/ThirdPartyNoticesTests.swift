@@ -34,6 +34,21 @@ struct ThirdPartyNoticesTests {
     }
 
     /// Copied into the sources, so Package.resolved does not know it.
+    @Test func theTourKitCopyIsNamedWithItsLicence() throws {
+        let native = TestDirectory.nativeDirectory
+        let notices = try String(
+            contentsOf: native.appendingPathComponent("Resources/ThirdPartyNotices.txt"), encoding: .utf8)
+        let section = try #require(notices.range(of: "TourKit 1.0.0 (modified)\nLicense: MIT"))
+        let rest = notices[section.upperBound...]
+        #expect(rest.contains("Copyright (c) 2026 Ram Patra\n\nPermission is hereby granted"))
+        for file in ["WhatsNewCard.swift", "WhatsNewWindow.swift"] {
+            let source = try String(
+                contentsOf: native.appendingPathComponent("Sources/MCVector/WhatsNew/\(file)"), encoding: .utf8)
+            #expect(source.contains("Copyright (c) 2026 Ram Patra, MIT License"))
+        }
+    }
+
+    /// Copied into the sources, so Package.resolved does not know it.
     @Test func theGlassIntroKitCopyIsNamedWithItsNoticeAndLicence() throws {
         let native = TestDirectory.nativeDirectory
         let notices = try String(

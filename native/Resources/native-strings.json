@@ -2628,5 +2628,12 @@
   "onboarding.guide.join.text": {
     "en": "In Minecraft on this Mac, open Multiplayer, choose Direct Connection and enter this address.",
     "ja": "このMacのMinecraftで「マルチプレイ」→「ダイレクト接続」を開き、このアドレスを入力してください。"
-  }
+  },
+  "whatsNew.heading": { "en": "What’s New in MC-Vector {version}", "ja": "MC-Vector {version}の新機能" },
+  "whatsNew.continue": { "en": "Continue", "ja": "続ける" },
+  "whatsNew.finish": { "en": "Get Started", "ja": "使ってみる" },
+  "whatsNew.back": { "en": "Back", "ja": "戻る" },
+  "whatsNew.close": { "en": "Close", "ja": "閉じる" },
+  "whatsNew.allChanges": { "en": "See All Changes", "ja": "すべての変更点を見る" },
+  "whatsNew.page": { "en": "Feature {page} of {count}", "ja": "{count}件中{page}件目" }
 }

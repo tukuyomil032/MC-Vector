@@ -20,7 +20,8 @@ MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed pictu
 MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided
 MCVector/Settings/Previews/PluginsPagingThumbnail.swift  # switches between two fixed pictures; the color cycle is decoration
 MCVector/Settings/Previews/SettingsPreviewCanvas.swift  # scales its content to the width and holds palette tokens; a test would only restate the values
-
+MCVector/WhatsNew/WhatsNewCard.swift  # draws one WhatsNewItem; which one is WhatsNewPager's, which is tested
+MCVector/WhatsNew/WhatsNewVideo.swift  # plays files with AVFoundation; nothing is decided
 
 # AI assistant (modified Droppy Code, AGPL). Ported unchanged in behaviour; the parts with
 # decisions are tested in AIAssistantCoreTests (ChatRuntime, Claude/Codex sessions, MCP config,

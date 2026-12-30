@@ -18,12 +18,13 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case welcomeTour, cardTilt, sidebarBlur, appMotion, filesWindow, palette, assistant
+        case whatsNew, welcomeTour, cardTilt, sidebarBlur, appMotion, filesWindow, palette, assistant
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .whatsNew: playgroundText("新機能の紹介", "What’s New")
             case .welcomeTour: playgroundText("ようこそツアー", "Welcome Tour")
             case .cardTilt: playgroundText("プラグインカードの傾き", "Plugin Card Tilt")
             case .sidebarBlur: playgroundText("サイドバーのぼかし", "Sidebar Blur")
@@ -36,6 +37,7 @@
 
         var symbol: String {
             switch self {
+            case .whatsNew: "gift"
             case .welcomeTour: "hand.wave"
             case .cardTilt: "rotate.3d"
             case .sidebarBlur: "sidebar.left"
@@ -51,7 +53,9 @@
     @MainActor
     @Observable
     final class PlaygroundState {
-        var part: PlaygroundPart = .welcomeTour
+        var part: PlaygroundPart = .whatsNew
+        /// Bumped by captures to open the new features.
+        var whatsNewRun = 0
         /// Bumped to (re)start the autoplay.
         var autoplayRun = 0
         /// Captures play it several times, so one whole run lands in the recording.
