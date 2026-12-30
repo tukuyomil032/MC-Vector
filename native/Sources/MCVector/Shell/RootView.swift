@@ -119,6 +119,12 @@ struct RootView: View {
                     // "<ID>-assistant" captures <ID> with the assistant's panel open.
                     let (id, opensAssistant) = CaptureState.splitAssistantSuffix(requested)
                     if opensAssistant { assistant.isOpen = true }
+                    CaptureState.openTour = { [app, updater, assistant] in
+                        $0.showTour(
+                            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: $1
+                        ) { app.openSettings(.app(.about)) }
+                    }
+                    CaptureState.onboarding = onboarding
                     await CaptureState.apply(
                         id, app: app, feedback: feedback, runtime: runtime, ngrok: ngrok
                     )
