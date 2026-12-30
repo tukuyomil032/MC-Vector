@@ -29722,6 +29722,482 @@
         }
       }
     },
+    "proxyGuide.connect.line1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the Proxy Network screen, choose both Paper servers and press Build Network. This changes their ports and online-mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「プロキシネットワーク」の画面でPaperの2台を選び、「ネットワーク構築を実行」を押します。2台のポートと online-mode が変わります。"
+          }
+        }
+      }
+    },
+    "proxyGuide.connect.line2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the names and addresses of both servers in velocity.toml."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "velocity.toml に、2台の名前とアドレスを書きます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.connect.line3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the sample lines under [forced-hosts]."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[forced-hosts] に残っている見本の行は消します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.connect.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocity's port comes from bind, not from the port set in this app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocityのポートは、アプリの設定ではなく bind で決まります。"
+          }
+        }
+      }
+    },
+    "proxyGuide.connect.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the two servers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2台のサーバーをつなぎます"
+          }
+        }
+      }
+    },
+    "proxyGuide.entrance.line1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Velocity in Add Server and create it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「サーバーを追加」でVelocityを選んで作成します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.entrance.line2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the JAR from the official site and put it in the server's folder as server.jar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式サイトからJARを入手し、server.jar という名前でサーバーのフォルダーに置きます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.entrance.line3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start it and accept the EULA. Stop it once the settings file and the secret are there."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動してEULAに同意します。設定ファイルと鍵ができたら、止めます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.entrance.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocity needs Java 25 or later."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocityには、Java 25以上が必要です。"
+          }
+        }
+      }
+    },
+    "proxyGuide.entrance.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up Velocity as the way in"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入口になるVelocityを用意します"
+          }
+        }
+      }
+    },
+    "proxyGuide.finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "proxyGuide.join.line1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start both Paper servers, then Velocity."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paperの2台を起動し、最後にVelocityを起動します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.join.line2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join localhost in Minecraft."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minecraftで localhost に参加します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.join.line3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type /server survival in the chat to move to the other server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャットで /server survival と打つと、もう1台へ移ります。"
+          }
+        }
+      }
+    },
+    "proxyGuide.join.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you cannot join, check the ports, the secret and online-mode."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながらない時は、ポート、鍵、online-mode の3つを見直します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.join.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join and try it"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参加して確かめます"
+          }
+        }
+      }
+    },
+    "proxyGuide.overview.line1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Players only join the address of the proxy."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイヤーは、入口のアドレスにだけ参加します。"
+          }
+        }
+      }
+    },
+    "proxyGuide.overview.line2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once in, they can move to another server without leaving."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参加した後は、抜けずに別のサーバーへ移れます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.overview.line3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This guide connects one Velocity proxy and two Paper servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここでは、Velocityを1台とPaperを2台つなぎます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.overview.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy is the way in to your servers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシは、サーバーの入口です"
+          }
+        }
+      }
+    },
+    "proxyGuide.pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause the Drawing"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動きを止める"
+          }
+        }
+      }
+    },
+    "proxyGuide.play": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play the Drawing"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動かす"
+          }
+        }
+      }
+    },
+    "proxyGuide.previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前へ"
+          }
+        }
+      }
+    },
+    "proxyGuide.protect.line1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In velocity.toml, pass player details on with the secret."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "velocity.toml で、プレイヤーの情報を鍵付きで渡す設定にします。"
+          }
+        }
+      }
+    },
+    "proxyGuide.protect.line2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write what forwarding.secret contains in config/paper-global.yml of both servers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2台の config/paper-global.yml に、forwarding.secret の中身を書きます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.protect.line3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In server.properties of both servers, accept connections from this Mac only."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2台の server.properties で、このMacの中からの接続だけを受け付けます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.protect.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper creates paper-global.yml when it first starts."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "paper-global.yml は、Paperを1回起動するとできます。"
+          }
+        }
+      }
+    },
+    "proxyGuide.protect.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep players from going around the proxy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入口を通らない参加を防ぎます"
+          }
+        }
+      }
+    },
     "proxyHelp.autoGenerated": {
       "extractionState": "manual",
       "localizations": {

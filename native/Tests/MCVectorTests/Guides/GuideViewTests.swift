@@ -7,8 +7,7 @@ import Testing
 @Suite("GuideView")
 @MainActor
 struct GuideViewTests {
-    @Test func eachGuideRouteShowsItsOwnGuide() {
-        #expect(ProxyHelpView.guide == Guide.proxy)
+    @Test func theNgrokRouteShowsItsGuide() {
         #expect(NgrokGuideView.guide == Guide.ngrok)
     }
 
