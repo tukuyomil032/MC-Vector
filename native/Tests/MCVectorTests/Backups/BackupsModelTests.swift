@@ -185,13 +185,14 @@ struct BackupsModelTests {
             let feedback = FeedbackCenter()
             _ = await create(model, "dup")
             let again = await create(model, "dup", feedback: feedback)
-            // The core finds the clash after the backup has started, when the
-            // sheet has closed: the model shows the error itself.
-            guard case .failed(nil) = again else {
-                Issue.record("expected a failure shown by the model, got \(again)")
+            // The core finds the clash right after its first progress event, and
+            // the two arrive in either order. The error is shown once either
+            // way: by the model when the sheet has closed, else by the sheet.
+            guard case .failed(let sheetError) = again else {
+                Issue.record("expected a failure, got \(again)")
                 return
             }
-            #expect(feedback.modal != nil)
+            #expect((feedback.modal != nil) != (sheetError != nil))
             #expect(model.items.count == 1)
             #expect(!model.isBusy)
         }
