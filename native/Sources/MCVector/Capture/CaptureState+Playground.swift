@@ -45,6 +45,8 @@
                 playground.makeKeyAndOrderFront(nil)
                 // "cardclick": opens the server card's popover (app-wide motion page).
                 if options.contains("cardclick") { Task { await clickServerCard(in: playground, id: id) } }
+                if options.contains("keys") { Task { await walkWhatsNewByKeys() } }
+                if options.contains("clicks") { Task { await walkWhatsNewByClicks() } }
                 return
             }
             // The Files sample is in its own window.
@@ -110,6 +112,8 @@
                 if preset.part == .assistant, let part = AssistantSample.Part(rawValue: word) {
                     AssistantSample.capturePart = part
                 }
+                if preset.part == .whatsNew, word == "open" { preset.opensWhatsNew = true }
+                if word == "still" { preset.reducesMotion = true }
                 applyMotion(word, to: &preset)
             }
         }

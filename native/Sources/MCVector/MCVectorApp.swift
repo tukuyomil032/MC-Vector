@@ -70,6 +70,8 @@ struct MCVectorApp: App {
     @State private var assistant = AssistantPresentation()
     /// The welcome tour: opens by itself once, and from Settings > About.
     @State private var onboarding = OnboardingCoordinator()
+    /// The new features: open by themselves once after an update to a stable version.
+    @State private var whatsNew: WhatsNewCoordinator
     /// Haptic taps when glass splits or joins (Settings > General, off by default).
     @AppStorage(Self.glassHapticsKey) private var glassHaptics = false
     nonisolated static let glassHapticsKey = "glass.haptics"
@@ -85,6 +87,8 @@ struct MCVectorApp: App {
         let ngrok = NgrokModel(service: ngrokService)
         ngrokService.subscribe(ngrok)
         _ngrok = State(initialValue: ngrok)
+        // Before the updater: it leaves the trace that tells an update from a first launch.
+        _whatsNew = State(initialValue: WhatsNewCoordinator())
         _updater = State(initialValue: AppUpdater())
     }
 
@@ -138,6 +142,7 @@ struct MCVectorApp: App {
                 .environment(updater)
                 .environment(assistant)
                 .environment(onboarding)
+                .environment(whatsNew)
                 .frame(minWidth: 720, minHeight: 520)
                 // Numbers and dates follow the app language, not the system's.
                 .environment(\.locale, Locale(identifier: L10n.language))
