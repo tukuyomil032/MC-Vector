@@ -105,11 +105,20 @@ struct ServerRuntimeTests {
     @Test func resumingWithNothingPendingDoesNothing() async {
         let (runtime, _) = runtime()
         await runtime.resumeAfterEula()
-        await runtime.startWithSystemJava()
-        await runtime.downloadJavaAndStart()
         #expect(runtime.pendingEula == nil)
-        #expect(runtime.pendingJava == nil)
-        #expect(runtime.javaDownload == nil)
+    }
+
+    /// The alert clears `pendingJava` as it closes, before its button's task runs.
+    @Test func theJavaAnswerCountsAfterItsAlertHasClosed() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        let question = ServerRuntime.PendingJava(
+            serverID: TestCore.noEulaServerID, action: .start, required: 21, systemMajor: 17)
+        runtime.pendingJava = question
+        runtime.pendingJava = nil
+        await runtime.startWithSystemJava(question)
+        // The start went on: it got as far as the next question.
+        #expect(runtime.pendingEula?.serverID == TestCore.noEulaServerID)
     }
 
     @Test func toggleStartsAStoppedServerAndAsksForTheEula() async throws {

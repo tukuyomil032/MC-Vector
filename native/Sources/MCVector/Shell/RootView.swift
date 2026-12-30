@@ -86,11 +86,11 @@ struct RootView: View {
             presenting: runtime.pendingJava
         ) { pending in
             Button(L10n.t("native.java.downloadAndStart", ["major": pending.required])) {
-                Task { await runtime.downloadJavaAndStart() }
+                Task { await runtime.downloadJavaAndStart(pending) }
             }
             .keyboardShortcut(.defaultAction)
             Button(L10n.t("native.java.startWithSystem")) {
-                Task { await runtime.startWithSystemJava() }
+                Task { await runtime.startWithSystemJava(pending) }
             }
             Button(L10n.t("common.cancel"), role: .cancel) { runtime.pendingJava = nil }
         } message: { pending in
