@@ -78,6 +78,12 @@ extension CoreClient {
         try await detachedCall { try await MCVectorCore.listManagedBackups(serverId: serverID) }
     }
 
+    /// The file name a manual backup gets now when the person gives none:
+    /// "Backup <server> <date and time>.zip". The time keeps it unique.
+    public static func manualBackupName(serverName: String) -> String {
+        MCVectorCore.manualBackupName(serverName: serverName)
+    }
+
     /// Starts a manual full backup and returns a progress stream before the
     /// archive worker starts. Cancellation is available only at safe archive
     /// checkpoints through `BackupOperation.cancel()`.

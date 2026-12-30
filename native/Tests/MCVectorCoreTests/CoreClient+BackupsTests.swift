@@ -19,6 +19,13 @@ struct CoreClientBackupsTests {
             manifestVersion: 1, restoreEligible: true, durationMs: durationMs)
     }
 
+    // MARK: Name
+
+    @Test func theAutomaticNameHasTheServerAndTheTimeToTheMillisecond() {
+        let name = CoreClient.manualBackupName(serverName: "Lobby/1")
+        #expect(name.wholeMatch(of: /Backup Lobby-1 \d{4}(-\d{2}){5}-\d{3}\.zip/) != nil)
+    }
+
     // MARK: Duration estimate
 
     @Test func anEstimateNeedsAUsableSample() {

@@ -9,16 +9,10 @@ import Testing
 struct BackupSheetsTests {
     // MARK: Create
 
-    @Test func theDefaultNameHasTheServerAndTheDate() {
-        var parts = DateComponents()
-        parts.year = 2026
-        parts.month = 3
-        parts.day = 7
-        parts.hour = 12
-        let date = Calendar(identifier: .gregorian).date(from: parts)!
-        let name = CreateBackupSheet.defaultName(serverName: "Lobby", date: date)
-        #expect(name.hasPrefix("Backup Lobby 2026-03-0"))
-        #expect(name.hasSuffix(".zip"))
+    @Test func anEmptyFieldUsesTheNameTheSheetShows() {
+        #expect(CreateBackupSheet.fileName(typed: "", fallback: "shown.zip") == "shown.zip")
+        #expect(CreateBackupSheet.fileName(typed: " \t", fallback: "shown.zip") == "shown.zip")
+        #expect(CreateBackupSheet.fileName(typed: "mine", fallback: "shown.zip") == "mine")
     }
 
     @Test func durationsShowMinutesAndSeconds() {

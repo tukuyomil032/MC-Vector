@@ -145,8 +145,8 @@ struct BackupsModelTests {
         }
     }
 
-    @Test(arguments: ["", "   "])
-    func aBlankNameGetsTheAutomaticName(name: String) async throws {
+    @Test(arguments: [nil, "", "   "])
+    func aBlankNameGetsTheAutomaticName(name: String?) async throws {
         try await withServer { server in
             let model = BackupsModel(serverID: server.id)
             let outcome = await create(model, name)
@@ -155,20 +155,27 @@ struct BackupsModelTests {
                 return
             }
             #expect(model.items.count == 1)
-            #expect(model.items.first?.name.hasPrefix("backup-") == true)
+            #expect(model.items.first?.name.hasPrefix("Backup \(server.name) 2") == true)
             #expect(model.items.first?.name.hasSuffix(".zip") == true)
         }
     }
 
-    @Test func noNameAtAllGetsTheAutomaticName() async throws {
+    /// What the create sheet shows and hands over when its field stays empty.
+    @Test func theShownNameIsTheNameOfTheFile() async throws {
         try await withServer { server in
             let model = BackupsModel(serverID: server.id)
-            let outcome = await create(model, nil)
-            guard case .done = outcome else {
-                Issue.record("expected done, got \(outcome)")
-                return
-            }
-            #expect(model.items.first?.name.hasPrefix("backup-") == true)
+            let shown = CoreClient.manualBackupName(serverName: server.name)
+            _ = await create(model, shown)
+            #expect(model.items.map(\.name) == [shown])
+        }
+    }
+
+    @Test func twoUnnamedBackupsOnOneDayAreBothKept() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            _ = await create(model, nil)
+            _ = await create(model, nil)
+            #expect(model.items.count == 2)
         }
     }
 

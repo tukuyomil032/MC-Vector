@@ -698,6 +698,9 @@ pub fn sanitize_backup_server_name(name: &str) -> String {
     }
 }
 
+/// The part of a backup's file name that the server name may take.
+const MAX_SERVER_NAME_IN_BACKUP_BYTES: usize = 120;
+
 /// Builds a full backup archive name from a fixed Unix-millisecond clock.
 pub fn build_manual_backup_name_at(server_name: &str, now_ms: i64) -> String {
     build_backup_name_at("Backup", server_name, now_ms)
@@ -714,10 +717,16 @@ fn build_backup_name_at(prefix: &str, server_name: &str, now_ms: i64) -> String 
         .single()
         .map(|value| value.format("%Y-%m-%d-%H-%M-%S-%3f").to_string())
         .unwrap_or_else(|| "1970-01-01-00-00-00-000".to_string());
-    format!(
-        "{prefix} {} {timestamp}.zip",
-        sanitize_backup_server_name(server_name)
-    )
+    // A server name may have 256 bytes, but a file name holds 255 in all.
+    let mut server = sanitize_backup_server_name(server_name);
+    let end = server
+        .char_indices()
+        .map(|(start, character)| start + character.len_utf8())
+        .take_while(|end| *end <= MAX_SERVER_NAME_IN_BACKUP_BYTES)
+        .last()
+        .unwrap_or(0);
+    server.truncate(end);
+    format!("{prefix} {} {timestamp}.zip", server.trim_end())
 }
 
 /// Returns the current daily/weekly key, matching the renderer helper.
@@ -1148,6 +1157,14 @@ mod tests {
         let manual = build_manual_backup_name_at("A/B", now_ms);
         assert!(manual.starts_with("Backup A-B 2026-10-29-03-00-10-123.zip"));
         assert!(build_auto_backup_name_at("A/B", now_ms).starts_with("AutoBackup A-B "));
+    }
+
+    #[test]
+    fn a_long_server_name_is_cut_between_characters() {
+        let name = build_manual_backup_name_at(&"鯖".repeat(85), 0);
+        assert!(name.starts_with(&format!("Backup {} ", "鯖".repeat(40))));
+        assert!(name.ends_with(".zip"));
+        assert!(name.len() < 200);
     }
 
     #[test]
