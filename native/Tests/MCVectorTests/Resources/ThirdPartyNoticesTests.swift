@@ -32,4 +32,22 @@ struct ThirdPartyNoticesTests {
             #expect(headings.contains(heading), "ThirdPartyNotices.txt has no heading \"\(heading)\"")
         }
     }
+
+    /// Copied into the sources, so Package.resolved does not know it.
+    @Test func theGlassIntroKitCopyIsNamedWithItsNoticeAndLicence() throws {
+        let native = TestDirectory.nativeDirectory
+        let notices = try String(
+            contentsOf: native.appendingPathComponent("Resources/ThirdPartyNotices.txt"), encoding: .utf8)
+        let section = try #require(notices.range(of: "GlassIntroKit 0.2.0 (modified)"))
+        let rest = notices[section.upperBound...]
+        #expect(rest.contains("Copyright (c) 2026 Jiaxu Li"))
+        #expect(rest.contains("The \"hello\" handwriting stroke."))
+        #expect(rest.contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
+        #expect(rest.contains("END OF TERMS AND CONDITIONS"))
+
+        let copy = native.appendingPathComponent("Sources/GlassIntroKit")
+        for file in ["LICENSE", "NOTICE"] {
+            #expect(FileManager.default.fileExists(atPath: copy.appendingPathComponent(file).path))
+        }
+    }
 }

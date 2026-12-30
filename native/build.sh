@@ -398,10 +398,14 @@ assemble_app() {
   # Bundle.main.resourceURL. Copy only the resource bundles used by the app; the build folder
   # also holds test bundles and packages that do not belong in the app.
   local resource_name
-  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle; do
+  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle MCVector_GlassIntroKit.bundle; do
     [ -d "$SWIFT_RESOURCE_DIR/$resource_name" ] || continue
     cp -R "$SWIFT_RESOURCE_DIR/$resource_name" "$staged_app/Contents/Resources/" || return 1
   done
+  if [ ! -d "$staged_app/Contents/Resources/MCVector_GlassIntroKit.bundle" ]; then
+    log_fail "GlassIntroKit SwiftPM resource bundle is missing"
+    return 1
+  fi
   if [ ! -d "$staged_app/Contents/Resources/FilesKit_FilesKit.bundle" ]; then
     log_fail "FilesKit SwiftPM resource bundle is missing"
     return 1

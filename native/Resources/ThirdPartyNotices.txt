@@ -1326,6 +1326,33 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
+GlassIntroKit 0.2.0 (modified)
+License: Apache-2.0 (the full text is in the next section)
+========================================================================
+
+Source: https://github.com/Jiaxu-Li/GlassIntroKit (commit c09e0682601b)
+Changes: MC-Vector Native carries a modified copy in
+native/Sources/GlassIntroKit. It is not the original and is not made or
+endorsed by its author. Each changed file says so at its top, and the NOTICE
+file there lists what was added and left out.
+
+GlassIntroKit
+Copyright (c) 2026 Jiaxu Li
+
+This product is licensed under the Apache License, Version 2.0.
+
+Original works
+The following are the author's own works and are included under the same
+license:
+
+  - The "hello" handwriting stroke.
+  - The default mark design.
+
+SF Symbols
+SF Symbols are Apple's and are subject to Apple's terms. GlassIntroKit uses
+them through the system and does not redistribute them.
+
+========================================================================
 Material Design Icons 7.4.47 (folder motives)
 License: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 ========================================================================

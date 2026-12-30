@@ -9,6 +9,8 @@
 
         var body: some View {
             switch state.part {
+            case .cardTilt: CardTiltSample(state: state)
+            case .sidebarBlur: SidebarBlurSample(state: state)
             case .appMotion: AppMotionSample(state: state)
             case .filesWindow: FilesWindowSample()
             case .palette: PaletteSample(state: state)

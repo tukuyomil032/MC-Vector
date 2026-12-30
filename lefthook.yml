@@ -22,8 +22,11 @@ pre-commit:
       run: cargo fmt --all --manifest-path src-tauri/Cargo.toml -- --check
     swift-format:
       glob: "native/**/*.swift"
-      # UniFFI output must stay exactly as generated (test.sh compares it).
-      exclude: "native/Sources/MCVectorCore/Generated/**"
+      # UniFFI output must stay exactly as generated (test.sh compares it). Reformatting the
+      # GlassIntroKit copy would turn every file into a changed one, which Apache-2.0 wants marked.
+      exclude:
+        - "native/Sources/MCVectorCore/Generated/**"
+        - "native/Sources/GlassIntroKit/**"
       # Xcode's swift-format, the same one ci-native.yml lints with.
       run: xcrun swift-format format --in-place {staged_files}
     swiftlint:
@@ -33,4 +36,5 @@ pre-commit:
         - "native/Sources/MCVectorCore/Generated/**"
         - "native/Sources/AIAssistantCore/**"
         - "native/Sources/AIAssistantUI/**"
+        - "native/Sources/GlassIntroKit/**"
       run: swiftlint lint --quiet {staged_files}

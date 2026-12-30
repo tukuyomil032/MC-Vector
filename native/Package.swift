@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Build with native/build.sh, not `swift build` directly: the script builds the
@@ -65,6 +65,16 @@ let package = Package(
             resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        // The welcome tour's animation engine: a modified copy of GlassIntroKit (Apache-2.0, see
+        // NOTICE there). The package itself needs macOS 26 and Swift 6.3; its glass is macOS 26+.
+        .target(
+            name: "GlassIntroKit",
+            path: "Sources/GlassIntroKit",
+            // scripts/build-shaders.sh makes the .metallib from the .metal.
+            exclude: ["LICENSE", "NOTICE", "Shaders/WelcomeScene.metal", "Shaders/WelcomeScene.metal.sha256"],
+            resources: [.process("Resources/Localizable.xcstrings"), .copy("Shaders/WelcomeScene.metallib")],
+            swiftSettings: [.swiftLanguageMode(.v6), .defaultIsolation(MainActor.self)]
+        ),
         // MC-Vector's side of the assistant: the server tools behind MCPKit, approval previews,
         // CLI sessions and conversation history.
         .target(
@@ -101,6 +111,7 @@ let package = Package(
                 .product(name: "FilesKit", package: "FilesKit"),
                 .product(name: "GlassKit", package: "GlassKit"),
                 "AIAssistantUI",
+                "GlassIntroKit",
                 "MCVectorAssistant",
                 .product(name: "Sparkle", package: "Sparkle"),
                 .product(name: "STTextView", package: "STTextView"),
@@ -138,6 +149,12 @@ let package = Package(
             dependencies: ["AIAssistantUI", "AIAssistantCore"],
             path: "Tests/AIAssistantUITests",
             swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "GlassIntroKitTests",
+            dependencies: ["GlassIntroKit"],
+            path: "Tests/GlassIntroKitTests",
+            swiftSettings: [.swiftLanguageMode(.v6), .defaultIsolation(MainActor.self)]
         ),
         .testTarget(
             name: "MCVectorAssistantTests",
