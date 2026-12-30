@@ -51,6 +51,8 @@
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
             case "VERIFY-tour", "VERIFY-tour-reduced":
                 await verifyTour(app: app, isReduced: id == "VERIFY-tour-reduced")
+            case "VERIFY-whats-new":
+                await verifyWhatsNew()
             case "VERIFY-guide", "VERIFY-real-guide":
                 await verifyGuide(app: app, runtime: runtime, isReal: id == "VERIFY-real-guide")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":

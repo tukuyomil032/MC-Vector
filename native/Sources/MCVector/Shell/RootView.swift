@@ -15,6 +15,7 @@ struct RootView: View {
     @Environment(AssistantPresentation.self) private var assistant
     @Environment(AppUpdater.self) private var updater
     @Environment(OnboardingCoordinator.self) private var onboarding
+    @Environment(WhatsNewCoordinator.self) private var whatsNew
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -57,6 +58,9 @@ struct RootView: View {
         .background { GuideAnchor(name: .window, targets: onboarding.guide.targets) }
         .onChange(of: onboarding.guide.sidebarRequests) {
             withAnimation(Motion.standard) { columnVisibility = .all }
+        }
+        .onChange(of: onboarding.showsTour || onboarding.guide.isRunning) { _, isGuided in
+            if isGuided { whatsNew.close() }
         }
         .feedbackHost(feedback)
         .sheet(item: $app.activeSheet) { sheet in
@@ -103,14 +107,7 @@ struct RootView: View {
         .task {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
-            if onboarding.opensTourAtLaunch {
-                onboarding.showTour(
-                    hasServers: app.mayHaveServers, updater: updater, assistant: assistant,
-                    startGuide: { onboarding.guide.start(app: app, runtime: runtime) },
-                    openAbout: { app.openSettings(.app(.about)) })
-            } else if onboarding.takesGuideAtLaunch(hasServers: app.mayHaveServers) {
-                onboarding.guide.start(app: app, runtime: runtime)
-            }
+            greet(onboarding, whatsNew)
             #if DEBUG
                 if CaptureState.requestedID == "STRESS-assistant-toolbar" {
                     await assistantToolbarStress()
@@ -126,12 +123,8 @@ struct RootView: View {
                     // "<ID>-assistant" captures <ID> with the assistant's panel open.
                     let (id, opensAssistant) = CaptureState.splitAssistantSuffix(requested)
                     if opensAssistant { assistant.isOpen = true }
-                    CaptureState.openTour = { [app, updater, assistant] in
-                        $0.showTour(
-                            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: $1,
-                            startGuide: { onboarding.guide.start(app: app, runtime: runtime) },
-                            openAbout: { app.openSettings(.app(.about)) })
-                    }
+                    CaptureState.openTour = { showTour($0, startsAt: $1) }
+                    CaptureState.greet = { greet($0, $1) }
                     CaptureState.onboarding = onboarding
                     await CaptureState.apply(
                         id, app: app, feedback: feedback, runtime: runtime, ngrok: ngrok
@@ -139,6 +132,41 @@ struct RootView: View {
                 }
             #endif
         }
+    }
+
+    /// What opens by itself at launch: only one of the tour, the setup guide and the new features.
+    private func greet(_ onboarding: OnboardingCoordinator, _ whatsNew: WhatsNewCoordinator) {
+        whatsNew.prepare(mayHaveServers: app.mayHaveServers)
+        if onboarding.opensTourAtLaunch {
+            showTour(onboarding)
+        } else if onboarding.takesGuideAtLaunch(hasServers: app.mayHaveServers) {
+            onboarding.guide.start(app: app, runtime: runtime)
+        } else {
+            Task {
+                await whatsNew.showWhenReady(over: { Self.mainWindow }, moment: { moment(onboarding) })
+            }
+        }
+    }
+
+    private func showTour(_ onboarding: OnboardingCoordinator, startsAt page: TourPage? = nil) {
+        onboarding.showTour(
+            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: page,
+            startGuide: { onboarding.guide.start(app: app, runtime: runtime) },
+            openAbout: { app.openSettings(.app(.about)) })
+    }
+
+    private static var mainWindow: NSWindow? {
+        NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+    }
+
+    private func moment(_ onboarding: OnboardingCoordinator) -> WhatsNewMoment {
+        let window = Self.mainWindow
+        return WhatsNewMoment(
+            isInFront: NSApp.isActive && window?.isKeyWindow == true,
+            hasSheet: app.activeSheet != nil || app.isPaletteOpen || feedback.modal != nil
+                || window?.attachedSheet != nil,
+            isTyping: (window?.firstResponder as? NSTextView)?.isEditable == true,
+            isGuided: onboarding.showsTour || onboarding.guide.isRunning)
     }
 }
 

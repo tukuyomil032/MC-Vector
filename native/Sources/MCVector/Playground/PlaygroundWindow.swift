@@ -23,6 +23,9 @@
             var palette: PaletteVariant?
             /// Starts the app-wide motion autoplay (for recordings).
             var autoplay = false
+            /// Opens the new features.
+            var opensWhatsNew = false
+            var reducesMotion = false
         }
         @State private var state = PlaygroundState()
 
@@ -65,6 +68,8 @@
                     state.palette = palette
                     state.isPaletteOpen = true
                 }
+                state.reducesMotion = preset.reducesMotion
+                if preset.opensWhatsNew { state.whatsNewRun += 1 }
                 if preset.autoplay {
                     state.autoplayRepeats = 3
                     state.autoplayRun += 1

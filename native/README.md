@@ -179,6 +179,40 @@ native/scripts/tour-videos.sh --locale ja plugins  # one of them
 - It needs `ffmpeg` and the Screen Recording permission. The `server` scene also needs `jq`, Java 21 and the network, because it starts a real Paper server.
 - Watch the result before committing it: the texts, the seam of the loop, and that no name or path of your Mac is visible.
 
+## What's new
+
+After an update to a stable version (one without `-beta`), a window introduces its new features once. Someone who just installed the app sees the welcome tour instead, and when an update brings the tour too, the new features wait for the next launch.
+
+`Resources/whats-new.json` holds the words in both languages. The recordings are not in the app: they are downloaded before the window opens and deleted when it closes. `scripts/whats-new-media.mjs` looks after them.
+
+Before a stable release:
+
+1. Add the version with its features to `whats-new.json`, without `video`. List the most important first:
+
+   ```json
+   {
+     "releases": [
+       {
+         "version": "0.0.2",
+         "features": [
+           {
+             "id": "files",
+             "en": { "title": "A new file browser", "text": "Four views and Quick Look." },
+             "ja": { "title": "新しいファイル画面", "text": "4つの表示とクイックルック。" }
+           }
+         ]
+       }
+     ]
+   }
+   ```
+
+2. Record `<id>-en.mp4` and `<id>-ja.mp4` for each, 1520 × 940, close to what they show. The window covers the two upper corners with its buttons and fades the lowest part.
+3. Run `node native/scripts/whats-new-media.mjs write 0.0.2 <folder>`. It adds the address, size and SHA-256 of each recording.
+4. Publish the files on GitHub as the prerelease `native-whats-new-0.0.2` (a prerelease never becomes "Latest"). The app takes only files that match the JSON, so do not replace them later.
+5. Merge the JSON, then prepare the release as usual. **Prepare Release PR** runs `whats-new-media.mjs check` and stops when a feature, a language or a recording is missing.
+
+`WhatsNewRules` decides, `WhatsNewMedia` downloads, and `WhatsNewCoordinator` brings them together. `VERIFY-whats-new` goes through several launches with a server on this Mac. Develop › UI Playground shows the window with sample features.
+
 ## Setup guide
 
 The guide in `Sources/MCVector/Onboarding/Guide/` leads from an empty server list to a running server by lighting the real controls.

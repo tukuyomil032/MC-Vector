@@ -433,6 +433,12 @@ assemble_app() {
   fi
   /usr/libexec/PlistBuddy -c "Add :SUEnableAutomaticChecks bool $sparkle_auto_checks" \
     "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  if [ "$PROFILE" != "release" ]; then
+    # VERIFY-whats-new downloads from a server on this Mac, over plain HTTP.
+    /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" \
+      -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" \
+      "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  fi
   if ! plutil -lint "$staged_app/Contents/Info.plist" >/dev/null 2>&1; then
     log_fail "Generated Info.plist is not valid (plutil -lint)"
     return 1
@@ -464,6 +470,8 @@ assemble_app() {
   cp "$NATIVE_DIR/Sources/AIAssistantUI/THIRD_PARTY_NOTICES.md" \
     "$staged_app/Contents/Resources/AIAssistant-THIRD_PARTY_NOTICES.md" || return 1
   cp "$NATIVE_DIR/Resources/PropertiesLayout.json" "$staged_app/Contents/Resources/" || return 1
+  # The words of the new features; their recordings are downloaded (scripts/whats-new-media.mjs).
+  cp "$NATIVE_DIR/Resources/whats-new.json" "$staged_app/Contents/Resources/" || return 1
   copy_highlight_queries "$staged_app/Contents/Resources/TreeSitterQueries" || return 1
   # Editor themes and server config schemas (completion, hover docs, validation).
   local folder
