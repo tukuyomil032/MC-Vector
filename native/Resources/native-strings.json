@@ -2433,5 +2433,121 @@
   "proxyGuide.protect.title": {
     "en": "Keep players from going around the proxy",
     "ja": "入口を通らない参加を防ぎます"
-  }
+  },
+  "onboarding.tour.pause": {
+    "en": "Pause",
+    "ja": "一時停止"
+  },
+  "onboarding.tour.play": {
+    "en": "Play",
+    "ja": "再生"
+  },
+  "onboarding.tour.skipFilm": {
+    "en": "Skip Film",
+    "ja": "映像をスキップ"
+  },
+  "onboarding.tour.next": {
+    "en": "Next",
+    "ja": "次へ"
+  },
+  "onboarding.tour.back": {
+    "en": "Back",
+    "ja": "戻る"
+  },
+  "onboarding.tour.skip": {
+    "en": "Skip Tour",
+    "ja": "ツアーをスキップ"
+  },
+  "onboarding.tour.plugins.title": {
+    "en": "Find a plugin. Click. Done.",
+    "ja": "プラグインは、探して入れるだけ。"
+  },
+  "onboarding.tour.plugins.text": {
+    "en": "Browse Modrinth, Hangar and SpigotMC without leaving the app.",
+    "ja": "Modrinth、Hangar、SpigotMCのプラグインを、アプリの中で探せます。"
+  },
+  "onboarding.tour.plugins.header": {
+    "en": "Search bar",
+    "ja": "検索欄の形"
+  },
+  "onboarding.tour.plugins.header.rows": {
+    "en": "Side by side",
+    "ja": "横に並べる"
+  },
+  "onboarding.tour.plugins.header.field": {
+    "en": "All in one",
+    "ja": "1本にまとめる"
+  },
+  "onboarding.tour.plugins.paging": {
+    "en": "More results",
+    "ja": "続きの見せ方"
+  },
+  "onboarding.tour.plugins.paging.infinite": {
+    "en": "Keep scrolling",
+    "ja": "続けて読む"
+  },
+  "onboarding.tour.plugins.paging.pages": {
+    "en": "Turn pages",
+    "ja": "ページをめくる"
+  },
+  "onboarding.tour.plugins.unverified": {
+    "en": "Unverified downloads",
+    "ja": "未検証のダウンロード"
+  },
+  "onboarding.tour.plugins.unverified.note": {
+    "en": "Allow files that can’t be checked for tampering",
+    "ja": "改ざんされていないかを確かめられないファイルも許可します"
+  },
+  "onboarding.tour.opening.server": { "en": "Run it.", "ja": "動かす。" },
+  "onboarding.tour.opening.plugins": { "en": "Extend it.", "ja": "広げる。" },
+  "onboarding.tour.opening.files": { "en": "Shape it.", "ja": "整える。" },
+  "onboarding.tour.opening.assistant": { "en": "Or just ask.", "ja": "任せる。" },
+  "onboarding.tour.start": { "en": "Get Started", "ja": "はじめる" },
+  "onboarding.tour.welcome.title": { "en": "Welcome to MC-Vector.", "ja": "MC-Vectorへようこそ。" },
+  "onboarding.tour.welcome.text": { "en": "Everything your Minecraft servers need, in one app.", "ja": "Minecraftサーバーのすべてを、このアプリひとつで。" },
+  "onboarding.tour.welcome.language": { "en": "Language", "ja": "言語" },
+  "onboarding.tour.server.title": { "en": "Your server, one click away.", "ja": "サーバーを、ひと押しで。" },
+  "onboarding.tour.server.text": { "en": "Start it, watch it run and read its console, all in one place.", "ja": "起動も、状態の確認も、ログの確認も。" },
+  "onboarding.tour.files.title": { "en": "Your files, right at hand.", "ja": "ファイルを、Finderのように。" },
+  "onboarding.tour.files.text": { "en": "Browse and tidy up your server just as you do in Finder.", "ja": "サーバーの中身を、いつもの操作で。" },
+  "onboarding.tour.files.view": { "en": "View as", "ja": "表示形式" },
+  "onboarding.tour.files.fileIcons": { "en": "File icons", "ja": "ファイルのアイコン" },
+  "onboarding.tour.files.folderIcons": { "en": "Folder icons", "ja": "フォルダのアイコン" },
+  "onboarding.tour.files.hidden": { "en": "Hidden files", "ja": "隠しファイル" },
+  "onboarding.tour.editor.title": { "en": "Edit configs with confidence.", "ja": "設定ファイルも、その場で編集。" },
+  "onboarding.tour.editor.text": { "en": "Colors and suggestions help you get every setting right.", "ja": "色分けと入力候補が、書き間違いを減らします。" },
+  "onboarding.tour.editor.theme": { "en": "Theme", "ja": "テーマ" },
+  "onboarding.tour.editor.fontSize": { "en": "Text size", "ja": "文字の大きさ" },
+  "onboarding.tour.editor.suggest": { "en": "Suggestions", "ja": "入力候補" },
+  "onboarding.tour.backups.title": { "en": "Every world, safe and sound.", "ja": "ワールドを、いつでも元どおりに。" },
+  "onboarding.tour.backups.text": { "en": "Take a backup before a big change, and go back whenever you like.", "ja": "大事な変更の前に、バックアップをひとつ。" },
+  "onboarding.tour.backups.layout": { "en": "Show backups as", "ja": "一覧の見せ方" },
+  "onboarding.tour.assistant.title": { "en": "Stuck? Just ask.", "ja": "困ったら、AIに頼もう。" },
+  "onboarding.tour.assistant.text": { "en": "The AI assistant checks with you before it changes anything.", "ja": "変更の前には、必ず確認が出ます。" },
+  "onboarding.tour.mark.title": { "en": "Pick your icon.", "ja": "好きなアイコンを選ぼう。" },
+  "onboarding.tour.mark.text": { "en": "It stands for the AI assistant.", "ja": "AIアシスタントの目印になります。" },
+  "onboarding.tour.providers.title": { "en": "Which AI will you use?", "ja": "どのAIを使う?" },
+  "onboarding.tour.providers.text": { "en": "Choose as many as you like. You can change this anytime.", "ja": "いくつでも選べます。あとから変えられます。" },
+  "onboarding.tour.providers.missing": { "en": "{name} is not installed", "ja": "{name}は未インストール" },
+  "onboarding.tour.providers.found": { "en": "Uses {name}", "ja": "{name}を使います" },
+  "onboarding.tour.models.title": { "en": "The right model, the right effort.", "ja": "モデルと、考える深さ。" },
+  "onboarding.tour.models.text": { "en": "Choose the models you use most and put them in your order.", "ja": "よく使うモデルを、好きな順に。" },
+  "onboarding.tour.models.choose": { "en": "Choose models", "ja": "モデルを選ぶ" },
+  "onboarding.tour.models.order": { "en": "Order in the menu", "ja": "メニューに並ぶ順" },
+  "onboarding.tour.models.all": { "en": "Every model is listed until you choose some.", "ja": "選ぶまでは、すべてのモデルが並びます。" },
+  "onboarding.tour.models.earlier": { "en": "Move earlier", "ja": "前へ移動" },
+  "onboarding.tour.models.later": { "en": "Move later", "ja": "後ろへ移動" },
+  "onboarding.tour.ready.title": { "en": "You’re all set.", "ja": "準備ができました。" },
+  "onboarding.tour.ready.text": { "en": "Now let’s add your first server.", "ja": "最初のサーバーを追加しましょう。" },
+  "onboarding.tour.ready.textWithServers": { "en": "Your servers are waiting for you.", "ja": "サーバーは、いつもの場所にそろっています。" },
+  "native.settings.section.guides": { "en": "Guides", "ja": "ガイド" },
+  "native.settings.welcomeTour": { "en": "Welcome Tour", "ja": "ようこそツアー" },
+  "native.settings.welcomeTour.play": { "en": "Watch", "ja": "見る" },
+  "native.help.native.settings.welcomeTour": {
+    "en": "Shows what MC-Vector can do and lets you choose the main settings on the way.",
+    "ja": "MC-Vectorでできることを見ながら、主な設定を選べます。"
+  },
+  "onboarding.tour.ready.checks": { "en": "Check for updates", "ja": "更新を自動で確認" },
+  "onboarding.tour.ready.channel": { "en": "Update channel", "ja": "更新の種類" },
+  "native.assistant.settings.providers": { "en": "AI to use", "ja": "使うAI" }
 }
