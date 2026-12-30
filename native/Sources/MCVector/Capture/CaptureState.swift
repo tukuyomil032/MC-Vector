@@ -49,8 +49,8 @@
                 "VERIFY-create-vanilla", "VERIFY-create-cancel", "VERIFY-import", "VERIFY-start-stop", "VERIFY-crash",
                 "VERIFY-real-paper", "VERIFY-real-paper-dashboard", "VERIFY-template":
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
-            case "VERIFY-tour":
-                await verifyTour(app: app)
+            case "VERIFY-tour", "VERIFY-tour-reduced":
+                await verifyTour(app: app, isReduced: id == "VERIFY-tour-reduced")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":
                 await verifyButtonClicks(id, app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
