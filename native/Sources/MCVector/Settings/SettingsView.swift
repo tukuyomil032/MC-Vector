@@ -190,7 +190,12 @@ struct AppGeneralPane: View {
 /// App › About, shaped like Snapzy's: the icon, name and version on top,
 /// then who made it and where to get help.
 struct AboutPane: View {
+    @Environment(AppState.self) private var app
     @Environment(AppUpdater.self) private var updater
+    @Environment(AssistantPresentation.self) private var assistant
+    @Environment(OnboardingCoordinator.self) private var onboarding
+
+    private static let heroID = "about.hero"
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -204,6 +209,16 @@ struct AboutPane: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            form
+                // The welcome tour ends on the icon at the top.
+                .onChange(of: onboarding.isLanding) { _, lands in
+                    if lands { proxy.scrollTo(Self.heroID, anchor: .top) }
+                }
+        }
+    }
+
+    private var form: some View {
         Form {
             Section {
                 VStack(spacing: 6) {
@@ -211,6 +226,8 @@ struct AboutPane: View {
                         .resizable()
                         .frame(width: 112, height: 112)
                         .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+                        .opacity(onboarding.hidesLandingIcon ? 0 : 1)
+                        .background { TourLandingAnchor(onboarding: onboarding) }
                     Text(verbatim: "MC-Vector")
                         .font(.system(size: 30, weight: .bold, design: .rounded))
                     Text(L10n.t("native.settings.tagline"))
@@ -225,6 +242,18 @@ struct AboutPane: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .listRowBackground(Color.clear)
+                .id(Self.heroID)
+            }
+            if OnboardingRules.supportsTour {
+                Section(L10n.t("native.settings.section.guides")) {
+                    SettingsRow(key: "native.settings.welcomeTour") {
+                        Button(L10n.t("native.settings.welcomeTour.play")) {
+                            onboarding.showTour(
+                                hasServers: app.mayHaveServers, updater: updater, assistant: assistant
+                            ) { app.openSettings(.app(.about)) }
+                        }
+                    }
+                }
             }
             Section {
                 LabeledContent(L10n.t("native.settings.author")) { Text(verbatim: "tukuyomi032") }

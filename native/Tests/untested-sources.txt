@@ -6,6 +6,15 @@
 MCVector/Files/FilesView.swift  # puts FilesKit's browser, the editor or the NBT viewer on screen; FilesHost holds the state and is tested
 MCVector/Guides/ProxyGuideStage.swift  # draws one ProxyGuideFrame; the frames and positions are tested in ProxyGuideTimelineTests
 MCVector/Guides/ProxyGuideView.swift  # shows ProxyGuide's pages and the playback, which are tested
+MCVector/Onboarding/Tour/Pages/TourAppSettings.swift  # controls bound to TourPreferences, which is tested
+MCVector/Onboarding/Tour/Pages/TourPluginsSettings.swift  # controls bound to TourPreferences, which is tested
+MCVector/Onboarding/Tour/Pages/TourSetting.swift  # the look of one setting and its choices; nothing is decided
+MCVector/Onboarding/Tour/TourItemView.swift  # draws a TourItem and its way between two pages; which one travels is tested in TourFlowTests
+MCVector/Onboarding/Tour/TourOpeningFilm.swift  # draws one moment of TourOpening, which is tested
+MCVector/Onboarding/Tour/TourOpeningPlayer.swift  # plays a film with TourClock, which is tested
+MCVector/Onboarding/Tour/TourVideo.swift  # plays files with AVFoundation; nothing is decided
+MCVector/Onboarding/Tour/TourView.swift  # puts a TourPage in the places of TourLayout; both and TourFlow are tested
+MCVector/Onboarding/Tour/WelcomeTourView.swift  # shows the film, then the pages; both have their own tests
 MCVector/Settings/Previews/BackupsLayoutThumbnail.swift  # draws fixed sample rows; the stripes and the first-row pill are decoration
 MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed picture per view mode, nothing is decided
 MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided

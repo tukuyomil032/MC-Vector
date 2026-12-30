@@ -13,6 +13,8 @@ struct RootView: View {
     @Environment(ServerRuntime.self) private var runtime
     @Environment(NgrokModel.self) private var ngrok
     @Environment(AssistantPresentation.self) private var assistant
+    @Environment(AppUpdater.self) private var updater
+    @Environment(OnboardingCoordinator.self) private var onboarding
     @Environment(\.openWindow) private var openWindow
     /// Starts with the sidebar shown; the system sidebar button toggles it.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -97,6 +99,11 @@ struct RootView: View {
         .task {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
+            if onboarding.opensTourAtLaunch {
+                onboarding.showTour(hasServers: app.mayHaveServers, updater: updater, assistant: assistant) {
+                    app.openSettings(.app(.about))
+                }
+            }
             #if DEBUG
                 if CaptureState.requestedID == "STRESS-assistant-toolbar" {
                     await assistantToolbarStress()

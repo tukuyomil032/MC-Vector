@@ -20,6 +20,9 @@ final class AppState {
     private(set) var serversLoad: ServersLoad = .loading
     var selectedServerID: String?
 
+    /// False only when the list was read and is empty.
+    var mayHaveServers: Bool { serversLoad != .loaded || !servers.isEmpty }
+
     var selectedServer: ServerProfile? {
         guard let selectedServerID else { return nil }
         return servers.first { $0.id == selectedServerID }
