@@ -57,6 +57,8 @@
                 await verifyNavigation(app: app)
             case let id where id.hasPrefix("MOTION-sidebar-"):
                 await showSidebarMotion(id, app: app)
+            case let id where id.hasPrefix("PROXY-guide"):
+                showProxyGuide(id, app: app)
             case "MOTION-plugins-scroll":
                 await measurePluginScrolling(app: app)
             case "VERIFY-scroll-steady":
