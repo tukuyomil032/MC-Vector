@@ -12054,6 +12054,17 @@ public func loadManagedBackupMetadata(serverId: String)async throws  -> BackupMe
         )
 }
 /**
+ * The file name of a manual backup made now, for when the person gives none.
+ */
+public func manualBackupName(serverName: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_mcvector_ffi_fn_func_manual_backup_name(
+        FfiConverterString.lower(serverName),uniffiCallStatus
+    )
+})
+}
+/**
  * Moves entries into the folder `destination` ("" is the server folder).
  * Stops at the first failure; earlier moves stay done.
  */
@@ -13197,6 +13208,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_load_managed_backup_metadata() != 13075) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mcvector_ffi_checksum_func_manual_backup_name() != 29847) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mcvector_ffi_checksum_func_move_file_entries() != 10227) {

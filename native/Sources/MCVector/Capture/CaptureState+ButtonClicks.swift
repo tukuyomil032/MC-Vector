@@ -45,6 +45,7 @@
                 feedback.finishConfirm(false)
                 await pressEscape(onSheetOf: main)
             }
+            await verifyUnnamedBackup(in: main)
 
             // Nothing typed: Add puts the caret in its field.
             app.navigate(to: .users)
@@ -58,6 +59,29 @@
             feedback.finishConfirm(false)
             _ = await waitForCaptureCondition { main.attachedSheet == nil }
             await click(L10n.t("proxySetup.viewHelp"), in: main, opens: { app.route == .proxyHelp })
+        }
+
+        /// A backup made with the name field left empty gets the name the sheet shows.
+        private static func verifyUnnamedBackup(in main: NSWindow) async {
+            let before = Set(((try? await CoreClient.backups(serverID: "server-1")) ?? []).map(\.name))
+            await click(BackupsView.createTitle, in: main, opens: { main.attachedSheet != nil })
+            guard let sheet = main.attachedSheet else { return }
+            var shown: [String] = []
+            _ = elements(.staticText, in: sheet) { element in
+                shown += ["Value", "Label"].compactMap { accessibility($0, of: element) as? String }
+                return false
+            }
+            await click(L10n.t("common.create"), in: sheet, opens: { main.attachedSheet == nil })
+            var made: Set<String> = []
+            for _ in 0..<50 where made.isEmpty {
+                try? await Task.sleep(for: .milliseconds(100))
+                let now = (try? await CoreClient.backups(serverID: "server-1")) ?? []
+                made = Set(now.map(\.name)).subtracting(before)
+            }
+            let help = made.map { L10n.t("backups.modal.fileNameHelp", ["default": $0]) }
+            check(
+                "the backup has the shown name", help.count == 1 && shown.contains(help[0]),
+                "shown=\(shown) made=\(made)")
         }
 
         /// The Install button on the first card of a real search.
