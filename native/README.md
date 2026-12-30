@@ -179,6 +179,14 @@ native/scripts/tour-videos.sh --locale ja plugins  # one of them
 - It needs `ffmpeg` and the Screen Recording permission. The `server` scene also needs `jq`, Java 21 and the network, because it starts a real Paper server.
 - Watch the result before committing it: the texts, the seam of the loop, and that no name or path of your Mac is visible.
 
+## Setup guide
+
+The guide in `Sources/MCVector/Onboarding/Guide/` leads from an empty server list to a running server by lighting the real controls.
+
+- `SetupGuide` decides the step from what the app shows, never from what was clicked. A new step needs its facts there, its texts (`onboarding.guide.<name>.title` and `.text`) and, when it lights a control, a `GuideAnchor` behind that control.
+- `SetupGuideRunner` reads the app and `SpotlightWindow` draws the dark part and the card in a window of its own. Clicks reach the real control through the clear hole.
+- `VERIFY-guide` clicks through all of it on fixture data; `VERIFY-real-guide` does so with a real Paper server.
+
 ## E2E
 
 Run `native/scripts/e2e.sh --locale ja` to build and run the Native pass/fail suite.

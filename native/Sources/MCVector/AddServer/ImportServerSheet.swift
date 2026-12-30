@@ -10,6 +10,7 @@ import SwiftUI
 struct ImportServerSheet: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(OnboardingCoordinator.self) private var onboarding
     @State private var model: ImportServerModel
 
     init(model: ImportServerModel = ImportServerModel()) {
@@ -83,10 +84,13 @@ struct ImportServerSheet: View {
     }
 
     private func importServer() async {
-        guard let created = await model.importServer() else { return }
+        onboarding.guide.creationBegan()
+        guard let created = await model.importServer() else { return onboarding.guide.creationEnded() }
         app.activeSheet = nil
         await app.reloadServers()
         app.selectServer(created.server.id)
+        // The import refuses a folder without a JAR, so this server can start.
+        onboarding.guide.creationEnded(created.server.id)
         feedback.toast(.success, L10n.t("importServer.toast.success"))
     }
 }

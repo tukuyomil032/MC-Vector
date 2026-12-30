@@ -10,6 +10,7 @@ import SwiftUI
 struct CreateServerSheet: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(OnboardingCoordinator.self) private var onboarding
     @State private var model: CreateServerModel
 
     init(model: CreateServerModel = CreateServerModel()) {
@@ -68,10 +69,12 @@ struct CreateServerSheet: View {
     }
 
     private func create() async {
-        guard let created = await model.create() else { return }
+        onboarding.guide.creationBegan()
+        guard let created = await model.create() else { return onboarding.guide.creationEnded() }
         app.activeSheet = nil
         await app.reloadServers()
         app.selectServer(created.server.id)
+        onboarding.guide.creationEnded(created.server.id, jarInstalled: created.jarInstalled)
         let toast = CreateServerRules.createdToast(jarInstalled: created.jarInstalled)
         feedback.toast(toast.kind, L10n.t(toast.key, ["name": created.server.name]))
     }

@@ -9,9 +9,8 @@
         private static let spotlight = SpotlightWindow()
         private static let stage = DesktopStage()
 
-        /// ONBOARDING-spotlight[-small]: the toolbar's Start button lit in a dark window. Checks
-        /// which window macOS would send a click to, in the hole and in the dark. Not part of
-        /// the E2E suite: another app's window in front would take the click there.
+        /// ONBOARDING-spotlight[-small]: the toolbar's Start button lit in a dark window.
+        /// Where clicks go is part of VERIFY-guide: the windows of a plain capture take none.
         static func verifySpotlight(_ id: String, app: AppState) async {
             app.navigate(to: .dashboard)
             if id.hasSuffix("-small") { resizeMainWindow(to: CGSize(width: 720, height: 520)) }
@@ -21,22 +20,11 @@
                 "\(item.itemIdentifier.rawValue)=\(item.view.map { NSStringFromRect($0.bounds) } ?? "no view")"
             }
             signal("[spotlight] window=\(main.frame) items=\(items ?? [])")
-            spotlight.show(over: main) { [weak main] in main?.toolbarItemFrame("server.start") }
-            try? await Task.sleep(for: .milliseconds(600))
-            guard let button = main.toolbarItemFrame("server.start"), let overlay = spotlight.window else {
-                signal("[spotlight] FAIL no frame for server.start")
-                return
-            }
-            let hit = { (point: CGPoint) in NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0) }
-            let inHole = hit(CGPoint(x: button.midX, y: button.midY))
-            let inDark = hit(CGPoint(x: main.frame.midX, y: main.frame.midY))
-            let inBar = hit(CGPoint(x: main.frame.midX, y: main.frame.maxY - 20))
-            signal(
-                "[spotlight] button=\(button) main=\(main.windowNumber) overlay=\(overlay.windowNumber) "
-                    + "hole→\(inHole) dark→\(inDark) titlebar→\(inBar)")
-            signal(
-                inHole == main.windowNumber && inDark == overlay.windowNumber && inBar == overlay.windowNumber
-                    ? "[spotlight] PASS" : "[spotlight] FAIL click routing")
+            spotlight.show(
+                SpotlightWindow.Scene(
+                    windows: [main.frame], hole: main.toolbarItemFrame("server.start"),
+                    card: GuideCardContent(step: .start, canPressStart: true, address: ""),
+                    screen: main.screen?.visibleFrame), over: main)
         }
 
         /// ONBOARDING-tour-<page>[-late]: a page of the welcome tour over the dimmed desktop. "late"

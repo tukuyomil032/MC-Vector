@@ -51,6 +51,8 @@
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
             case "VERIFY-tour", "VERIFY-tour-reduced":
                 await verifyTour(app: app, isReduced: id == "VERIFY-tour-reduced")
+            case "VERIFY-guide", "VERIFY-real-guide":
+                await verifyGuide(app: app, runtime: runtime, isReal: id == "VERIFY-real-guide")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":
                 await verifyButtonClicks(id, app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
@@ -780,7 +782,7 @@
         }
 
         /// A preset model for the next "Create a new server" sheet (ADD-SERVER-*).
-        private static var pendingCreateServerModel: CreateServerModel?
+        static var pendingCreateServerModel: CreateServerModel?
 
         static func takeCreateServerModel() -> CreateServerModel? {
             defer { pendingCreateServerModel = nil }

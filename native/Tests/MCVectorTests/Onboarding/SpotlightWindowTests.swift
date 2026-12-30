@@ -34,7 +34,8 @@ struct SpotlightWindowTests {
     @Test func showingCoversTheWholeWindowAndDismissingRemovesIt() throws {
         let parent = makeParent()
         let spotlight = SpotlightWindow()
-        spotlight.show(over: parent) { CGRect(x: 150, y: 760, width: 40, height: 30) }
+        spotlight.show(
+            SpotlightWindow.Scene(windows: [frame], hole: CGRect(x: 150, y: 760, width: 40, height: 30)), over: parent)
         let overlay = try #require(spotlight.window)
         #expect(overlay.frame == parent.frame)
         #expect(parent.childWindows == [overlay])
@@ -45,13 +46,29 @@ struct SpotlightWindowTests {
         #expect(!overlay.isVisible)
     }
 
-    @Test func showingAgainReplacesTheFirstOverlay() {
+    @Test func showingAgainKeepsOneOverlayAndMovesToAnotherWindow() {
         let parent = makeParent()
+        let sheet = makeParent()
         let spotlight = SpotlightWindow()
-        spotlight.show(over: parent) { nil }
-        spotlight.show(over: parent) { nil }
+        spotlight.show(SpotlightWindow.Scene(windows: [frame]), over: parent)
+        spotlight.show(SpotlightWindow.Scene(windows: [frame.offsetBy(dx: 10, dy: 0)]), over: parent)
         #expect(parent.childWindows?.count == 1)
+        #expect(spotlight.window?.frame.minX == 110)
+        spotlight.show(SpotlightWindow.Scene(windows: [frame]), over: sheet)
+        #expect(parent.childWindows?.isEmpty ?? true)
+        #expect(sheet.childWindows?.count == 1)
         spotlight.dismiss()
+    }
+
+    @Test func aCardGetsRoomAroundTheWindowsButNotBeyondTheScreen() {
+        let card = GuideCardContent(step: .add, canPressStart: true, address: "")
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 900)
+        let scene = SpotlightWindow.Scene(windows: [frame], card: card, screen: screen)
+        #expect(SpotlightWindow.canvas(for: scene) == screen)
+        // A window that is partly off the screen is still dark all over.
+        let away = SpotlightWindow.Scene(windows: [frame.offsetBy(dx: 400, dy: 0)], card: card, screen: screen)
+        #expect(SpotlightWindow.canvas(for: away) == CGRect(x: 170, y: 0, width: 1130, height: 900))
+        #expect(SpotlightWindow.canvas(for: SpotlightWindow.Scene(windows: [frame])) == frame)
     }
 
     @Test func aToolbarItemThatIsNotThereHasNoFrame() {

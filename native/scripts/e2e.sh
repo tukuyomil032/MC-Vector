@@ -17,7 +17,7 @@ OFFLINE=0
 # States that reach the internet: real server jar downloads (create) and a
 # real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
 # network states here.
-NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard)
+NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard VERIFY-real-guide)
 # Shared fixture helper reads FIXTURE.
 # shellcheck disable=SC2034
 FIXTURE=e2e
@@ -121,7 +121,7 @@ for id in "${IDS[@]}"; do
     run_relaunch
   else
     timeout=30
-    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour*) timeout=75 ;; esac
+    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour*) timeout=75 ;; VERIFY-guide) timeout=120 ;; esac
     if ! launch_fixture "$id" "$data_dir" "$log_file" "$timeout"; then
       reason='App launch failed'
     elif [ "$ready" -ne 1 ]; then
