@@ -158,6 +158,19 @@ native/scripts/capture.sh --fixture groups --locale ja SHELL-ROOT TOAST-stack-3
 - Output: `native/.build/captures/<locale>/<ID>.png`. The terminal needs the Screen Recording permission.
 - States that open a context menu (`*-context-menu`) post a right click, which needs the Accessibility permission for "MC-Vector Native". Without it the capture stops at once and opens that settings pane. The grant survives rebuilds only with a stable signature (see [Signing debug builds](#signing-debug-builds)).
 
+## Videos of the welcome tour
+
+The loops in `native/Resources/Tour/` show the real app, once per language. After a change to a screen they show, record them again:
+
+```sh
+native/scripts/tour-videos.sh                      # all scenes, English and Japanese
+native/scripts/tour-videos.sh --locale ja plugins  # one of them
+```
+
+- The scenes are scripts in `Sources/MCVector/Capture/Film/` (debug builds only). They run on fixture data, with a drawn pointer; `scripts/lib/tour-record.swift` records only the app's own windows.
+- It needs `ffmpeg` and the Screen Recording permission. The `server` scene also needs `jq`, Java 21 and the network, because it starts a real Paper server.
+- Watch the result before committing it: the texts, the seam of the loop, and that no name or path of your Mac is visible.
+
 ## E2E
 
 Run `native/scripts/e2e.sh --locale ja` to build and run the Native pass/fail suite.

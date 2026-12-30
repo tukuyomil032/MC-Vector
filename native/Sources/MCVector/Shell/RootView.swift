@@ -113,6 +113,8 @@ struct RootView: View {
                     await LiveHistoryCheck.run(app: app, runtime: runtime, assistant: assistant)
                 } else if CaptureState.requestedID == "LIVE-tools" {
                     await LiveToolsCheck.run(app: app, runtime: runtime, assistant: assistant)
+                } else if let film = CaptureState.requestedID, film.hasPrefix("TOURFILM-") {
+                    await CaptureState.showFilm(film, app: app, runtime: runtime, assistant: assistant)
                 } else if let requested = CaptureState.requestedID {
                     // "<ID>-assistant" captures <ID> with the assistant's panel open.
                     let (id, opensAssistant) = CaptureState.splitAssistantSuffix(requested)

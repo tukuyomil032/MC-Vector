@@ -43,6 +43,7 @@ AIAssistantCore/Support/JSONValue.swift  # used by every Core test that builds o
 AIAssistantCore/Support/ObservedValue.swift  # observation wrapper with no decisions
 AIAssistantCore/Support/PendingReplies.swift  # request/reply bookkeeping exercised by the Codex session tests
 AIAssistantCore/Support/RecentCache.swift  # tiny LRU cache for rendered text
+AIAssistantCore/Runtime/CaptureConversation.swift  # debug-only: a scripted conversation for native/scripts/tour-videos.sh
 AIAssistantCore/Support/Shell.swift  # login-shell PATH lookup; the resolver tests inject it
 AIAssistantCore/Support/StdioFramer.swift  # newline framing exercised by the session tests and live CLI runs
 AIAssistantCore/Support/StdioProcess.swift  # launches a child process; needs a real CLI
