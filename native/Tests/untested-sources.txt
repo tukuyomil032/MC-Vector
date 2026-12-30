@@ -77,6 +77,7 @@ AIAssistantUI/Composer/DownloadsPopover.swift  # SwiftUI view
 AIAssistantUI/Composer/EditorAttachments.swift  # SwiftUI view
 AIAssistantUI/Composer/FollowUpEditor.swift  # SwiftUI view
 AIAssistantUI/Composer/FollowUpQueueTab.swift  # SwiftUI view
+AIAssistantUI/Composer/ModelEffortEditor.swift  # SwiftUI view around the effort slider, which is tested in EffortSliderTests
 AIAssistantUI/Composer/PromptEditor.swift  # SwiftUI view
 AIAssistantUI/Composer/QuestionTab.swift  # SwiftUI view
 AIAssistantUI/Diff/DiffInspector.swift  # tests owed: unifiedLines and the trimmed hunks; the rest is SwiftUI

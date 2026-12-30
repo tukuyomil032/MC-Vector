@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): Retained chat and provider preferences; removed projects, Hydra, sidebar, and usage settings; exported settings used by the assistant UI; the new-conversation mark style. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): Retained chat and provider preferences; removed projects, Hydra, sidebar, and usage settings; exported settings used by the assistant UI; the new-conversation mark style; a switch for each provider. Not the original Droppy Code.
 import Foundation
 import Observation
 
@@ -75,6 +75,8 @@ public final class AssistantSettings: ProviderSettings {
     public var backdropOpacity: Double { didSet { defaults.set(backdropOpacity, forKey: "assistant.backdropOpacity") } }
     public var toolPermissions: [String: ToolPermission] { didSet { store(toolPermissions, "toolPermissions") } }
     public var panelSize: CGSize?
+    /// The providers switched off, so that one added by an update starts switched on.
+    private var disabledProviders: [String] { didSet { store(disabledProviders, "disabledProviders") } }
     private var preferences: [String: ModelPreference] { didSet { store(preferences, "preferences") } }
     private var lastModels: [String: String] { didSet { store(lastModels, "lastModels") } }
     private var lastEfforts: [String: String] { didSet { store(lastEfforts, "lastEfforts") } }
@@ -101,6 +103,7 @@ public final class AssistantSettings: ProviderSettings {
         toolPermissions = load("toolPermissions", [String: ToolPermission].self) ?? [:]
         binaryPaths = load("binaryPaths", [String: String].self) ?? [:]
         modelList = load("models", [ModelPin].self) ?? []
+        disabledProviders = load("disabledProviders", [String].self) ?? []
         preferences = load("preferences", [String: ModelPreference].self) ?? [:]
         lastModels = load("lastModels", [String: String].self) ?? [:]
         lastEfforts = load("lastEfforts", [String: String].self) ?? [:]
@@ -112,8 +115,11 @@ public final class AssistantSettings: ProviderSettings {
     /// The most models the composer's picker holds.
     public static let modelListLimit = 15
 
+    /// The chosen models whose provider is switched on. The others keep their place in `modelList`.
+    public var enabledModelList: [ModelPin] { modelList.filter { isEnabled($0.provider) } }
+
     public func addToModelList(_ pin: ModelPin) {
-        guard !modelList.contains(pin), modelList.count < Self.modelListLimit else { return }
+        guard !modelList.contains(pin), enabledModelList.count < Self.modelListLimit else { return }
         modelList.append(pin)
     }
 
@@ -165,7 +171,19 @@ public final class AssistantSettings: ProviderSettings {
     }
     func hasAPIKey(for provider: ProviderKind) -> Bool { false }
     func apiKey(for provider: ProviderKind) -> String { "" }
-    func isEnabled(_ provider: ProviderKind) -> Bool { true }
+    public func isEnabled(_ provider: ProviderKind) -> Bool { !disabledProviders.contains(provider.rawValue) }
+    /// Switches a provider on or off. The default moves to one that is on, while there is any.
+    public func setEnabled(_ enabled: Bool, for provider: ProviderKind) {
+        guard enabled != isEnabled(provider) else { return }
+        if enabled {
+            disabledProviders.removeAll { $0 == provider.rawValue }
+        } else {
+            disabledProviders.append(provider.rawValue)
+        }
+        if !isEnabled(defaultProvider), let first = ProviderKind.allCases.first(where: { isEnabled($0) }) {
+            defaultProvider = first
+        }
+    }
     public func binaryPath(for provider: ProviderKind) -> String { binaryPaths[provider.rawValue] ?? "" }
     public func setBinaryPath(_ path: String, for provider: ProviderKind) { binaryPaths[provider.rawValue] = path }
 }

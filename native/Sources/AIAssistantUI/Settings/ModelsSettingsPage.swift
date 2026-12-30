@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; public entry point for a host's settings window; glass buttons go through AssistantGlassStyle. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; public entry point for a host's settings window; glass buttons go through AssistantGlassStyle; models of providers switched off are left out; a model's effort card moved to ModelEffortEditor. Not the original Droppy Code.
 import AIAssistantCore
 import SwiftUI
 
@@ -28,7 +28,7 @@ public struct ModelsSettingsPage: View {
     public var body: some View {
         let settings = model.settings
         let registry = model.providers
-        let pins = settings.modelList
+        let pins = settings.enabledModelList
         let trimmed = query.trimmed
         let visiblePins = self.visiblePins(query: trimmed)
         let providers = registry.availableProviders.filter { provider in
@@ -130,7 +130,7 @@ public struct ModelsSettingsPage: View {
     /// The chosen models that match the search, in list order.
     private func visiblePins(query: String) -> [ModelPin] {
         let registry = model.providers
-        return model.settings.modelList.filter { pin in
+        return model.settings.enabledModelList.filter { pin in
             Self.matches(
                 registry.model(pin.modelID, for: pin.provider), id: pin.modelID, provider: pin.provider, query: query)
         }
@@ -243,32 +243,9 @@ private struct PinnedModelRow: View {
             .buttonStyle(.plain)
             .onHover { isHovering = $0 }
             .popover(isPresented: $isPresented, arrowEdge: .trailing) {
-                EffortSliderCard(
-                    modelName: option?.shortName ?? pin.modelID,
-                    provider: pin.provider,
-                    efforts: option?.efforts ?? [],
-                    defaultEffort: option?.defaultEffort,
-                    supportsFast: option?.supportsFast ?? false,
-                    effort: Binding(
-                        get: { settings.preference(for: pin.provider, model: pin.modelID).effort },
-                        set: { effort in
-                            var updated = settings.preference(for: pin.provider, model: pin.modelID)
-                            updated.effort = effort
-                            settings.setPreference(updated, for: pin.provider, model: pin.modelID)
-                        }
-                    ),
-                    fastMode: Binding(
-                        get: { settings.preference(for: pin.provider, model: pin.modelID).fastMode },
-                        set: { isOn in
-                            var updated = settings.preference(for: pin.provider, model: pin.modelID)
-                            updated.fastMode = isOn
-                            settings.setPreference(updated, for: pin.provider, model: pin.modelID)
-                        }
-                    ),
-                    onReset: { settings.setPreference(ModelPreference(), for: pin.provider, model: pin.modelID) }
-                )
-                .frame(width: 330)
-                .presentedChrome()
+                ModelEffortEditor(pin: pin)
+                    .frame(width: 330)
+                    .presentedChrome()
             }
 
             RowControl(
@@ -345,7 +322,7 @@ private struct ProviderModelsSection: View {
         let settings = model.settings
         let registry = model.providers
         let catalogue = registry.models(for: provider)
-        let isFull = settings.modelList.count >= AppSettings.modelListLimit
+        let isFull = settings.enabledModelList.count >= AppSettings.modelListLimit
         let isFiltering = !query.isEmpty
         // Search shows only matches; otherwise expanded shows everything and collapsed
         // shows just the chosen models, all in catalogue order.

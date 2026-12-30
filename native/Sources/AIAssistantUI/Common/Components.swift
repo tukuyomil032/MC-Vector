@@ -2,15 +2,20 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers; the Apple Intelligence symbol for the on-device provider. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; Load provider PNGs from the module bundle; removed unused workspace and terminal helpers; the Apple Intelligence symbol for the on-device provider; the provider icon is public. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
-struct ProviderIcon: View {
+public struct ProviderIcon: View {
     let provider: ProviderKind
-    var size: CGFloat = 14
+    let size: CGFloat
 
-    var body: some View {
+    public init(provider: ProviderKind, size: CGFloat = 14) {
+        self.provider = provider
+        self.size = size
+    }
+
+    public var body: some View {
         icon
             .frame(width: size, height: size)
     }
