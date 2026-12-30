@@ -84,6 +84,21 @@
             return nil
         }
 
+        /// PROXY-guide-<1…5>: a scene of the proxy guide on its still picture. "-light" and
+        /// "-small" after the number show it in light mode and in a small window.
+        /// PROXY-guide-play: the scenes one after another, for a film (CAPTURE_RECORD).
+        static func showProxyGuide(_ id: String, app: AppState) {
+            let options = id.dropFirst("PROXY-guide-".count).split(separator: "-")
+            if options.contains("light") { NSApp.appearance = NSAppearance(named: .aqua) }
+            if options.contains("small") { resizeMainWindow(to: CGSize(width: 820, height: 640)) }
+            if let number = options.first.flatMap({ Int($0) }) {
+                ProxyHelpView.captureScene = ProxyGuideScene(rawValue: number - 1)
+            } else {
+                ProxyHelpView.captureTour = true
+            }
+            app.navigate(to: .proxyHelp)
+        }
+
         /// MOTION-plugins-scroll: scrolls through 60 or more live search results and prints the
         /// frames the main thread missed (needs the network).
         static func measurePluginScrolling(app: AppState) async {

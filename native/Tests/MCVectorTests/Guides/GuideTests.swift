@@ -26,8 +26,8 @@ struct GuideTests {
         #expect(!Guide.isAllowed(url))
     }
 
-    @Test(arguments: [Guide.proxy, Guide.ngrok])
-    func everyLinkAGuideOffersIsAllowed(guide: Guide) {
+    @Test func everyLinkTheGuideOffersIsAllowed() {
+        let guide = Guide.ngrok
         #expect(!guide.links.isEmpty)
         for link in guide.links {
             #expect(Guide.isAllowed(link.url), "\(link.url)")
@@ -49,38 +49,30 @@ struct GuideTests {
             for block in step.blocks {
                 switch block {
                 case .text(let key), .note(let key), .tip(let key, _): keys.append(key)
-                case .item(let title, let notes): keys += [title] + notes
                 case .code(_, let filename): if case .key(let key) = filename { keys.append(key) }
                 case .links(let links): keys += links.map(\.titleKey)
                 }
             }
         }
-        if let doneKey = guide.doneKey { keys.append(doneKey) }
         return keys
     }
 
-    @Test(arguments: [Guide.proxy, Guide.ngrok])
-    func everyTextIsTranslated(guide: Guide) {
-        for key in keys(guide) {
+    @Test func everyTextIsTranslated() {
+        for key in keys(.ngrok) {
             #expect(StringCatalog.entries[key]?.english != nil, "\(key) has no English")
             #expect(StringCatalog.entries[key]?.japanese != nil, "\(key) has no Japanese")
         }
     }
 
-    @Test(arguments: [Guide.proxy, Guide.ngrok])
-    func aGuideHasThreeSummariesAndThreeSteps(guide: Guide) {
+    @Test func theGuideHasThreeSummariesAndThreeSteps() {
+        let guide = Guide.ngrok
         #expect(guide.summaries.count == 3)
         #expect(guide.checklistKeys.count == 3)
         #expect(guide.steps.count == 3)
     }
 
-    @Test func onlyTheProxyGuideEndsWithADoneTip() {
-        #expect(Guide.proxy.doneKey == "proxyHelp.done")
-        #expect(Guide.ngrok.doneKey == nil)
-    }
-
     @Test func aLiteralIsShownAsWritten() {
-        #expect(GuideText.literal("Velocity").text == "Velocity")
-        #expect(GuideText.key("proxyHelp.minConfigValue").text == L10n.t("proxyHelp.minConfigValue"))
+        #expect(GuideText.literal("tcp://host:port").text == "tcp://host:port")
+        #expect(GuideText.key("ngrokGuide.summary.obtainValue").text == L10n.t("ngrokGuide.summary.obtainValue"))
     }
 }

@@ -4,6 +4,8 @@
 # Format: <path under Sources/>  # <reason>
 
 MCVector/Files/FilesView.swift  # puts FilesKit's browser, the editor or the NBT viewer on screen; FilesHost holds the state and is tested
+MCVector/Guides/ProxyGuideStage.swift  # draws one ProxyGuideFrame; the frames and positions are tested in ProxyGuideTimelineTests
+MCVector/Guides/ProxyGuideView.swift  # shows ProxyGuide's pages and the playback, which are tested
 MCVector/Settings/Previews/BackupsLayoutThumbnail.swift  # draws fixed sample rows; the stripes and the first-row pill are decoration
 MCVector/Settings/Previews/FilesViewModeThumbnail.swift  # draws one fixed picture per view mode, nothing is decided
 MCVector/Settings/Previews/PluginsHeaderThumbnail.swift  # switches between two fixed pictures; nothing is decided
