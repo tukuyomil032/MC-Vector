@@ -172,9 +172,31 @@ function deferred<T>() {
   return { promise, reject, resolve };
 }
 
+/** Presses Delete once the catalog is loaded: until then the button is disabled. */
+async function clickDelete() {
+  const button = screen.getByRole('button', { name: 'common.delete' });
+  await waitFor(() => expect(button).not.toBeDisabled());
+  fireEvent.click(button);
+}
+
+/** Opens the create dialog once the catalog is loaded: until then a press on Create is refused. */
+async function openCreateDialog() {
+  const { readBackupCatalog } = backupCommands;
+  await waitFor(() => expect(readBackupCatalog).toHaveBeenCalled(), { timeout: 10_000 });
+  await act(async () => {
+    await Promise.all(readBackupCatalog.mock.results.map((result) => result.value));
+  });
+  fireEvent.click(screen.getByTestId('backups-create-button'));
+  await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
+    timeout: 10_000,
+  });
+}
+
 beforeEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // clearAllMocks keeps unused mockResolvedValueOnce answers, which would reach the next test.
+  backupCommands.createBackup.mockReset();
   confirmMock.mockResolvedValue(false);
   backupCommands.createBackup.mockResolvedValue({
     status: 'created',
@@ -595,7 +617,7 @@ describe('BackupsView initialization', () => {
 
     const view = renderStrictMode();
     await waitFor(() => expect(screen.getByTestId('backup-row-old-a.zip')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+    await clickDelete();
     await waitFor(() => expect(backupCommands.deleteBackup).toHaveBeenCalledOnce());
 
     view.rerender(
@@ -634,7 +656,7 @@ describe('BackupsView initialization', () => {
 
     const view = renderKeyedStrictMode('server-a', server);
     await waitFor(() => expect(screen.getByTestId('backup-row-old-a.zip')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+    await clickDelete();
     await waitFor(() => expect(confirmMock).toHaveBeenCalledOnce());
 
     view.rerender(
@@ -674,10 +696,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(() => expect(confirmMock).toHaveBeenCalledOnce(), { timeout: 10_000 });
@@ -711,8 +730,7 @@ describe('BackupsView lifecycle', () => {
     confirmMock.mockResolvedValue(false);
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(() => expect(confirmMock).toHaveBeenCalledOnce());
@@ -730,10 +748,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('backups.toast.created'), {
@@ -759,10 +774,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(
@@ -782,10 +794,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(
@@ -824,10 +833,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     const view = renderKeyedStrictMode('server-a', server);
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
     await waitFor(
       () =>
@@ -893,10 +899,7 @@ describe('BackupsView lifecycle', () => {
     });
 
     const view = renderKeyedStrictMode('server-a', server);
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument(), {
-      timeout: 10_000,
-    });
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
     await waitFor(
       () =>
@@ -962,8 +965,7 @@ describe('BackupsView lifecycle', () => {
     backupCommands.createBackup.mockRejectedValue(new Error('create failed'));
 
     renderStrictMode();
-    fireEvent.click(screen.getByTestId('backups-create-button'));
-    await waitFor(() => expect(screen.getByTestId('backups-create-submit')).toBeInTheDocument());
+    await openCreateDialog();
     fireEvent.click(screen.getByTestId('backups-create-submit'));
 
     await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('backups.toast.createFailed'));
@@ -1009,7 +1011,7 @@ describe('BackupsView lifecycle', () => {
 
     const view = renderKeyedStrictMode('server-a', server);
     await waitFor(() => expect(screen.getByTestId('backup-row-old-a.zip')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+    await clickDelete();
     await waitFor(() => expect(backupCommands.deleteBackup).toHaveBeenCalledOnce());
 
     view.rerender(
