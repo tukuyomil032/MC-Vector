@@ -54,7 +54,7 @@ struct SettingsWindow: View {
         #if DEBUG
             if let page = CaptureState.requestedSettingsPage { return page }
         #endif
-        return .app(.general)
+        return SettingsSection.app.firstPage
     }
 
     private var server: ServerProfile? { app.servers.first { $0.id == serverID } }

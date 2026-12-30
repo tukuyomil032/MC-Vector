@@ -59,7 +59,7 @@ struct AssistantConversationHost: View {
         } actions: {
             Button(L10n.t("native.assistant.retry")) { sessions.retry(for: serverID) }
                 .glassButtonStyle(prominent: true)
-            Button(L10n.t("native.assistant.openSettings")) { app.openSettings() }
+            Button(L10n.t("native.assistant.openSettings")) { app.openSettings(.app(.assistant)) }
                 .glassButtonStyle()
         }
     }

@@ -181,10 +181,10 @@ struct AppStateTests {
 
     // MARK: Settings and sheets
 
-    @Test func openSettingsDefaultsToTheAppGeneralPage() {
+    @Test func openSettingsDefaultsToTheAboutPage() {
         let app = state()
         app.openSettings()
-        #expect(app.settingsRequest?.page == .app(.general))
+        #expect(app.settingsRequest?.page == .app(.about))
         #expect(app.settingsRequest?.serverID == "a")
     }
 

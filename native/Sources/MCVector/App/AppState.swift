@@ -164,7 +164,7 @@ final class AppState {
     var settingsRequest: SettingsRequest?
 
     /// Opens the Settings window on `page` (⌘, opens the App tile).
-    func openSettings(_ page: SettingsPage = .app(.general), serverID: String? = nil) {
+    func openSettings(_ page: SettingsPage = SettingsSection.app.firstPage, serverID: String? = nil) {
         settingsRequest = SettingsRequest(serverID: serverID ?? selectedServerID, page: page)
     }
 
