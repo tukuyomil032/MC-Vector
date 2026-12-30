@@ -24,39 +24,8 @@
             }
         }
 
-        /// Seconds the blur rises, holds and clears.
-        var timing: (rise: Double, hold: Double, clear: Double) {
-            switch self {
-            case .long: (0.07, 0.50, 0.16)
-            case .short: (0.07, 0.27, 0.16)
-            }
-        }
-    }
-
-    /// Blurs the content for a while each time `trigger` changes. A second change during
-    /// the blur keeps it up instead of starting again from sharp.
-    private struct HeldBlur<Trigger: Equatable>: ViewModifier {
-        let trigger: Trigger
-        let variant: SidebarBlurVariant
-        let slowdown: Double
-        @State private var radius: CGFloat = 0
-        @State private var run: Task<Void, Never>?
-
-        func body(content: Content) -> some View {
-            content
-                .blur(radius: radius)
-                .onChange(of: trigger) {
-                    guard !Motion.isReduced else { return }
-                    let timing = variant.timing
-                    run?.cancel()
-                    withAnimation(.easeOut(duration: timing.rise * slowdown)) { radius = 10 }
-                    run = Task {
-                        try? await Task.sleep(for: .seconds((timing.rise + timing.hold) * slowdown))
-                        guard !Task.isCancelled else { return }
-                        withAnimation(.easeOut(duration: timing.clear * slowdown)) { radius = 0 }
-                    }
-                }
-        }
+        /// Seconds at the full blur; coming and clearing take 0.25 s more.
+        var hold: Double { self == .long ? 0.48 : 0.25 }
     }
 
     /// A dashboard-like page beside the Playground's own sidebar: the sidebar is the real
@@ -72,10 +41,8 @@
                     Button(playgroundText("サイドバーを開閉", "Toggle Sidebar"), systemImage: "sidebar.left") { toggle() }
                         .glassButtonStyle(prominent: true)
                 }
-                page.modifier(
-                    HeldBlur(
-                        trigger: state.columnVisibility == .detailOnly, variant: state.sidebarBlur,
-                        slowdown: state.slowdown))
+                page.glassBlurPulse(
+                    state.columnVisibility == .detailOnly, hold: state.sidebarBlur.hold, radius: 10)
             }
             .task(id: state.autoplayRun) {
                 guard state.autoplayRun > 0 else { return }

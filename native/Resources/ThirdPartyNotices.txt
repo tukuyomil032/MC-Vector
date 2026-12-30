@@ -717,7 +717,7 @@ Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 
 ========================================================================
-GlassKit 0.2.2
+GlassKit 0.2.3
 License: MIT
 ========================================================================
 
@@ -744,7 +744,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-FilesKit 0.1.1
+FilesKit 0.1.2
 License: MIT
 ========================================================================
 
