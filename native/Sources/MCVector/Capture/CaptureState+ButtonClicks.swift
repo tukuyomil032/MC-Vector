@@ -103,19 +103,22 @@
             check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
         }
 
-        /// Presses the middle of a place on screen.
-        static func press(at frame: CGRect, in window: NSWindow) async {
+        /// Presses the middle of a place on screen. An AppKit switch may not return from the press
+        /// until it has the release: `isTracked` puts that in the queue first.
+        static func press(at frame: CGRect, in window: NSWindow, isTracked: Bool = false) async {
             let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
             // Sent to the window, not posted to the system: needs no permission on CI.
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                if let event = NSEvent.mouseEvent(
+            let event = { (type: NSEvent.EventType) in
+                NSEvent.mouseEvent(
                     with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-                {
-                    window.sendEvent(event)
-                }
-                try? await Task.sleep(for: .milliseconds(90))
             }
+            guard let down = event(.leftMouseDown), let release = event(.leftMouseUp) else { return }
+            if isTracked { NSApp.postEvent(release, atStart: false) }
+            window.sendEvent(down)
+            try? await Task.sleep(for: .milliseconds(90))
+            if !isTracked { window.sendEvent(release) }
+            try? await Task.sleep(for: .milliseconds(90))
         }
 
         private static func button(_ title: String, in window: NSWindow) -> CGRect? {

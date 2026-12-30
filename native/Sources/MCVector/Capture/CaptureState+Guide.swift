@@ -187,7 +187,7 @@
                 let box = elements(.checkBox, in: sheet).first
             else { return check("EULA consent", false, describeElements(of: sheet)) }
             try? await Task.sleep(for: .milliseconds(600))
-            await press(at: CGRect(x: box.maxX - 20, y: box.midY, width: 2, height: 2), in: sheet)
+            await press(at: CGRect(x: box.maxX - 20, y: box.midY, width: 2, height: 2), in: sheet, isTracked: true)
             await click(accept, in: sheet, opens: { main.attachedSheet == nil })
         }
 
