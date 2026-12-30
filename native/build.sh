@@ -226,6 +226,11 @@ build_swift() {
   fi
 
   for triple in "${SWIFT_TRIPLES[@]}"; do
+    # SwiftPM keeps one build description for all architectures and does not notice that it is for another one.
+    if [ "${#SWIFT_TRIPLES[@]}" -gt 1 ]; then
+      ensure_inside_build "$BUILD_DIR/swift/$cfg.yaml"
+      rm -f "$BUILD_DIR/swift/$cfg.yaml" || return 1
+    fi
     flags=(--package-path "$NATIVE_DIR" --scratch-path "$BUILD_DIR/swift" \
       --cache-path "$BUILD_DIR/cache" -c "$cfg" --triple "$triple")
     if [ "${SWIFT_DISABLE_SANDBOX:-0}" = "1" ]; then
