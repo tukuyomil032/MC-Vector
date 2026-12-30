@@ -2549,5 +2549,84 @@
   },
   "onboarding.tour.ready.checks": { "en": "Check for updates", "ja": "更新を自動で確認" },
   "onboarding.tour.ready.channel": { "en": "Update channel", "ja": "更新の種類" },
-  "native.assistant.settings.providers": { "en": "AI to use", "ja": "使うAI" }
+  "native.assistant.settings.providers": { "en": "AI to use", "ja": "使うAI" },
+  "native.settings.setupGuide": { "en": "Setup Guide", "ja": "はじめての操作ガイド" },
+  "native.settings.setupGuide.start": { "en": "Start", "ja": "始める" },
+  "native.help.native.settings.setupGuide": {
+    "en": "Shows on the real screen what to press, from adding a server to starting it.",
+    "ja": "サーバーの追加から起動まで、押すところを実際の画面で案内します。"
+  },
+  "onboarding.guide.end": { "en": "End Guide", "ja": "案内を終了" },
+  "onboarding.guide.finish": { "en": "Finish", "ja": "完了" },
+  "onboarding.guide.add.title": { "en": "Add your first server", "ja": "最初のサーバーを追加しましょう" },
+  "onboarding.guide.add.text": { "en": "Click the highlighted button.", "ja": "光っているボタンを押してください。" },
+  "onboarding.guide.method.title": { "en": "New or existing?", "ja": "新しく作る？ 今あるものを使う？" },
+  "onboarding.guide.method.text": {
+    "en": "If this is your first server, choose “Create new”, then click Next.",
+    "ja": "はじめてなら「新規作成」を選んで「次へ」を押してください。"
+  },
+  "onboarding.guide.create.title": { "en": "Name your server", "ja": "サーバーに名前を付けましょう" },
+  "onboarding.guide.create.text": {
+    "en": "A name is all you need. Leave the rest as it is and click Create.",
+    "ja": "決めるのは名前だけで大丈夫です。ほかはそのままで「作成」を押してください。"
+  },
+  "onboarding.guide.import.title": { "en": "Choose the server’s folder", "ja": "サーバーのフォルダを選びましょう" },
+  "onboarding.guide.import.text": {
+    "en": "Select the folder, check what was found, then click Import. The original stays untouched.",
+    "ja": "フォルダを選び、読み取った内容を確かめて「インポート」を押してください。元のフォルダは変わりません。"
+  },
+  "onboarding.guide.manualJar.title": { "en": "One file is still missing", "ja": "あと1つ、ファイルが必要です" },
+  "onboarding.guide.manualJar.text": {
+    "en": "This software can’t be downloaded automatically. Get its JAR from the official site and put it in the folder shown here.",
+    "ja": "このソフトウェアは自動でダウンロードできません。公式サイトからJARを入手し、ここに表示されているフォルダに入れてください。"
+  },
+  "onboarding.guide.manualJar.action": { "en": "It’s in Place", "ja": "入れました" },
+  "onboarding.guide.start.title": { "en": "Start the server", "ja": "サーバーを起動しましょう" },
+  "onboarding.guide.start.text": { "en": "Click ▶ in the toolbar.", "ja": "ツールバーの ▶ を押してください。" },
+  "onboarding.guide.start.textWithoutToolbar": {
+    "en": "The Start button isn’t in the toolbar right now, so start it from here.",
+    "ja": "今はツールバーに起動ボタンが出ていないので、ここから起動できます。"
+  },
+  "onboarding.guide.eula.title": { "en": "Read the Minecraft EULA", "ja": "Minecraft EULAを確認しましょう" },
+  "onboarding.guide.eula.text": {
+    "en": "Every server needs this once. If you agree, turn on the switch and continue.",
+    "ja": "サーバーごとに一度だけ必要な、利用規約への同意です。同意できる場合は、スイッチをオンにして進んでください。"
+  },
+  "onboarding.guide.java.title": { "en": "Java is needed", "ja": "Javaが必要です" },
+  "onboarding.guide.java.text": {
+    "en": "MC-Vector can download the right version and then start the server.",
+    "ja": "合うバージョンをMC-Vectorがダウンロードして、そのままサーバーを起動できます。"
+  },
+  "onboarding.guide.downloadingJava.title": { "en": "Downloading Java", "ja": "Javaをダウンロードしています" },
+  "onboarding.guide.downloadingJava.text": {
+    "en": "The server starts when this is done.",
+    "ja": "終わると、サーバーが起動します。"
+  },
+  "onboarding.guide.booting.title": { "en": "Starting the server", "ja": "サーバーを起動しています" },
+  "onboarding.guide.booting.text": {
+    "en": "The first start also creates the world, so it takes a little longer.",
+    "ja": "はじめての起動ではワールドも作るので、少し時間がかかります。"
+  },
+  "onboarding.guide.bootingSlow.title": { "en": "Still starting", "ja": "まだ起動中です" },
+  "onboarding.guide.bootingSlow.text": {
+    "en": "This is taking longer than usual. The console shows what the server is doing.",
+    "ja": "いつもより時間がかかっています。サーバーが何をしているかは、コンソールで確かめられます。"
+  },
+  "onboarding.guide.crashed.title": { "en": "The server stopped", "ja": "サーバーが止まりました" },
+  "onboarding.guide.crashed.text": {
+    "en": "The last lines in the console usually say why.",
+    "ja": "理由は、コンソールの最後のほうに出ていることが多いです。"
+  },
+  "onboarding.guide.crashed.action": { "en": "Start Again", "ja": "もう一度起動" },
+  "onboarding.guide.done.title": { "en": "Your server is running", "ja": "サーバーが起動しました" },
+  "onboarding.guide.done.text": {
+    "en": "Want to see how to join from Minecraft?",
+    "ja": "Minecraftからの入り方も見てみますか？"
+  },
+  "onboarding.guide.done.action": { "en": "How to Join", "ja": "入り方を見る" },
+  "onboarding.guide.join.title": { "en": "Join from Minecraft", "ja": "Minecraftから入りましょう" },
+  "onboarding.guide.join.text": {
+    "en": "In Minecraft on this Mac, open Multiplayer, choose Direct Connection and enter this address.",
+    "ja": "このMacのMinecraftで「マルチプレイ」→「ダイレクト接続」を開き、このアドレスを入力してください。"
+  }
 }

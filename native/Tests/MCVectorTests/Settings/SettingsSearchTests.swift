@@ -19,11 +19,14 @@ struct SettingsSearchTests {
         }
     }
 
-    /// Updates and the welcome tour are on About, so searching for them lands there.
-    @Test func aboutHoldsTheTourAndTheUpdateRows() {
+    /// Updates and the guides are on About, so searching for them lands there.
+    @Test func aboutHoldsTheGuidesAndTheUpdateRows() {
         let rows = SettingsSearch.rows(of: .about).flatMap(\.rows)
         let tour = OnboardingRules.supportsTour ? ["native.settings.welcomeTour"] : []
-        #expect(rows == tour + ["settings.update.checkButton", "settings.update.channelLabel"])
+        #expect(
+            rows == tour + [
+                "native.settings.setupGuide", "settings.update.checkButton", "settings.update.channelLabel",
+            ])
         #expect(Set(rows).isDisjoint(with: SettingsSearch.rows(of: .general).flatMap(\.rows)))
     }
 

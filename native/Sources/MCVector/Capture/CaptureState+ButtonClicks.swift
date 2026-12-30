@@ -137,6 +137,22 @@
             }
         }
 
+        /// The same for buttons whose name goes on after `title`, with a hint.
+        static func buttons(startingWith title: String, in window: NSWindow) -> [CGRect] {
+            elements(.button, in: window) { element in
+                ["Label", "Title"].contains {
+                    (accessibility($0, of: element) as? String)?.hasPrefix(title) == true
+                }
+            }
+        }
+
+        /// Whether `text` is a heading in the window's accessibility tree.
+        static func showsHeading(_ text: String, in window: NSWindow) -> Bool {
+            !elements(NSAccessibility.Role(rawValue: "AXHeading"), in: window) { element in
+                ["Value", "Label", "Title"].contains { accessibility($0, of: element) as? String == text }
+            }.isEmpty
+        }
+
         /// Screen frames of the words `text` in the window's accessibility tree.
         static func texts(_ text: String, in window: NSWindow) -> [CGRect] {
             elements(.staticText, in: window) { element in

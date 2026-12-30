@@ -54,6 +54,10 @@ struct RootView: View {
                 openWindow(id: PlaygroundWindow.windowID)
             }
         #endif
+        .background { GuideAnchor(name: .window, targets: onboarding.guide.targets) }
+        .onChange(of: onboarding.guide.sidebarRequests) {
+            withAnimation(Motion.standard) { columnVisibility = .all }
+        }
         .feedbackHost(feedback)
         .sheet(item: $app.activeSheet) { sheet in
             switch sheet {
@@ -100,9 +104,12 @@ struct RootView: View {
             runtime.serverProfile = { [app] id in app.servers.first { $0.id == id } }
             await app.reloadServers()
             if onboarding.opensTourAtLaunch {
-                onboarding.showTour(hasServers: app.mayHaveServers, updater: updater, assistant: assistant) {
-                    app.openSettings(.app(.about))
-                }
+                onboarding.showTour(
+                    hasServers: app.mayHaveServers, updater: updater, assistant: assistant,
+                    startGuide: { onboarding.guide.start(app: app, runtime: runtime) },
+                    openAbout: { app.openSettings(.app(.about)) })
+            } else if onboarding.takesGuideAtLaunch(hasServers: app.mayHaveServers) {
+                onboarding.guide.start(app: app, runtime: runtime)
             }
             #if DEBUG
                 if CaptureState.requestedID == "STRESS-assistant-toolbar" {
@@ -121,8 +128,9 @@ struct RootView: View {
                     if opensAssistant { assistant.isOpen = true }
                     CaptureState.openTour = { [app, updater, assistant] in
                         $0.showTour(
-                            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: $1
-                        ) { app.openSettings(.app(.about)) }
+                            hasServers: app.mayHaveServers, updater: updater, assistant: assistant, startsAt: $1,
+                            startGuide: { onboarding.guide.start(app: app, runtime: runtime) },
+                            openAbout: { app.openSettings(.app(.about)) })
                     }
                     CaptureState.onboarding = onboarding
                     await CaptureState.apply(

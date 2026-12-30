@@ -9,6 +9,8 @@ import SwiftUI
 @Observable
 final class OnboardingCoordinator {
     private(set) var showsTour = false
+    /// Leads to the first running server, after the tour or from Settings.
+    let guide = SetupGuideRunner()
     /// The About page scrolls up to its icon: the tour's is about to land on it.
     private(set) var isLanding = false
     /// The About page's icon stays away until the one that flies there has arrived.
@@ -23,6 +25,8 @@ final class OnboardingCoordinator {
     #endif
     @ObservationIgnored private var flow: TourFlow?
     @ObservationIgnored private var ending: Task<Void, Never>?
+    /// What follows once the desktop is back; nil after closing the tour.
+    @ObservationIgnored private var afterTour: (() -> Void)?
     @ObservationIgnored private let stage = DesktopStage()
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isAutomated: Bool
@@ -50,11 +54,21 @@ final class OnboardingCoordinator {
             isAutomated: isAutomated)
     }
 
+    /// Whether the guide opens by itself now, on a macOS without the tour. A yes is given only once.
+    func takesGuideAtLaunch(hasServers: Bool) -> Bool {
+        let opens = OnboardingRules.opensGuide(
+            wasShown: defaults.bool(forKey: OnboardingRules.guideShownKey), supportsTour: isSupported,
+            hasServers: hasServers, isAutomated: isAutomated)
+        if opens { defaults.set(true, forKey: OnboardingRules.guideShownKey) }
+        return opens
+    }
+
     /// `hasServers` decides what the last page says next. `openAbout` opens Settings › About, where
-    /// the tour ends. `page` starts there, without the film.
+    /// the tour ends. `page` starts there, without the film. `startGuide` follows a tour that was
+    /// finished or skipped, but not closed, by someone without a server.
     func showTour(
         hasServers: Bool, updater: AppUpdater, assistant: AssistantPresentation, startsAt page: TourPage? = nil,
-        openAbout: @escaping () -> Void
+        startGuide: @escaping () -> Void = {}, openAbout: @escaping () -> Void
     ) {
         guard !showsTour else { return }
         showsTour = true
@@ -63,13 +77,14 @@ final class OnboardingCoordinator {
         self.flow = flow
         let preferences = TourPreferences(
             store: .app(updater: updater), editor: .shared, assistant: assistant.settingsModel)
+        let next = hasServers ? nil : startGuide
         stage.present(
             onEscape: { [weak self] in self?.leaveTour(to: nil) },
             view: {
                 let tour = WelcomeTourView(
                     flow: flow, preferences: preferences,
-                    onFinish: { [weak self] in self?.leaveTour(to: openAbout) },
-                    onSkip: { [weak self] in self?.leaveTour(to: nil) },
+                    onFinish: { [weak self] in self?.leaveTour(to: openAbout, then: next) },
+                    onSkip: { [weak self] in self?.leaveTour(to: nil, then: next) },
                     onClose: { [weak self] in self?.leaveTour(to: nil) })
                 #if DEBUG
                     tour.environment(\._accessibilityReduceMotion, reducesMotion)
@@ -96,8 +111,9 @@ final class OnboardingCoordinator {
 
     /// The desktop comes back. After the last page (`openAbout`) the icon also jumps to the About
     /// page and becomes the one there; when it cannot, the tour only fades.
-    private func leaveTour(to openAbout: (() -> Void)?) {
+    private func leaveTour(to openAbout: (() -> Void)?, then next: (() -> Void)? = nil) {
         guard showsTour, ending == nil else { return }
+        afterTour = next
         remember()
         flow?.leave()
         stage.startLeaving { [weak self] in self?.tourIsGone() }
@@ -175,6 +191,15 @@ final class OnboardingCoordinator {
     private func tourIsGone() {
         ending?.cancel()
         ending = nil
+        if let next = afterTour {
+            // The icon is seen in its place before the main window comes in front of it.
+            let pause = isLanding ? 0.8 : 0
+            Task {
+                try? await Task.sleep(for: .seconds(pause))
+                next()
+            }
+        }
+        afterTour = nil
         flow = nil
         isLanding = false
         hidesLandingIcon = false

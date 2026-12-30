@@ -20198,6 +20198,23 @@
         }
       }
     },
+    "native.help.native.settings.setupGuide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows on the real screen what to press, from adding a server to starting it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーの追加から起動まで、押すところを実際の画面で案内します。"
+          }
+        }
+      }
+    },
     "native.help.native.settings.updateCheck": {
       "extractionState": "manual",
       "localizations": {
@@ -24962,6 +24979,40 @@
         }
       }
     },
+    "native.settings.setupGuide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup Guide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめての操作ガイド"
+          }
+        }
+      }
+    },
+    "native.settings.setupGuide.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始める"
+          }
+        }
+      }
+    },
     "native.settings.status": {
       "extractionState": "manual",
       "localizations": {
@@ -26839,6 +26890,584 @@
           "stringUnit": {
             "state": "translated",
             "value": "ポート開放不要化 (ngrok) 設定ガイド"
+          }
+        }
+      }
+    },
+    "onboarding.guide.add.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the highlighted button."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光っているボタンを押してください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.add.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your first server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初のサーバーを追加しましょう"
+          }
+        }
+      }
+    },
+    "onboarding.guide.booting.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first start also creates the world, so it takes a little longer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめての起動ではワールドも作るので、少し時間がかかります。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.booting.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーを起動しています"
+          }
+        }
+      }
+    },
+    "onboarding.guide.bootingSlow.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is taking longer than usual. The console shows what the server is doing."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いつもより時間がかかっています。サーバーが何をしているかは、コンソールで確かめられます。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.bootingSlow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still starting"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ起動中です"
+          }
+        }
+      }
+    },
+    "onboarding.guide.crashed.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Again"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度起動"
+          }
+        }
+      }
+    },
+    "onboarding.guide.crashed.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last lines in the console usually say why."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "理由は、コンソールの最後のほうに出ていることが多いです。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.crashed.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server stopped"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーが止まりました"
+          }
+        }
+      }
+    },
+    "onboarding.guide.create.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name is all you need. Leave the rest as it is and click Create."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めるのは名前だけで大丈夫です。ほかはそのままで「作成」を押してください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.create.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name your server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーに名前を付けましょう"
+          }
+        }
+      }
+    },
+    "onboarding.guide.done.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to Join"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入り方を見る"
+          }
+        }
+      }
+    },
+    "onboarding.guide.done.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want to see how to join from Minecraft?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minecraftからの入り方も見てみますか？"
+          }
+        }
+      }
+    },
+    "onboarding.guide.done.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server is running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーが起動しました"
+          }
+        }
+      }
+    },
+    "onboarding.guide.downloadingJava.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server starts when this is done."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終わると、サーバーが起動します。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.downloadingJava.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading Java"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Javaをダウンロードしています"
+          }
+        }
+      }
+    },
+    "onboarding.guide.end": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Guide"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "案内を終了"
+          }
+        }
+      }
+    },
+    "onboarding.guide.eula.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every server needs this once. If you agree, turn on the switch and continue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーごとに一度だけ必要な、利用規約への同意です。同意できる場合は、スイッチをオンにして進んでください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.eula.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the Minecraft EULA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minecraft EULAを確認しましょう"
+          }
+        }
+      }
+    },
+    "onboarding.guide.finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "onboarding.guide.import.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the folder, check what was found, then click Import. The original stays untouched."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを選び、読み取った内容を確かめて「インポート」を押してください。元のフォルダは変わりません。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.import.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the server’s folder"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーのフォルダを選びましょう"
+          }
+        }
+      }
+    },
+    "onboarding.guide.java.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MC-Vector can download the right version and then start the server."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合うバージョンをMC-Vectorがダウンロードして、そのままサーバーを起動できます。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.java.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Java is needed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Javaが必要です"
+          }
+        }
+      }
+    },
+    "onboarding.guide.join.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Minecraft on this Mac, open Multiplayer, choose Direct Connection and enter this address."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacのMinecraftで「マルチプレイ」→「ダイレクト接続」を開き、このアドレスを入力してください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.join.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join from Minecraft"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minecraftから入りましょう"
+          }
+        }
+      }
+    },
+    "onboarding.guide.manualJar.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s in Place"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入れました"
+          }
+        }
+      }
+    },
+    "onboarding.guide.manualJar.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This software can’t be downloaded automatically. Get its JAR from the official site and put it in the folder shown here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このソフトウェアは自動でダウンロードできません。公式サイトからJARを入手し、ここに表示されているフォルダに入れてください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.manualJar.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One file is still missing"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あと1つ、ファイルが必要です"
+          }
+        }
+      }
+    },
+    "onboarding.guide.method.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If this is your first server, choose “Create new”, then click Next."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめてなら「新規作成」を選んで「次へ」を押してください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.method.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New or existing?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しく作る？ 今あるものを使う？"
+          }
+        }
+      }
+    },
+    "onboarding.guide.start.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click ▶ in the toolbar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールバーの ▶ を押してください。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.start.textWithoutToolbar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Start button isn’t in the toolbar right now, so start it from here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はツールバーに起動ボタンが出ていないので、ここから起動できます。"
+          }
+        }
+      }
+    },
+    "onboarding.guide.start.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the server"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーを起動しましょう"
           }
         }
       }

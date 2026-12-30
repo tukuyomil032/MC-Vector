@@ -194,6 +194,8 @@ struct AboutPane: View {
     @Environment(AppUpdater.self) private var updater
     @Environment(AssistantPresentation.self) private var assistant
     @Environment(OnboardingCoordinator.self) private var onboarding
+    @Environment(ServerRuntime.self) private var runtime
+    @Environment(\.openWindow) private var openWindow
 
     private static let heroID = "about.hero"
 
@@ -216,6 +218,12 @@ struct AboutPane: View {
                     if lands { proxy.scrollTo(Self.heroID, anchor: .top) }
                 }
         }
+    }
+
+    /// The guide is in the main window, which may be closed.
+    private func startGuide() {
+        openWindow(id: "main")
+        onboarding.guide.start(app: app, runtime: runtime)
     }
 
     private var form: some View {
@@ -244,15 +252,18 @@ struct AboutPane: View {
                 .listRowBackground(Color.clear)
                 .id(Self.heroID)
             }
-            if OnboardingRules.supportsTour {
-                Section(L10n.t("native.settings.section.guides")) {
+            Section(L10n.t("native.settings.section.guides")) {
+                if OnboardingRules.supportsTour {
                     SettingsRow(key: "native.settings.welcomeTour") {
                         Button(L10n.t("native.settings.welcomeTour.play")) {
                             onboarding.showTour(
-                                hasServers: app.mayHaveServers, updater: updater, assistant: assistant
-                            ) { app.openSettings(.app(.about)) }
+                                hasServers: app.mayHaveServers, updater: updater, assistant: assistant,
+                                startGuide: startGuide, openAbout: { app.openSettings(.app(.about)) })
                         }
                     }
+                }
+                SettingsRow(key: "native.settings.setupGuide") {
+                    Button(L10n.t("native.settings.setupGuide.start"), action: startGuide)
                 }
             }
             Section {

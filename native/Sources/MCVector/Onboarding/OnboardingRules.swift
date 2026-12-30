@@ -19,6 +19,13 @@ enum OnboardingRules {
         isSupported && !isAutomated && seen < tourVersion
     }
 
+    static let guideShownKey = "onboarding.guideShown"
+
+    /// Where there is no tour, the setup guide opens by itself: once, for people without a server.
+    static func opensGuide(wasShown: Bool, supportsTour: Bool, hasServers: Bool, isAutomated: Bool) -> Bool {
+        !supportsTour && !wasShown && !hasServers && !isAutomated
+    }
+
     /// Tests, captures and the end-to-end checks look at the app itself.
     static func isAutomated(environment: [String: String], arguments: [String]) -> Bool {
         environment["MC_VECTOR_E2E"] == "1" || arguments.contains("--capture-state")
