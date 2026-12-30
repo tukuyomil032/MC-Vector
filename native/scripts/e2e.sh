@@ -121,7 +121,7 @@ for id in "${IDS[@]}"; do
     run_relaunch
   else
     timeout=30
-    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour) timeout=75 ;; esac
+    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour*) timeout=75 ;; esac
     if ! launch_fixture "$id" "$data_dir" "$log_file" "$timeout"; then
       reason='App launch failed'
     elif [ "$ready" -ne 1 ]; then

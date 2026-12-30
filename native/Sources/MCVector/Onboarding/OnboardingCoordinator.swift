@@ -17,6 +17,10 @@ final class OnboardingCoordinator {
     @ObservationIgnored weak var landingView: NSView?
     /// The tour's end leaves the Settings window on its page then.
     @ObservationIgnored var settingsHaveUnsavedEdits = false
+    #if DEBUG
+        /// Stands in for the Mac's Reduce Motion, so that the checks see both on every Mac.
+        @ObservationIgnored var scriptedReduceMotion: Bool?
+    #endif
     @ObservationIgnored private var flow: TourFlow?
     @ObservationIgnored private var ending: Task<Void, Never>?
     @ObservationIgnored private let stage = DesktopStage()
@@ -62,12 +66,24 @@ final class OnboardingCoordinator {
         stage.present(
             onEscape: { [weak self] in self?.leaveTour(to: nil) },
             view: {
-                WelcomeTourView(
+                let tour = WelcomeTourView(
                     flow: flow, preferences: preferences,
                     onFinish: { [weak self] in self?.leaveTour(to: openAbout) },
                     onSkip: { [weak self] in self?.leaveTour(to: nil) },
                     onClose: { [weak self] in self?.leaveTour(to: nil) })
+                #if DEBUG
+                    tour.environment(\._accessibilityReduceMotion, reducesMotion)
+                #else
+                    tour
+                #endif
             })
+    }
+
+    private var reducesMotion: Bool {
+        #if DEBUG
+            if let scriptedReduceMotion { return scriptedReduceMotion }
+        #endif
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// Watched to the end, skipped or closed: it does not open by itself again. Quitting the app
@@ -85,9 +101,7 @@ final class OnboardingCoordinator {
         remember()
         flow?.leave()
         stage.startLeaving { [weak self] in self?.tourIsGone() }
-        let flies = Self.flies(
-            reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-            hasUnsavedEdits: settingsHaveUnsavedEdits)
+        let flies = Self.flies(reduceMotion: reducesMotion, hasUnsavedEdits: settingsHaveUnsavedEdits)
         ending = Task {
             if let openAbout, flies {
                 isLanding = true

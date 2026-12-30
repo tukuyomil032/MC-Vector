@@ -227,6 +227,8 @@ struct TourView: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+        // As for "Skip Tour": alone in its corner it would be said to fill the whole screen.
+        .accessibilityElement(children: .contain)
         .padding(20)
     }
 
