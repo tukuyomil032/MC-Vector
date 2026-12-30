@@ -40,12 +40,14 @@ struct ServerEulaSheet: View {
                     runtime.declineEula()
                     app.activeSheet = nil
                 }
+                .glassButtonStyle()
                 .disabled(!ServerEulaRules.canCancel(isSaving: isSaving))
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(L10n.t(ServerEulaRules.acceptKey(isSaving: isSaving))) {
                     Task { await accept() }
                 }
+                .glassButtonStyle(prominent: true)
                 .disabled(!ServerEulaRules.canAccept(agreed: agreed, isSaving: isSaving))
             }
         }

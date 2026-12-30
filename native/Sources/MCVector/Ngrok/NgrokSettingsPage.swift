@@ -51,6 +51,7 @@ struct NgrokSettingsPage: View {
                         model.changeToken(serverID: server.id, port: port)
                     }
                 }
+                .glassButtonStyle()
             } header: {
                 Text(L10n.t("native.settings.serverSection.ngrok"))
             }
@@ -239,10 +240,11 @@ struct NgrokTokenSheet: View {
                         if isSaving { ProgressView().controlSize(.small) }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!NgrokModel.canSave(token) || isSaving)
             }
+            .glassButtonStyle()
         }
         .padding(24)
         .frame(width: 460)

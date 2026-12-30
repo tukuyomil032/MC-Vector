@@ -1,5 +1,5 @@
 {
-  "originHash" : "83e4be8c8cce2777a231248dbdbc70904c3a6189736a09269080b16bf7c09f7e",
+  "originHash" : "de9fd7338bad91ff0e4aca877c0dc6bbf2a30787503666d421e767f512a3d250",
   "pins" : [
     {
       "identity" : "coretextswift",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tukuyomil032/GlassKit",
       "state" : {
-        "revision" : "9c0ddd72133f8b002717c919626165149e83b890",
-        "version" : "0.2.3"
+        "revision" : "60bffce5fb229b21544fbcfc03a2f22aa4b62a9c",
+        "version" : "0.2.4"
       }
     },
     {

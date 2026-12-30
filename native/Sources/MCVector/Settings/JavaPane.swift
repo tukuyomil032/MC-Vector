@@ -178,6 +178,7 @@ struct JavaPane: View {
                         .id(L10n.t("javaManager.installedRuntimes"))
                     Spacer()
                     Button(L10n.t("javaManager.manualSelect.button"), action: chooseExisting)
+                        .glassButtonStyle()
                         .disabled(model.isBusy)
                         .help(L10n.t("javaManager.manualSelect.description"))
                 }
@@ -228,6 +229,7 @@ struct JavaPane: View {
                 Button(L10n.t("javaManager.download"), systemImage: "arrow.down.circle") {
                     Task { await model.install(release.major, feedback: feedback) }
                 }
+                .glassButtonStyle()
                 .disabled(model.isBusy)
                 .transition(.opacity)
             }
@@ -316,7 +318,7 @@ private struct DownloadProgress: View {
                 fraction: JavaPaneRules.percentFraction(phase: download.phase, fraction: download.fraction)
             )
             .frame(width: 180)
-            Button(L10n.t("common.cancel"), action: cancel).controlSize(.small)
+            Button(L10n.t("common.cancel"), action: cancel).glassButtonStyle().controlSize(.small)
         }
     }
 }

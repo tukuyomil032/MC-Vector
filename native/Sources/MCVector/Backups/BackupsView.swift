@@ -278,6 +278,7 @@ struct BackupsView: View {
                 Text("\(L10n.t("backups.catalogUnavailableDescription"))\n\(error.uiText)")
             } actions: {
                 Button(L10n.t("backups.catalogRetry")) { Task { await model.reload() } }
+                    .glassButtonStyle()
             }
             .transition(.motionFade)
         case .loaded:

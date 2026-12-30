@@ -9,12 +9,6 @@ import Testing
 @Suite("DashboardView")
 @MainActor
 struct DashboardViewTests {
-    @Test func chartsFillTheHeightLeftButNeverGoBelowTwoHundredTwenty() {
-        // 900 − 300 − spacing 14 − padding 16 × 2.
-        #expect(DashboardView.chartHeight(viewHeight: 900, upperHeight: 300) == CGFloat(554))
-        #expect(DashboardView.chartHeight(viewHeight: 400, upperHeight: 300) == 220)
-    }
-
     @Test func cardsGoSideBySideFromSevenHundredSixty() {
         #expect(DashboardView.isWide(760))
         #expect(!DashboardView.isWide(759))

@@ -98,10 +98,11 @@ struct CreateBackupSheet: View {
                         if isCreating { ProgressView().controlSize(.small) }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isCreating)
             }
+            .glassButtonStyle()
             .controlSize(.large)
             .padding(16)
         }
@@ -212,6 +213,7 @@ struct BackupTagsSheet: View {
                         )
                         .onSubmit(addTag)
                         Button(L10n.t("backups.tagEditor.addTag"), action: addTag)
+                            .glassButtonStyle()
                             .disabled(newTag.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if tags.isEmpty {
@@ -265,10 +267,11 @@ struct BackupTagsSheet: View {
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isSaving)
             }
+            .glassButtonStyle()
             .controlSize(.large)
             .padding(16)
         }

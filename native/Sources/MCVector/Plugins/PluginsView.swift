@@ -26,6 +26,8 @@ struct PluginsView: View {
             /// Installs the first result for real (confirming the preview) and
             /// then shows Installed.
             var installFirst = false
+            /// Asks to install the first result and leaves the question open.
+            var confirmFirst = false
         }
 
         static var capturePreset: CapturePreset?
@@ -122,6 +124,10 @@ struct PluginsView: View {
                         try? await Task.sleep(for: .milliseconds(100))
                     }
                     model.selection = model.results.first?.id
+                }
+                if preset.confirmFirst {
+                    _ = await CaptureState.waitForCaptureCondition(attempts: 100) { !model.results.isEmpty }
+                    if let first = model.results.first { await model.install(first, feedback: feedback) }
                 }
                 if preset.installFirst {
                     for _ in 0..<100 where model.results.isEmpty {
@@ -290,6 +296,7 @@ struct PluginsView: View {
                 Text(error.uiText)
             } actions: {
                 Button(L10n.t("plugins.browser.retry")) { model.search() }
+                    .glassButtonStyle()
             }
             .transition(.motionFade)
         case .loaded where model.results.isEmpty:
@@ -368,6 +375,7 @@ extension PluginsView {
                 Text(error.uiText)
             } actions: {
                 Button(L10n.t("plugins.browser.retry")) { Task { await model.reloadInstalled(checkUpdates: true) } }
+                    .glassButtonStyle()
             }
         case .loaded where model.installed.isEmpty:
             ContentUnavailableView(
@@ -513,7 +521,7 @@ private struct BulkBar: View {
                     Text(progress.currentFile).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Button(L10n.t("common.cancel"), action: cancel).controlSize(.small)
+                Button(L10n.t("common.cancel"), action: cancel).glassButtonStyle().controlSize(.small)
             }
             .font(.callout)
             ProgressView(value: fraction)

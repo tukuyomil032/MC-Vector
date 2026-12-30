@@ -96,20 +96,15 @@ struct GuideView: View {
         }
     }
 
-    @ViewBuilder
     private func linkButton(_ link: Guide.Link) -> some View {
-        let button = Button {
+        Button {
             open(link.url)
         } label: {
             Label(L10n.t(link.titleKey), systemImage: "arrow.up.forward.square")
                 .labelStyle(TrailingIconLabelStyle())
         }
+        .glassButtonStyle(prominent: link.isProminent)
         .controlSize(.large)
-        if link.isProminent {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
-        }
     }
 
     /// Opens an allowed link in the browser; anything else, or a link the

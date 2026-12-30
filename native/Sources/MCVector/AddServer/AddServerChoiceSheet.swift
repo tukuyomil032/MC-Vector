@@ -41,10 +41,11 @@ struct AddServerChoiceSheet: View {
                 Button(L10n.t("common.next")) {
                     if let sheet = AddServerChoiceRules.nextSheet(for: choice) { app.activeSheet = sheet }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!AddServerChoiceRules.canContinue(choice))
             }
+            .glassButtonStyle()
         }
         .padding(20)
         .frame(width: Self.width)

@@ -40,12 +40,14 @@ struct CreateServerSheet: View {
                 Button(L10n.t(CreateServerRules.cancelKey(isCreating: model.isCreating))) {
                     if model.isCreating { model.cancel() } else { app.activeSheet = nil }
                 }
+                .glassButtonStyle()
             }
             if !model.isCreating {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("common.create")) {
                         Task { await create() }
                     }
+                    .glassButtonStyle(prominent: true)
                     .disabled(CreateServerRules.createDisabled(showsErrors: model.showsErrors, isValid: model.isValid))
                 }
             }

@@ -189,6 +189,7 @@ struct SettingsWindow: View {
                 Spacer()
                 if isDirty {
                     Button(L10n.t("common.discard")) { discardAll() }
+                        .glassButtonStyle()
                         .disabled(isSaving)
                 }
                 if justSaved && !isDirty {
@@ -205,7 +206,7 @@ struct SettingsWindow: View {
                             if isSaving { ProgressView().controlSize(.small) }
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut("s", modifiers: .command)
                     .disabled(!isDirty || isSaving)
                 }

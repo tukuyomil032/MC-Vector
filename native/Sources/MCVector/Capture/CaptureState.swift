@@ -55,6 +55,12 @@
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case let id where id.hasPrefix("MOTION-sidebar-"):
+                await showSidebarMotion(id, app: app)
+            case "MOTION-plugins-scroll":
+                await measurePluginScrolling(app: app)
+            case "VERIFY-scroll-steady":
+                await verifySteadyScrolling(app: app)
             case "VERIFY-customize-toolbar":
                 await verifyToolbarCustomization(app: app)
             case "ONBOARDING-spotlight", "ONBOARDING-spotlight-small":
@@ -162,7 +168,7 @@
             case "DASH-offline":
                 app.navigate(to: .dashboard)
             case "PLUGINS-live", "PLUGINS-live-detail", "PLUGINS-live-installed", "PLUGINS-live-readme",
-                "PLUGINS-live-versions", "PLUGINS-live-install":
+                "PLUGINS-live-versions", "PLUGINS-live-install", "PLUGINS-live-confirm":
                 PluginInspector.captureTab =
                     id == "PLUGINS-live-readme" ? .readme : id == "PLUGINS-live-versions" ? .versions : nil
                 // Real provider search (needs the network), for checking the
@@ -170,7 +176,7 @@
                 PluginsView.capturePreset = .init(
                     tab: id == "PLUGINS-live-installed" ? .installed : .browse,
                     selectFirst: ["PLUGINS-live-detail", "PLUGINS-live-readme", "PLUGINS-live-versions"].contains(id),
-                    installFirst: id == "PLUGINS-live-install")
+                    installFirst: id == "PLUGINS-live-install", confirmFirst: id == "PLUGINS-live-confirm")
                 app.navigate(to: .plugins)
                 try? await Task.sleep(for: .seconds(id == "PLUGINS-live-install" ? 15 : 6))
             case "DASH-running", "DASH-narrow", "VERIFY-high-cpu":

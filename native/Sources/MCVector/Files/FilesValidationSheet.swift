@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import FilesKit
+import GlassKit
 import SwiftUI
 
 /// Check Format's problems in one file.
@@ -62,6 +63,7 @@ struct FilesValidationSheet: View {
             HStack {
                 Spacer()
                 Button(L10n.t("native.files.toolbarEditor.done")) { dismiss() }
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
             }
         }
