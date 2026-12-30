@@ -394,7 +394,8 @@ assemble_app() {
   cp "$APP_BINARY" "$staged_app/Contents/MacOS/MCVector" || return 1
   chmod 755 "$staged_app/Contents/MacOS/MCVector" || return 1
   # Without this rpath the app dies at launch looking for Sparkle.framework.
-  if ! otool -l "$staged_app/Contents/MacOS/MCVector" | grep -q '@executable_path/../Frameworks'; then
+  # Not grep -q: it stops reading at the first match, which fails otool (pipefail) on a universal binary.
+  if ! otool -l "$staged_app/Contents/MacOS/MCVector" | grep '@executable_path/../Frameworks' >/dev/null; then
     log_fail "The MCVector binary has no @executable_path/../Frameworks rpath (see Package.swift linkerSettings)"
     return 1
   fi
