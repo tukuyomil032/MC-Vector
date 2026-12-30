@@ -485,6 +485,8 @@ assemble_app() {
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi
   if [ "$PROFILE" = "release" ]; then
+    # Before signing: stripping changes the executable.
+    strip_executable "$staged_app/Contents/MacOS/MCVector" || return 1
     run_logged "codesign" codesign --force --deep -s - "$staged_app" || return 1
   else
     run_logged "codesign" codesign --force --deep --timestamp=none --sign "$identity" "$staged_app" || return 1
@@ -505,6 +507,26 @@ assemble_app() {
   else
     log_ok "App assembled (signed: $identity)" "$(timer_elapsed "$t0")"
   fi
+}
+
+# Moves the symbols of a release executable (about a third of it) into .build/dsym/MCVector.dSYM.
+# The dSYM turns the addresses of a crash report back into function names; both carry the same UUIDs.
+strip_executable() {
+  local executable="$1" dsym="$BUILD_DIR/dsym/MCVector.dSYM"
+  ensure_inside_build "$executable"
+  ensure_inside_build "$dsym"
+  rm -rf "$dsym" || return 1
+  mkdir -p "$BUILD_DIR/dsym" || return 1
+  run_logged "dsymutil" xcrun dsymutil "$executable" -o "$dsym" || return 1
+  if [ "$(executable_uuids "$dsym")" != "$(executable_uuids "$executable")" ]; then
+    log_fail "The dSYM does not belong to the executable (UUIDs differ)"
+    return 1
+  fi
+  run_logged "strip" xcrun strip -rSTx "$executable" || return 1
+}
+
+executable_uuids() {
+  xcrun dwarfdump --uuid "$1" | awk '{ print $2, $3 }' | sort
 }
 
 main() {

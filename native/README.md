@@ -104,6 +104,14 @@ override that default. Sparkle follows its normal update schedule, and its own
 preferences store the user's later choice. Manual checks remain available when
 automatic checks are off; automatic downloading and installation stay disabled.
 
+## Debug symbols of releases
+
+`--release` builds strip the executable before signing and keep its symbols in `native/.build/dsym/MCVector.dSYM`. The release workflow stores that folder as the artifact `native-dsym-VERSION` for 90 days; it is not part of the published files. To read an address from a crash report:
+
+```sh
+atos -o MCVector.dSYM/Contents/Resources/DWARF/MCVector -arch arm64 -l <load address> <address>
+```
+
 ## Signing debug builds
 
 macOS remembers privacy grants (Accessibility, Documents, …) by the app's code signature. An ad-hoc signature changes with every build, so each build looks like a new app and loses its grants. `build.sh` therefore signs with, in order:
