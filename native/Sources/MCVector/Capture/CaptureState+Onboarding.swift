@@ -34,10 +34,14 @@
         /// for scripts/lib/tour-record.swift, which it waits for.
         /// ONBOARDING-tour-popover clicks an AI on the models' page. "-reduced" at the end turns Reduce Motion on.
         /// "-topleft" and "-bottomright" put the pointer in that corner of every icon.
+        /// "-glow-<style>" puts that light around the screen and reports the taps for the trackpad.
         /// ONBOARDING-tour-ending presses "Get Started" and is recorded until the icon has landed.
         static func showTourPage(_ id: String) {
             if BackgroundRun.isRequested(ProcessInfo.processInfo.environment) { stage.level = .normal }
             // "ai" is the assistant's page: an ID that ends in "-assistant" opens the panel.
+            let parts = id.components(separatedBy: "-glow-")
+            let style = parts.count > 1 ? TourGlowStyle(rawValue: parts[1]) : nil
+            let id = parts[0]
             let short = id.replacing("ONBOARDING-tour-", with: "").replacing("-late", with: "")
                 .replacing("-reduced", with: "").replacing("-topleft", with: "").replacing("-bottomright", with: "")
             let corner: UnitPoint? =
@@ -51,7 +55,8 @@
                 view: {
                     TourPageCapture(
                         page: TourPage(rawValue: name) ?? .welcome, playsFilm: name == "film" || playsAll,
-                        delay: playsAll ? 6 : walks || id.hasSuffix("-late") ? 4 : 0
+                        delay: playsAll ? 6 : walks || id.hasSuffix("-late") ? 4 : 0,
+                        glow: style.map { EdgeGlow(style: $0) }
                     ) {
                         stage.dismiss()
                     }
@@ -173,13 +178,20 @@
         let page: TourPage
         let playsFilm: Bool
         let delay: Double
+        let glow: EdgeGlow?
         let onClose: () -> Void
         @State private var starts = false
 
         var body: some View {
             ZStack {
                 DesktopStage.dimmingColor.ignoresSafeArea()
-                if starts { WelcomeTourPages(startsAt: page, playsFilm: playsFilm, onClose: onClose) }
+                if starts {
+                    if let glow { TourEdgeGlow(glow: glow).ignoresSafeArea() }
+                    WelcomeTourPages(
+                        startsAt: page, playsFilm: playsFilm, glow: glow ?? EdgeGlow(),
+                        haptics: .app(),
+                        onClose: onClose)
+                }
             }
             .task {
                 try? await Task.sleep(for: .seconds(delay))

@@ -9,6 +9,8 @@
 
         var body: some View {
             switch state.part {
+            case .edgeGlow: EdgeGlowSample(state: state)
+            case .tourHaptics: TourHapticsSample(state: state)
             case .pluginsTabs: PluginsTabsSample(state: state)
             case .whatsNew: WhatsNewSample(state: state)
             case .welcomeTour: WelcomeTourSample()
