@@ -5,7 +5,8 @@
     import GlassKit
     import SwiftUI
 
-    /// Opens the new features the way an update does, with the tour's recordings.
+    /// Opens the new features the way an update does, with the tour's recordings. With the argument
+    /// `-whatsNew.films <folder>` it shows whats-new.json with the recordings in that folder.
     struct WhatsNewSample: View {
         let state: PlaygroundState
         @State private var window = WhatsNewWindow()
@@ -31,8 +32,34 @@
                 $0.isVisible && $0.identifier?.rawValue.hasPrefix(PlaygroundWindow.windowID) == true
             }
             window.present(
-                version: "0.0.2", items: Self.items,
+                version: "1.0.0", items: Self.draft ?? Self.items,
                 changes: URL(string: "https://github.com/tukuyomil032/MC-Vector/releases"), over: playground)
+        }
+
+        /// The words as they are, before the recordings are published. Only what is recorded so far.
+        private static var draft: [WhatsNewItem]? {
+            struct Words: Decodable {
+                let title: String
+                let text: String
+            }
+            struct Feature: Decodable {
+                let id: String
+                let en: Words
+                let ja: Words
+            }
+            struct Release: Decodable { let features: [Feature] }
+            struct File: Decodable { let releases: [Release] }
+            guard let folder = UserDefaults.standard.string(forKey: "whatsNew.films"),
+                let url = Bundle.main.url(forResource: "whats-new", withExtension: "json"),
+                let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)),
+                let release = file.releases.first
+            else { return nil }
+            return release.features.compactMap { feature in
+                let video = URL(filePath: folder).appending(path: "\(feature.id)-\(L10n.language).mp4")
+                guard FileManager.default.fileExists(atPath: video.path) else { return nil }
+                let words = L10n.language == "ja" ? feature.ja : feature.en
+                return WhatsNewItem(id: feature.id, title: words.title, text: words.text, video: video)
+            }
         }
 
         private static var items: [WhatsNewItem] {

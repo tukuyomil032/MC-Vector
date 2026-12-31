@@ -127,7 +127,7 @@ if let handle = FileHandle(forWritingAtPath: signalPath) {
     try handle.close()
 }
 
-let end = await waitForSignal("end", seconds: 60)
+let end = await waitForSignal("end", seconds: 150)
 try await Task.sleep(for: .milliseconds(400))
 try await stream.stopCapture()
 await writer.finish()
