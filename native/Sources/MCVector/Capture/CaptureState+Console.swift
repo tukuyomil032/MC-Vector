@@ -69,10 +69,14 @@
             try? await Task.sleep(for: .seconds(1))
             // Where the log was at each step, to tell a scroll that did nothing from one undone later.
             var trail = [consolePlace()]
-            scrollConsole(up: 60)
-            trail.append(consolePlace())
-            try? await Task.sleep(for: .milliseconds(300))
-            trail.append(consolePlace())
+            // The rows out of view have a guessed height. On macOS 26 the first scroll replaces the
+            // guess, and a log that gets shorter ends up at its end again: a reader scrolls on.
+            for _ in 0..<3 where (distanceBelowConsole() ?? 0) < 8 {
+                scrollConsole(up: 60)
+                trail.append(consolePlace())
+                try? await Task.sleep(for: .milliseconds(300))
+                trail.append(consolePlace())
+            }
             for _ in 0..<5 {
                 runtime.appendForCapture(serverID: server, text: consoleLine(60))
                 try? await Task.sleep(for: .milliseconds(60))
