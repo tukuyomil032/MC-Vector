@@ -184,10 +184,13 @@ final class SuggestionViewController: NSViewController, @preconcurrency STComple
         window.invalidateShadow()
     }
 
+    /// Kept for good: measuring with fonts made anew each time crashed inside CoreText now and
+    /// then ("attempt to insert nil object"), also with only the main thread at work.
+    private static let labelFont = NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular)
+    private static let detailFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+
     /// Wide enough for the longest label and its detail, within the limits.
     static func width(for candidates: [CompletionCandidate]) -> CGFloat {
-        let labelFont = NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular)
-        let detailFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let widest =
             candidates.prefix(200).map { candidate in
                 (candidate.label as NSString).size(withAttributes: [.font: labelFont]).width
