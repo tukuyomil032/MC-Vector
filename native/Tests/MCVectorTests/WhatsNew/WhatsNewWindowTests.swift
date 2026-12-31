@@ -35,6 +35,12 @@ struct WhatsNewWindowTests {
         #expect(origin.y + tall.height == screen.maxY)
     }
 
+    @Test func theRecordingFillsItsSpaceWithoutLosingItsSides() {
+        let ratio = TourLayout.film.width / TourLayout.film.height
+        #expect(abs(WhatsNewCard.width / WhatsNewCard.recordingHeight - ratio) < 0.01)
+        #expect(WhatsNewCard.recordingHeight >= WhatsNewCard.filmHeight)
+    }
+
     @Test func theLongestTextDecidesTheHeight() {
         let short = item("a", text: "Short.")
         let long = item("b", text: String(repeating: "Many words that need several lines. ", count: 8))
