@@ -463,10 +463,7 @@ final class HoverCardPanel {
             rootView:
                 card
                 .frame(width: 380, alignment: .leading)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.primary.opacity(0.12))
-                }
+                .editorCardGlass(cornerRadius: 9)
         )
         let size = hosting.fittingSize
         let panel = NSPanel(
