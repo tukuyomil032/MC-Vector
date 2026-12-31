@@ -146,6 +146,8 @@ struct PluginCard: View {
 /// One installed file.
 struct InstalledRow: View {
     let item: InstalledItem
+    /// nil until it is looked up, and for a jar the app did not install: the first letter shows.
+    let iconURL: String?
     let isEnabled: Bool
     let progress: Double??
     let isBusy: Bool
@@ -154,10 +156,8 @@ struct InstalledRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "shippingbox.fill")
-                .font(.title3)
-                .foregroundStyle(isEnabled ? Color.accentColor : .secondary)
-                .frame(width: 28)
+            PluginIcon(url: iconURL, name: item.title, size: 32)
+                .saturation(isEnabled ? 1 : 0)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.title).font(.body.weight(.medium)).lineLimit(1)

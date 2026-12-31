@@ -75,6 +75,7 @@ struct PluginsView: View {
             .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
         }
         .task { await loadInitial() }
+        .task(id: model.installedProjects) { await model.loadIcons(of: model.installedProjects) }
         .sheet(item: $model.pendingInstall) { pending in
             PluginInstallSheet(model: model, pending: pending)
         }
@@ -387,13 +388,15 @@ extension PluginsView {
         case .loaded:
             List(model.visibleInstalled) { item in
                 InstalledRow(
-                    item: item,
+                    item: item, iconURL: item.plugin.origin.flatMap { model.iconURL(for: $0.project) },
                     isEnabled: model.isEnabled(item), progress: model.updating[item.plugin.fileName],
                     isBusy: model.bulk != nil,
                     toggle: { Task { await model.toggle(item, feedback: feedback) } },
                     update: { Task { await model.update(item, feedback: feedback) } }
                 )
                 .contextMenu { installedMenu(item) }
+                // Otherwise the line under a row starts at its status, far on the right.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
             .listStyle(.inset)
             .animation(Motion.standard, value: model.visibleInstalled)

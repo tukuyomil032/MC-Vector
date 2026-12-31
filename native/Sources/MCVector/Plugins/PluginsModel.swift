@@ -482,7 +482,14 @@ extension PluginsModel {
     /// Looks up the icons the results do not have. The install sheet shows letters until
     /// they come, and keeps them when a lookup fails.
     func loadIcons(for artifacts: [PluginArtifactPreview]) async {
-        let missing = Set(artifacts.map(\.project)).filter { iconURL(for: $0) == nil }
+        await loadIcons(of: artifacts.map(\.project))
+    }
+
+    /// The projects the installed files came from; a jar put there by hand has none.
+    var installedProjects: [PluginProject] { installed.compactMap(\.plugin.origin?.project) }
+
+    func loadIcons(of projects: [PluginProject]) async {
+        let missing = Set(projects).filter { iconURL(for: $0) == nil }
         let lookup = projectRecord
         await withTaskGroup(of: (PluginProject, String?).self) { group in
             for project in missing {
