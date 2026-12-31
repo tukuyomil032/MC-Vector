@@ -59,6 +59,8 @@
                 await verifyButtonClicks(id, app: app, feedback: feedback)
             case "VERIFY-console-follow":
                 await verifyConsoleFollows(app: app, runtime: runtime)
+            case "VERIFY-real-plugins":
+                await verifyInstalledPlugins(app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":

@@ -19,7 +19,7 @@ OFFLINE=0
 # States that reach the internet: real server jar downloads (create) and a
 # real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
 # network states here.
-NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard VERIFY-real-guide)
+NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard VERIFY-real-guide VERIFY-real-plugins)
 # Shared fixture helper reads FIXTURE.
 # shellcheck disable=SC2034
 FIXTURE=e2e
