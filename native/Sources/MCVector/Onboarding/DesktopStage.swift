@@ -21,6 +21,7 @@ final class DesktopStage {
     private var windows: [StageWindow] = []
     private var observers: [NSObjectProtocol] = []
     private var content: AnyView?
+    private var edge: AnyView?
     private var screenID: CGDirectDisplayID?
     private weak var previousKeyWindow: NSWindow?
     private var onEscape: (() -> Void)?
@@ -44,7 +45,11 @@ final class DesktopStage {
     var level = DesktopStage.level
 
     /// Shows `view` on `screen` (the main window's screen by default). Escape calls `onEscape`.
-    func present(on screen: NSScreen? = nil, onEscape: @escaping () -> Void, @ViewBuilder view: () -> some View) {
+    /// `edge` is behind it and reaches the screen's edges, also under the menu bar and the Dock.
+    func present(
+        on screen: NSScreen? = nil, onEscape: @escaping () -> Void, edge: AnyView? = nil,
+        @ViewBuilder view: () -> some View
+    ) {
         dismiss()
         let target = screen ?? NSApp.mainWindow?.screen ?? NSScreen.main
         screenID = target?.displayID
@@ -52,6 +57,7 @@ final class DesktopStage {
         self.onEscape = onEscape
         light = StageLight()
         content = AnyView(view())
+        self.edge = edge
         rebuild()
         observe(NSApplication.didResignActiveNotification) { $0.hide() }
         observe(NSApplication.didBecomeActiveNotification) { $0.show() }
@@ -63,6 +69,7 @@ final class DesktopStage {
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         content = nil
+        edge = nil
         onEscape = nil
         closeWindows()
         // `lift` has given the front back already; the person may have clicked something since.
@@ -146,7 +153,8 @@ final class DesktopStage {
             window.animationBehavior = .none
             let host = NSHostingView(
                 rootView: DesktopStageRoot(
-                    light: light, safeArea: screen.stageInsets, content: window.isMain ? content : nil))
+                    light: light, safeArea: screen.stageInsets, content: window.isMain ? content : nil,
+                    edge: window.isMain ? edge : nil))
             host.sizingOptions = []
             window.contentView = host
             window.setFrame(screen.frame, display: true)
@@ -175,11 +183,13 @@ private struct DesktopStageRoot: View {
     let light: StageLight
     let safeArea: EdgeInsets
     let content: AnyView?
+    let edge: AnyView?
     @State private var isDimmed = false
 
     var body: some View {
         ZStack {
             DesktopStage.dimmingColor.opacity(isDimmed && !light.isLifted ? DesktopStage.dimming : 0)
+            if let edge { edge.opacity(light.isLifted ? 0 : 1) }
             if let content {
                 content.padding(safeArea).opacity(light.showsView ? 1 : 0)
             }
