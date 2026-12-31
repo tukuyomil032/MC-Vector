@@ -213,6 +213,14 @@ Before a stable release:
 
 `WhatsNewRules` decides, `WhatsNewMedia` downloads, and `WhatsNewCoordinator` brings them together. `VERIFY-whats-new` goes through several launches with a server on this Mac. Develop › UI Playground shows the window with sample features.
 
+## Light and taps of the welcome tour
+
+A light runs around the whole screen during the tour. It starts gray, gains color with every page and ends in Apple Intelligence's colors.
+
+- `Sources/MCVector/Onboarding/Glow/`: [Aurora](https://github.com/tornikegomareli/Aurora) draws it. `TourGlowPalette` mixes the colors, `TourGlowMotion` works out the shape for any moment, and `TourReactions` passes on what happens in the tour. The app uses the style `breath`; Develop › UI Playground compares it with nine others.
+- `Sources/MCVector/Onboarding/Haptics/`: `TourHapticScore` says which taps belong to which moment. macOS plays them only while a finger is on the trackpad. Automated runs write them to the log as `[haptic]` lines instead.
+- With Reduce Motion the light only changes its colors, and the run of taps before the last page's icon is left out.
+
 ## Setup guide
 
 The guide in `Sources/MCVector/Onboarding/Guide/` leads from an empty server list to a running server by lighting the real controls.
