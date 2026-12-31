@@ -139,6 +139,11 @@ struct TourGathering: View {
 
     enum Stage { case outside, ring, together }
 
+    static let ringStart = 0.25
+    static let gatheringStart = 1.55
+    /// When the app's icon stands where the pieces went. The light and the taps lead up to it.
+    static let merge = gatheringStart + 0.5
+
     /// The app's icon, before the page is scaled to the screen. The tour's ending starts from it.
     static let iconSize: CGFloat = 250
 
@@ -188,9 +193,9 @@ struct TourGathering: View {
                 stage = .together
                 return
             }
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: .seconds(Self.ringStart))
             stage = .ring
-            try? await Task.sleep(for: .milliseconds(1_300))
+            try? await Task.sleep(for: .seconds(Self.gatheringStart - Self.ringStart))
             stage = .together
         }
     }

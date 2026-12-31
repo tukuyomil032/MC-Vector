@@ -29,7 +29,7 @@ final class TourFlow {
 
     func fly(to landing: TourLanding, at start: Date = .now) {
         isLeaving = true
-        flightStart = start
+        flightStart = start + TourEnding.handOver
         self.landing = landing
     }
 

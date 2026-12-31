@@ -33,14 +33,21 @@
     /// Every page, with settings that are forgotten afterwards.
     struct WelcomeTourPages: View {
         let playsFilm: Bool
+        let glow: EdgeGlow
+        let haptics: TourHaptics
         let onClose: () -> Void
         @State private var flow: TourFlow
         @State private var preferences = TourPreferences(store: nil)
         /// The language to go back to: trying the tour must not change the app's.
         @State private var language = L10n.language
 
-        init(startsAt page: TourPage = .welcome, playsFilm: Bool = false, onClose: @escaping () -> Void) {
+        init(
+            startsAt page: TourPage = .welcome, playsFilm: Bool = false, glow: EdgeGlow = EdgeGlow(),
+            haptics: TourHaptics = TourHaptics(), onClose: @escaping () -> Void
+        ) {
             self.playsFilm = playsFilm
+            self.glow = glow
+            self.haptics = haptics
             self.onClose = onClose
             _flow = State(initialValue: TourFlow(page: page))
         }
@@ -50,6 +57,7 @@
                 flow: flow, preferences: preferences, playsFilm: playsFilm, onFinish: onClose, onSkip: onClose,
                 onClose: onClose
             )
+            .modifier(TourReactions(flow: flow, preferences: preferences, glow: glow, haptics: haptics))
             .onDisappear { L10n.configure(locale: language) }
         }
     }

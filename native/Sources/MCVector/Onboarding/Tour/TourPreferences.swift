@@ -154,5 +154,17 @@ final class TourPreferences {
         assistant.settings.setEnabled(!assistant.settings.isEnabled(provider), for: provider)
     }
 
+    /// Everything the tour's pages let someone choose, to notice when a choice changes.
+    var choices: [String] {
+        let settings = assistant.settings
+        return [
+            L10n.language, pluginsHeader.rawValue, pluginsPaging.rawValue, "\(allowsUnverified)", filesView.rawValue,
+            fileIcons.rawValue, folderIcons.rawValue, "\(showsHiddenFiles)", editor.themeID, "\(editor.fontSize)",
+            "\(editor.suggestWhileTyping)", backupsLayout.rawValue, settings.placementDefault.rawValue,
+            settings.approvalDetail.rawValue, settings.markStyle.rawValue, "\(settings.modelList)", channel.rawValue,
+            "\(checksForUpdates)",
+        ] + ProviderKind.allCases.map { "\(settings.isEnabled($0))" }
+    }
+
     var hasAI: Bool { ProviderKind.allCases.contains(where: uses) }
 }

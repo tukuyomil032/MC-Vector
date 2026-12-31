@@ -18,12 +18,15 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case pluginsTabs, whatsNew, welcomeTour, cardTilt, sidebarBlur, appMotion, filesWindow, palette, assistant
+        case edgeGlow, tourHaptics, pluginsTabs, whatsNew, welcomeTour, cardTilt, sidebarBlur, appMotion, filesWindow
+        case palette, assistant
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .edgeGlow: playgroundText("オンボーディングの縁の光", "Onboarding Edge Light")
+            case .tourHaptics: playgroundText("オンボーディングの触覚", "Onboarding Taps")
             case .pluginsTabs: playgroundText("導入済み画面への動き", "Installed Tab Motion")
             case .whatsNew: playgroundText("新機能の紹介", "What’s New")
             case .welcomeTour: playgroundText("ようこそツアー", "Welcome Tour")
@@ -38,6 +41,8 @@
 
         var symbol: String {
             switch self {
+            case .edgeGlow: "rays"
+            case .tourHaptics: "hand.tap"
             case .pluginsTabs: "arrow.left.arrow.right"
             case .whatsNew: "gift"
             case .welcomeTour: "hand.wave"
@@ -55,7 +60,7 @@
     @MainActor
     @Observable
     final class PlaygroundState {
-        var part: PlaygroundPart = .pluginsTabs
+        var part: PlaygroundPart = .edgeGlow
         /// Bumped by captures to open the new features.
         var whatsNewRun = 0
         /// Bumped to (re)start the autoplay.
@@ -66,11 +71,25 @@
         /// The Playground window's own sidebar.
         var columnVisibility: NavigationSplitViewVisibility = .all
         var palette: PaletteVariant = .tauri
+        /// One light for each style, so that all of them can answer at once.
+        let tourGlows: [EdgeGlow]
+        let tourHaptics = TourHaptics()
+        var glowStyle = TourGlowStyle.bulge
+        var glowTuning = TourGlowTuning() { didSet { for glow in tourGlows { glow.tuning = glowTuning } } }
+        var glowColoring = EdgeGlow.Coloring.even { didSet { for glow in tourGlows { glow.coloring = glowColoring } } }
+        var glowRadius = 24.0
         var isPaletteOpen = false
         var isDark = true
         var reducesMotion = false
         var forcesFallback = false
         var slowdown: Double = 1
+
+        init() {
+            let now = Date.now
+            tourGlows = TourGlowStyle.allCases.map { EdgeGlow(style: $0, began: now) }
+        }
+
+        var tourGlow: EdgeGlow { tourGlows.first { $0.style == glowStyle } ?? tourGlows[0] }
 
         var appearance: GlassAppearance {
             GlassAppearance(forcesFallback: forcesFallback, slowdown: slowdown, reducesMotion: reducesMotion)

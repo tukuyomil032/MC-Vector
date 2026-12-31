@@ -48,7 +48,16 @@ struct TourEnding: Equatable {
     static let rest = 0.18
     static let settle = 0.34
     static let hops = 3
+    /// Before that, the flying icon stands still while it takes the place of the page's.
+    static let handOver = 0.1
     static let duration = crouch + hop * Double(hops) + rest * Double(hops - 1) + settle
+
+    /// When it leaves the ground and when it comes down again.
+    static let takeoffs = (0..<hops).map { crouch + (hop + rest) * Double($0) }
+    static let landings = takeoffs.map { $0 + hop }
+
+    /// How much of the flying icon is there; all of it by the time it moves.
+    static func presence(at time: Double) -> Double { min(max(1 + time / handOver, 0), 1) }
 
     private struct Stop: Equatable {
         var center: CGPoint
@@ -141,7 +150,7 @@ struct TourFlyingIcon: View {
                 .shadow(color: .black.opacity(0.2 + 0.25 * far), radius: 8 + 22 * far, y: 3 + 17 * far)
                 .position(pose.center)
                 // Comes in over the page's icon, which is the same picture in the same place.
-                .opacity(min(max(time / 0.1, 0), 1))
+                .opacity(TourEnding.presence(at: time))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

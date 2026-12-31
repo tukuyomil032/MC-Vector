@@ -1,6 +1,15 @@
 {
-  "originHash" : "de9fd7338bad91ff0e4aca877c0dc6bbf2a30787503666d421e767f512a3d250",
+  "originHash" : "66611d5a0eed882386d06e844e10cc764597e8624acbe94ab29fd9da9e5ca794",
   "pins" : [
+    {
+      "identity" : "aurora",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tornikegomareli/Aurora",
+      "state" : {
+        "revision" : "a3f9296a1e7744529b69d8a9f9e360bf3c8c81bf",
+        "version" : "0.5.2"
+      }
+    },
     {
       "identity" : "coretextswift",
       "kind" : "remoteSourceControl",

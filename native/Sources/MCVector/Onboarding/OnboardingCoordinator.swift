@@ -78,20 +78,30 @@ final class OnboardingCoordinator {
         let preferences = TourPreferences(
             store: .app(updater: updater), editor: .shared, assistant: assistant.settingsModel)
         let next = hasServers ? nil : startGuide
+        let glow = EdgeGlow(progress: TourGlowPalette.progress(of: flow.page, hasAI: preferences.hasAI))
+        let haptics = TourHaptics.app()
         stage.present(
             onEscape: { [weak self] in self?.leaveTour(to: nil) },
+            edge: AnyView(withMotionSetting(TourEdgeGlow(glow: glow))),
             view: {
-                let tour = WelcomeTourView(
-                    flow: flow, preferences: preferences,
-                    onFinish: { [weak self] in self?.leaveTour(to: openAbout, then: next) },
-                    onSkip: { [weak self] in self?.leaveTour(to: nil, then: next) },
-                    onClose: { [weak self] in self?.leaveTour(to: nil) })
-                #if DEBUG
-                    tour.environment(\._accessibilityReduceMotion, reducesMotion)
-                #else
-                    tour
-                #endif
+                withMotionSetting(
+                    WelcomeTourView(
+                        flow: flow, preferences: preferences,
+                        onFinish: { [weak self] in self?.leaveTour(to: openAbout, then: next) },
+                        onSkip: { [weak self] in self?.leaveTour(to: nil, then: next) },
+                        onClose: { [weak self] in self?.leaveTour(to: nil) }
+                    )
+                    .modifier(TourReactions(flow: flow, preferences: preferences, glow: glow, haptics: haptics)))
             })
+    }
+
+    /// The checks choose Reduce Motion themselves.
+    private func withMotionSetting(_ view: some View) -> some View {
+        #if DEBUG
+            view.environment(\._accessibilityReduceMotion, reducesMotion)
+        #else
+            view
+        #endif
     }
 
     private var reducesMotion: Bool {
@@ -148,7 +158,7 @@ final class OnboardingCoordinator {
         flow?.fly(to: landing)
         hidesLandingIcon = true
         // The desktop comes back as the icon jumps off.
-        try? await Task.sleep(for: .seconds(TourEnding.crouch))
+        try? await Task.sleep(for: .seconds(TourEnding.handOver + TourEnding.crouch))
         guard !Task.isCancelled else { return }
         stage.lift(keepsView: true, front: landingView?.window)
         try? await Task.sleep(for: .seconds(TourEnding.duration - TourEnding.crouch))
