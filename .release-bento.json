@@ -159,6 +159,26 @@
         { "id": "replay", "label": "Replay guides anytime", "kind": "render-float" },
         { "id": "version", "label": "MC-Vector", "kind": "version-lockup" }
       ]
+    },
+    {
+      "version": "0.0.2-beta.7",
+      "date": "2026-12-31",
+      "template": "mcv-beta7-a",
+      "image": "native/.build/release-art/0.0.2-beta.7/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        { "id": "tour", "label": "A light that follows the tour", "kind": "render-beside" },
+        { "id": "plugins", "label": "Icons for installed plugins", "kind": "render-float" },
+        { "id": "suggest", "label": "Liquid Glass editor cards", "kind": "render-float" },
+        { "id": "hover", "label": "Settings explained in place", "kind": "wall-float" },
+        { "id": "blur", "label": "Tabs blur into each other", "kind": "render-peek" },
+        { "id": "unsaved", "label": "Asks before closing", "kind": "render-float" },
+        { "id": "changed", "label": "Asks before overwriting", "kind": "render-float" },
+        { "id": "haptics", "label": "Taps you can feel", "kind": "icon-row" },
+        { "id": "typing", "label": "No crashes while typing", "kind": "icon-row" },
+        { "id": "logs", "label": "Smooth with huge logs", "kind": "icon-row" },
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" }
+      ]
     }
   ]
 }
