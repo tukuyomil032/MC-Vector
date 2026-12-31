@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.0.2-beta.7
+
+### Features
+- light the screen's edge and tap along during the welcome tour (#355)
+
+### Bug Fixes
+- last fixes before native 0.0.2 (#354)
+
 ## v0.0.2-beta.6
 
 ### Features
