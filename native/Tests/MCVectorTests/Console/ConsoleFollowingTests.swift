@@ -41,4 +41,10 @@ struct ConsoleFollowingTests {
         #expect(
             ConsoleFollowing.follows(false, from: place(height: 2000, top: 1300), to: place(height: 2000, top: 1532)))
     }
+
+    @Test func aJumpGoesOnUntilItHoldsOrTheReaderScrolls() {
+        #expect(ConsoleFollowing.jumpsAgain(follows: false, isPositionedByUser: false))
+        #expect(!ConsoleFollowing.jumpsAgain(follows: true, isPositionedByUser: false))
+        #expect(!ConsoleFollowing.jumpsAgain(follows: false, isPositionedByUser: true))
+    }
 }

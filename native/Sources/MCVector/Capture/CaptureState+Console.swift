@@ -35,15 +35,20 @@
                 }
                 scrollConsole(up: 5)
                 try? await Task.sleep(for: pace)
+                let trail = Task { await consoleTrail(for: .milliseconds(500) + pace * 4) }
                 ConsoleView.captureAction = .jumpLatest
                 for _ in 0..<4 {
                     runtime.appendForCapture(serverID: server, text: paperLines[27])
                     try? await Task.sleep(for: pace)
                 }
                 try? await Task.sleep(for: .milliseconds(500))
+                signal("[e2e] console, round \(round), jump: \(await trail.value)")
                 let below = distanceBelowConsole() ?? .infinity
                 check("console, round \(round): follows", below < 8, "\(Int(below)) pt below")
             }
+
+            // A stress run repeats only the jumps.
+            if rounds > 3 { return }
 
             ConsoleView.captureAction = .openSearch("spark")
             await checkConsole("search", atEnd: nil)
@@ -114,6 +119,20 @@
         private static func distanceBelowConsole() -> CGFloat? {
             guard let log = consoleScrollView(), let document = log.documentView else { return nil }
             return document.frame.height - log.contentView.bounds.maxY
+        }
+
+        /// Every place the log was in, with the time in ms and "+" while it follows new lines.
+        private static func consoleTrail(for duration: Duration) async -> String {
+            let start = ContinuousClock.now
+            var places: [String] = []
+            var last = ""
+            while ContinuousClock.now - start < duration {
+                let place = consolePlace() + (ConsoleView.captureFollows ? "+" : "")
+                if place != last { places.append("\(Int((ContinuousClock.now - start) / .milliseconds(1))):\(place)") }
+                last = place
+                try? await Task.sleep(for: .milliseconds(8))
+            }
+            return places.joined(separator: " ")
         }
 
         /// The log's height and how much of it is below the visible part.

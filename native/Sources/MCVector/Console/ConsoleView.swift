@@ -32,6 +32,8 @@ struct ConsoleView: View {
     @State private var jumpRequest = 0
     /// Jumps to the bottom edge: scrollTo(id) misses lazy rows not laid out yet.
     @State private var logPosition = ScrollPosition(idType: Int.self)
+    /// Sees to it that a jump ends in following new lines.
+    @State private var landing: Task<Void, Never>?
 
     static let maxPins = ConsoleFilter.maxPins
 
@@ -84,6 +86,9 @@ struct ConsoleView: View {
             /// Presses the jump button.
             case jumpLatest
         }
+
+        /// Whether the console last thought it stays at the newest line.
+        static var captureFollows = true
 
         static var captureAction: CaptureAction? {
             didSet { NotificationCenter.default.post(name: .consoleCaptureAction, object: nil) }
@@ -361,7 +366,22 @@ struct ConsoleView: View {
         .background(.quaternary.opacity(0.4))
     }
 
-    // MARK: Log
+}
+
+// MARK: Log
+
+extension ConsoleView {
+    /// A line that arrives just as the jump gets to the end can leave the log behind: the scroll
+    /// anchor does not hold yet. Then it goes on to the end, unless the reader scrolls.
+    private func land() async {
+        for _ in 0..<ConsoleFollowing.landingTries {
+            try? await Task.sleep(for: ConsoleFollowing.landingPause)
+            guard !Task.isCancelled,
+                ConsoleFollowing.jumpsAgain(follows: isAtBottom, isPositionedByUser: logPosition.isPositionedByUser)
+            else { return }
+            logPosition.scrollTo(edge: .bottom)
+        }
+    }
 
     private var logArea: some View {
         let visible = visibleEntries
@@ -402,6 +422,9 @@ struct ConsoleView: View {
             } action: { old, new in
                 let follows = ConsoleFollowing.follows(isAtBottom, from: old, to: new)
                 if follows != isAtBottom { isAtBottom = follows }
+                #if DEBUG
+                    Self.captureFollows = follows
+                #endif
             }
             .onChange(of: scrollTarget) { _, target in
                 if let target { withAnimation { proxy.scrollTo(target, anchor: .center) } }
@@ -417,7 +440,10 @@ struct ConsoleView: View {
             }
             .onChange(of: jumpRequest) {
                 withAnimation { logPosition.scrollTo(edge: .bottom) }
+                landing?.cancel()
+                landing = Task { await land() }
             }
+            .onDisappear { landing?.cancel() }
         }
     }
 }
