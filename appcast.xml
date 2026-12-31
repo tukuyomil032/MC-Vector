@@ -7,6 +7,31 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.6</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.6/MC-Vector_Native_0.0.2-beta.6.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.6
+
+### Features
+- capture the guide and beta 6 parts
+- introduce new features once after a stable update (#351)
+- guide new users to their first running server (#350)
+- ship the native app without debug symbols (#349)
+- welcome new and updating users with a tour (#348)
+- explain the proxy network in five moving scenes (#347)
+- polish the existing native screens (#346)
+- use GlassKit 0.2.3 and FilesKit 0.1.2 (#343)
+- groundwork for the welcome tour, guided setup and UI polish (#342)
+- verify the rename selection in the real sheet
+- capture Files and plugin search parts in the background
+
+### Bug Fixes
+- name a backup as the create sheet says (#352)
+- start the core in the local URL file test</description>
+    <pubDate>Thu, 31 Dec 2026 02:43:27 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.6/MC-Vector_Native_0.0.2-beta.6.zip" sparkle:version="1195" sparkle:shortVersionString="0.0.2-beta.6" length="44785283" type="application/octet-stream" sparkle:edSignature="yZJOIMZOuMKMipmpVDwsynS1OR0Ff3jBVRf+jTQjY8mhq0TawqtaNIH+fHr3lYUVa2CxMfd6R/aDBAW0p/78Bg==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.5</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.5/MC-Vector_Native_0.0.2-beta.5.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.5
