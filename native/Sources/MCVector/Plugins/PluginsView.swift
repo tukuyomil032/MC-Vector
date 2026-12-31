@@ -47,15 +47,16 @@ struct PluginsView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             Divider()
-            Group {
+            ZStack {
                 switch model.tab {
-                case .browse: browse
-                case .installed: installedList
+                case .browse: browse.geometryGroup().transition(.opacity)
+                case .installed: installedList.geometryGroup().transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.opacity)
         }
+        // The two change places, search field included, behind the same blur as the sidebar's.
+        .glassBlurPulse(model.tab, hold: 0.12, radius: 10)
         .animation(Motion.standard, value: model.tab)
         .animation(Motion.standard, value: model.bulk != nil)
         // The view and source switches are the system segmented control in the window toolbar
@@ -75,6 +76,7 @@ struct PluginsView: View {
             .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
         }
         .task { await loadInitial() }
+        .task(id: model.installedProjects) { await model.loadIcons(of: model.installedProjects) }
         .sheet(item: $model.pendingInstall) { pending in
             PluginInstallSheet(model: model, pending: pending)
         }
@@ -387,11 +389,15 @@ extension PluginsView {
         case .loaded:
             List(model.visibleInstalled) { item in
                 InstalledRow(
-                    item: item, progress: model.updating[item.id], isBusy: model.bulk != nil,
+                    item: item, iconURL: item.plugin.origin.flatMap { model.iconURL(for: $0.project) },
+                    isEnabled: model.isEnabled(item), progress: model.updating[item.plugin.fileName],
+                    isBusy: model.bulk != nil,
                     toggle: { Task { await model.toggle(item, feedback: feedback) } },
                     update: { Task { await model.update(item, feedback: feedback) } }
                 )
                 .contextMenu { installedMenu(item) }
+                // Otherwise the line under a row starts at its status, far on the right.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
             .listStyle(.inset)
             .animation(Motion.standard, value: model.visibleInstalled)
@@ -410,6 +416,7 @@ extension PluginsView {
         ) {
             Task { await model.toggle(item, feedback: feedback) }
         }
+        .disabled(model.toggling[item.id] != nil)
         Button(L10n.t("native.serverSettings.showInFinder"), systemImage: "folder") {
             NSWorkspace.shared.activateFileViewerSelecting([model.fileURL(item)])
         }
@@ -417,6 +424,7 @@ extension PluginsView {
         Button(L10n.t("plugins.browser.uninstall"), systemImage: "trash", role: .destructive) {
             pendingUninstall = item
         }
+        .disabled(model.toggling[item.id] != nil)
     }
 }
 

@@ -45,6 +45,13 @@ final class EditorDocument {
     private(set) var mixedLineEndings = false
     /// Validation problems, refreshed shortly after each edit.
     var diagnostics: [Diagnostic] = []
+    /// The file changed on disk since it was read, and saving would replace that: the
+    /// editor asks. `answerConflict` clears it.
+    private(set) var isAskingAboutConflict = false
+    @ObservationIgnored private var conflictAnswer: CheckedContinuation<ConflictAnswer, Never>?
+
+    enum ConflictAnswer { case overwrite, reload, cancel }
+
     /// ⌘L asked for the Go to Line prompt.
     var isGoToLineRequested = false
 
@@ -111,6 +118,72 @@ final class EditorDocument {
         } catch {
             phase = .failed(error)
         }
+    }
+
+    // MARK: Changes from outside
+
+    private enum Disk {
+        case same
+        /// nil: no longer a text file the editor can open.
+        case changed(TextDocumentInfo?)
+    }
+
+    /// Whether the file still holds what was last read or saved.
+    private func disk() async -> Disk {
+        do throws(CoreError) {
+            let document = try await CoreClient.readTextDocument(serverID: serverID, relative: relativePath)
+            return Self.isSameText(document.text, baseline as String) ? .same : .changed(document)
+        } catch  where ["files.not_text", "files.too_large"].contains(error.code) {
+            return .changed(nil)
+        } catch {
+            // Gone or unreadable: nothing to lose, and saving reports its own error.
+            return .same
+        }
+    }
+
+    /// The core reads every line ending as LF, but the text view can hold a pasted CRLF.
+    nonisolated static func isSameText(_ disk: String, _ text: String) -> Bool {
+        let disk = disk as NSString
+        return disk.isEqual(to: text) || disk.isEqual(to: text.replacingOccurrences(of: "\r\n", with: "\n"))
+    }
+
+    /// Shows what something else wrote to the file, unless there are unsaved edits:
+    /// those stay, and saving asks.
+    func reloadIfUnedited() async {
+        guard isEditable, !isDirty, !isSaving, case .changed(let document) = await disk() else { return }
+        // Typing can start while the file is read.
+        guard !isDirty, !isSaving else { return }
+        await take(document)
+    }
+
+    private func take(_ document: TextDocumentInfo?) async {
+        guard let document, UInt64(document.text.utf8.count) <= Self.maxEditableBytes, let textView,
+            let text = currentText
+        else { return await load() }
+        hasBOM = document.hasBom
+        lineEnding = document.lineEnding
+        mixedLineEndings = document.mixedLineEndings
+        initialText = document.text
+        baseline = document.text as NSString
+        // In place, so the focus stays where it is (often the assistant's text field).
+        let caret = textView.textSelection.location
+        textView.replaceCharacters(in: NSRange(location: 0, length: text.length), with: document.text)
+        textView.textSelection = NSRange(location: min(caret, currentText?.length ?? 0), length: 0)
+        textDidChange()
+    }
+
+    private func askAboutConflict() async -> ConflictAnswer {
+        await withCheckedContinuation { continuation in
+            conflictAnswer = continuation
+            isAskingAboutConflict = true
+        }
+    }
+
+    /// Called by the editor's alert, and with `cancel` when the editor goes away.
+    func answerConflict(_ answer: ConflictAnswer) {
+        isAskingAboutConflict = false
+        conflictAnswer?.resume(returning: answer)
+        conflictAnswer = nil
     }
 
     // MARK: Text view events
@@ -193,13 +266,24 @@ final class EditorDocument {
     // MARK: Saving
 
     /// Writes the text with the file's BOM and line endings. Only a successful
-    /// write updates the saved baseline; on failure the edits stay (FILE-004).
+    /// write updates the saved baseline; on failure the edits stay (FILE-004). When
+    /// the file changed on disk meanwhile, the user decides first.
     @discardableResult
     func save(feedback: FeedbackCenter) async -> Bool {
-        guard isEditable, isDirty, !isSaving, let text = currentText else { return !isDirty }
-        let snapshot = String(text)
+        guard isEditable, isDirty, !isSaving, currentText != nil else { return !isDirty }
         isSaving = true
         defer { isSaving = false }
+        if case .changed(let document) = await disk() {
+            switch await askAboutConflict() {
+            case .overwrite: break
+            case .cancel: return false
+            case .reload:
+                await take(document)
+                return false
+            }
+        }
+        guard let text = currentText else { return false }
+        let snapshot = String(text)
         do throws(CoreError) {
             try await CoreClient.writeTextDocument(
                 serverID: serverID,

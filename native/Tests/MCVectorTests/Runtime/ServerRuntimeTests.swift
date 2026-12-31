@@ -86,6 +86,18 @@ struct ServerRuntimeTests {
         #expect(feedback.modal == nil)
     }
 
+    @Test func aServerCountsAsRestartingWhileItsJavaIsChecked() async throws {
+        _ = try TestCore.dataDirectory()
+        let (runtime, _) = runtime()
+        runtime.setForCapture(serverID: TestCore.serverID, status: "online", lines: [], memory: nil)
+        let first = Task { await runtime.restart(TestCore.serverID) }
+        // It runs up to its first wait, the Java check: a second click now finds it restarting.
+        await Task.yield()
+        #expect(runtime.status(of: TestCore.serverID) == "restarting")
+        await first.value
+        #expect(runtime.status(of: TestCore.serverID) == "online")
+    }
+
     @Test func startWithoutTheEulaAsksForItFirst() async throws {
         _ = try TestCore.dataDirectory()
         let (runtime, _) = runtime()

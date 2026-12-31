@@ -46,6 +46,88 @@
             app.navigate(to: .files)
         }
 
+        /// The main window's red button with unsaved edits, alone and with Settings open (the app
+        /// then goes on running): the window stays and asks, and Cancel keeps the edits.
+        @MainActor
+        static func verifyClosingWithUnsavedEdits(app: AppState, settingsOpen: Bool) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+                return check("close unsaved: main window", false, "none")
+            }
+            FilesView.capturePreset = .init(openFile: "server.properties")
+            FileEditorView.captureScript = .init(type: "x")
+            app.navigate(to: .files)
+            let typed = await waitForCaptureCondition(attempts: 80) { app.hasUnsavedEditor }
+            check("close unsaved: edited", typed)
+            if settingsOpen {
+                app.openSettings(.app(.general))
+                let opened = await waitForCaptureCondition {
+                    NSApp.windows.contains { $0.isVisible && $0 !== main && $0.frame.width > 500 }
+                }
+                check("close unsaved: settings open", opened)
+            }
+            main.performClose(nil)
+            let asked = await waitForCaptureCondition { main.attachedSheet != nil || NSApp.modalWindow != nil }
+            check("close unsaved: asks", asked, "nothing asked")
+            check("close unsaved: window stays", main.isVisible, "the main window is gone")
+            check("close unsaved: edits kept", app.hasUnsavedEditor, "the edits are forgotten")
+            guard settingsOpen else { return }
+            // Alone, giving the edits up would quit; with Settings open only this window closes.
+            press(L10n.t("files.confirm.discardButton"), in: main.attachedSheet)
+            let closed = await waitForCaptureCondition { !main.isVisible }
+            check("close unsaved: discarding closes", closed, "the window is still open")
+        }
+
+        /// The editor's question when the file changed on disk, and Reload.
+        @MainActor
+        static func verifySavingAChangedFile(app: AppState, answers: Bool) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+                return check("changed file: main window", false, "none")
+            }
+            FilesView.capturePreset = .init(openFile: "server.properties")
+            FileEditorView.captureScript = .init(type: "x")
+            app.navigate(to: .files)
+            let typed = await waitForCaptureCondition(attempts: 80) { app.hasUnsavedEditor }
+            check("changed file: edited", typed)
+            let outside = "motd=changed outside\nserver-port=25565\n"
+            guard let file = try? CoreClient.fileEntryURL(serverID: "server-1", relative: "server.properties") else {
+                return check("changed file: path", false)
+            }
+            try? Data(outside.utf8).write(to: file)
+            // Through the question on closing: its Save is followed at once by the next question.
+            main.performClose(nil)
+            _ = await waitForCaptureCondition { main.attachedSheet != nil }
+            press(L10n.t("common.save"), in: main.attachedSheet)
+            let reload = L10n.t("native.files.editor.reload")
+            let asked = await waitForCaptureCondition(attempts: 50) { button(reload, in: main.attachedSheet) != nil }
+            check("changed file: asks before saving", asked, "nothing asked")
+            check(
+                "changed file: suggestions closed",
+                EditorAssistController.current?.textViewForCapture?.isCompletionActive == false)
+            check("changed file: not written yet", (try? String(contentsOf: file, encoding: .utf8)) == outside)
+            guard answers else { return }
+            press(reload, in: main.attachedSheet)
+            let reloaded = await waitForCaptureCondition { !app.hasUnsavedEditor }
+            check("changed file: reloaded", reloaded, "still unsaved")
+            check("changed file: window stays", main.isVisible)
+            check("changed file: kept", (try? String(contentsOf: file, encoding: .utf8)) == outside)
+        }
+
+        @MainActor
+        private static func button(_ title: String, in window: NSWindow?) -> NSButton? {
+            func find(in view: NSView) -> NSButton? {
+                if let button = view as? NSButton, button.title == title { return button }
+                return view.subviews.lazy.compactMap(find).first
+            }
+            return window?.contentView.flatMap(find)
+        }
+
+        @MainActor
+        private static func press(_ title: String, in window: NSWindow?) {
+            let found = button(title, in: window)
+            check("button \(title)", found != nil, "not in the alert")
+            found?.performClick(nil)
+        }
+
         @MainActor
         private static func verifyEditorLimits(server: String) async {
             let listing = (try? await CoreClient.listFiles(serverID: server, relative: "editor")) ?? []

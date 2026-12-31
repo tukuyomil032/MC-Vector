@@ -184,10 +184,13 @@ final class SuggestionViewController: NSViewController, @preconcurrency STComple
         window.invalidateShadow()
     }
 
+    /// Kept for good: measuring with fonts made anew each time crashed inside CoreText now and
+    /// then ("attempt to insert nil object"), also with only the main thread at work.
+    private static let labelFont = NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular)
+    private static let detailFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+
     /// Wide enough for the longest label and its detail, within the limits.
     static func width(for candidates: [CompletionCandidate]) -> CGFloat {
-        let labelFont = NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular)
-        let detailFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let widest =
             candidates.prefix(200).map { candidate in
                 (candidate.label as NSString).size(withAttributes: [.font: labelFont]).width
@@ -231,12 +234,7 @@ struct SuggestionCard: View {
             }
         }
         .frame(width: model.width)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.12))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .editorCardGlass(cornerRadius: 10)
         .animation(Motion.snappy, value: model.selected?.entry?.path)
     }
 
@@ -265,7 +263,7 @@ struct SuggestionRow: View {
             if let detail = candidate.detail {
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.primary.opacity(0.75)) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(.cardDetail)
                     .lineLimit(1)
             }
         }
@@ -313,4 +311,18 @@ struct SuggestionRow: View {
         case .word: .secondary
         }
     }
+}
+
+extension View {
+    /// The Liquid Glass of the cards over the code: suggestions and the hover card.
+    func editorCardGlass(cornerRadius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return clipShape(shape)
+            .glassSurface(shape)
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    /// Small text on those cards. `.secondary` is too faint on glass, in dark and light.
+    static var cardDetail: Color { .primary.opacity(0.75) }
 }

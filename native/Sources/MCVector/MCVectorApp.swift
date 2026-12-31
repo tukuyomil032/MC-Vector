@@ -293,8 +293,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if isQuitting { return .terminateLater }
         if let app, Self.asksToDiscardEdits(hasUnsaved: app.hasUnsavedEditor, isSaving: app.isEditorSaving) {
+            // The edits still count as unsaved: the next question can keep the app open.
             guard QuitConfirmation.discardUnsavedEdits() else { return .terminateCancel }
-            app.hasUnsavedEditor = false
         }
         guard let runtime, Self.asksToStopServers(running: runtime.activeServerIDs.count) else { return .terminateNow }
         guard QuitConfirmation.run() else { return .terminateCancel }

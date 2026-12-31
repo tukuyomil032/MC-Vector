@@ -13,11 +13,13 @@ source "$NATIVE_DIR/scripts/lib/fixture.sh"
 LOCALE=en
 NO_BUILD=0
 ALL=0
+# The checks run with the app's own defaults domain: settings they rely on, for the launch only.
+FIXTURE_ARGS=(-backups.layout cards)
 OFFLINE=0
 # States that reach the internet: real server jar downloads (create) and a
 # real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
 # network states here.
-NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard VERIFY-real-guide)
+NETWORK_IDS=(VERIFY-create-paper VERIFY-create-vanilla VERIFY-create-cancel VERIFY-clicks-plugins VERIFY-real-paper VERIFY-real-paper-dashboard VERIFY-real-guide VERIFY-real-plugins)
 # Shared fixture helper reads FIXTURE.
 # shellcheck disable=SC2034
 FIXTURE=e2e
@@ -121,7 +123,7 @@ for id in "${IDS[@]}"; do
     run_relaunch
   else
     timeout=30
-    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour*|VERIFY-whats-new) timeout=75 ;; VERIFY-guide) timeout=120 ;; esac
+    case "$id" in VERIFY-real-*) timeout=300 ;; VERIFY-tour*|VERIFY-whats-new) timeout=75 ;; VERIFY-guide) timeout=120 ;; VERIFY-console-follow) timeout=60 ;; esac
     if ! launch_fixture "$id" "$data_dir" "$log_file" "$timeout"; then
       reason='App launch failed'
     elif [ "$ready" -ne 1 ]; then

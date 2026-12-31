@@ -181,6 +181,19 @@ struct AppStateTests {
         #expect(app.route == .dashboard)
     }
 
+    @Test func closingTheWindowWaitsForTheUnsavedEditor() {
+        let app = state()
+        var closed = 0
+        app.closeWindow = { closed += 1 }
+        #expect(app.mayCloseWindow())
+        app.hasUnsavedEditor = true
+        #expect(!app.mayCloseWindow())
+        #expect(app.pendingLeave == .closeWindow)
+        app.performLeave(.closeWindow)
+        #expect(closed == 1)
+        #expect(app.mayCloseWindow())
+    }
+
     @Test func selectingTheSameServerAsksNothing() {
         let app = state()
         app.hasUnsavedEditor = true

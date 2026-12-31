@@ -213,8 +213,11 @@ final class UpgradeWizardModel {
     // MARK: Install
 
     func runInstall() async {
-        guard var plan else { return }
+        guard var plan, progress == nil else { return }
         failure = nil
+        // From here on the step shows progress, so the button can't be pressed again.
+        progress = .some(nil)
+        defer { progress = nil }
         // A plan lives a few minutes; the backup may have taken longer.
         if Date.now > preparedAt.addingTimeInterval(TimeInterval(max(plan.expiresInSeconds, 1)) - 5) {
             do {
@@ -230,7 +233,6 @@ final class UpgradeWizardModel {
         }
         let operation = CoreClient.executeServerJarUpgrade(planID: plan.planId)
         install = operation
-        progress = .some(nil)
         phase = .download
         let watcher = Task {
             for await event in operation.progress {
@@ -241,7 +243,6 @@ final class UpgradeWizardModel {
         defer {
             watcher.cancel()
             install = nil
-            progress = nil
             phase = nil
         }
         do {

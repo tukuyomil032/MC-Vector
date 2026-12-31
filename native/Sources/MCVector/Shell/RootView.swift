@@ -56,6 +56,7 @@ struct RootView: View {
             }
         #endif
         .background { GuideAnchor(name: .window, targets: onboarding.guide.targets) }
+        .background { WindowAccessor { MainWindowClosing.install(on: $0, app: app) } }
         .onChange(of: onboarding.guide.sidebarRequests) {
             withAnimation(Motion.standard) { columnVisibility = .all }
         }

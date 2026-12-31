@@ -380,7 +380,7 @@ private struct DotLabelStyle: LabelStyle {
 }
 
 /// Hands the hosting NSWindow to SwiftUI.
-private struct WindowAccessor: NSViewRepresentable {
+struct WindowAccessor: NSViewRepresentable {
     let found: (NSWindow) -> Void
 
     func makeNSView(context: Context) -> NSView {

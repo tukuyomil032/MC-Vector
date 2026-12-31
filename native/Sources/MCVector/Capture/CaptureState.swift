@@ -57,6 +57,10 @@
                 await verifyGuide(app: app, runtime: runtime, isReal: id == "VERIFY-real-guide")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":
                 await verifyButtonClicks(id, app: app, feedback: feedback)
+            case "VERIFY-console-follow":
+                await verifyConsoleFollows(app: app, runtime: runtime)
+            case "VERIFY-real-plugins":
+                await verifyInstalledPlugins(app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
@@ -424,6 +428,17 @@
                 UsersView.captureScript = .init(id: id, action: .addAndShowConsole("Alex"))
                 await startStandIn(runtime: runtime, serverID: "server-1")
                 app.navigate(to: .users)
+            case "FILES-editor-hover-code", "FILES-editor-hover-code-light":
+                // The card over a file full of code, to see what its glass lets through.
+                if id.hasSuffix("light") { NSApp.appearance = NSAppearance(named: .aqua) }
+                let lines = (1...14).map { "level-name=world-\($0) # view-distance=\($0 * 3)" }
+                let text = (["motd=server-1", "server-port=25565"] + lines).joined(separator: "\n")
+                try? await CoreClient.writeTextDocument(
+                    serverID: "server-1", relative: "server.properties",
+                    document: TextDocumentInfo(text: text, hasBom: false, lineEnding: .lf, mixedLineEndings: false))
+                FilesView.capturePreset = .init(openFile: "server.properties")
+                FileEditorView.captureScript = .init(hover: "server-port")
+                app.navigate(to: .files)
             case "FILES-editor-hover-then-suggest":
                 FilesView.capturePreset = .init(openFile: "server.properties")
                 FileEditorView.captureScript = .init(hover: "25565", suggestAfterHover: true)
@@ -482,6 +497,10 @@
                         isDanger: true
                     )
                 }
+            case "VERIFY-close-unsaved", "VERIFY-close-unsaved-settings":
+                await verifyClosingWithUnsavedEdits(app: app, settingsOpen: id.hasSuffix("settings"))
+            case "VERIFY-changed-file", "FILES-editor-changed":
+                await verifySavingAChangedFile(app: app, answers: id.hasPrefix("VERIFY"))
             case "VERIFY-files":
                 await verifyFiles(app: app)
             case "VERIFY-rename":

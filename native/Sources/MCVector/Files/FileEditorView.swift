@@ -36,6 +36,19 @@ struct FileEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+                // On a part of its own: a view shows only one of its alerts.
+                .alert(
+                    L10n.t("native.files.editor.changedOnDiskTitle"),
+                    isPresented: Binding(get: { document.isAskingAboutConflict }, set: { _ in })
+                ) {
+                    Button(L10n.t("native.files.editor.reload")) { document.answerConflict(.reload) }
+                    Button(L10n.t("native.files.editor.overwrite"), role: .destructive) {
+                        document.answerConflict(.overwrite)
+                    }
+                    Button(L10n.t("common.cancel"), role: .cancel) { document.answerConflict(.cancel) }
+                } message: {
+                    Text(L10n.t("native.files.editor.changedOnDiskDescription", ["name": document.fileName]))
+                }
             Divider()
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,7 +72,10 @@ struct FileEditorView: View {
         }
         .onChange(of: document.isDirty) { _, dirty in app.hasUnsavedEditor = dirty }
         .onChange(of: document.isSaving) { _, saving in app.isEditorSaving = saving }
+        // The assistant may have written to the open file.
+        .onChange(of: app.filesRevision[document.serverID]) { Task { await document.reloadIfUnedited() } }
         .onDisappear {
+            document.answerConflict(.cancel)
             app.hasUnsavedEditor = false
             app.isEditorSaving = false
         }
@@ -307,7 +323,8 @@ struct FileEditorView: View {
         static var captureScript: CaptureScript?
 
         private func runCaptureScript() async {
-            guard let script = Self.captureScript, document.isEditable else { return }
+            // Opening can make a second editor that is dropped at once; its task still gets here.
+            guard !Task.isCancelled, let script = Self.captureScript, document.isEditable else { return }
             Self.captureScript = nil
             try? await Task.sleep(for: .milliseconds(900))
             if let text = script.type { await document.typeForCapture(text) }
@@ -326,11 +343,10 @@ struct FileEditorView: View {
     private func finish(_ leave: AppState.PendingLeave) {
         app.hasUnsavedEditor = false
         app.pendingLeave = nil
-        if leave == .closeEditor {
-            close()
-        } else {
-            app.performLeave(leave)
-        }
+        // The edits are saved or given up. The window can still stay open (a running server
+        // asks before quitting), and the editor would then show them as if they were kept.
+        if leave == .closeEditor || leave == .closeWindow { close() }
+        if leave != .closeEditor { app.performLeave(leave) }
     }
 }
 

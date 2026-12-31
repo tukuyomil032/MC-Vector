@@ -126,6 +126,7 @@ private struct GeneralRows: View {
     let category: GeneralSettingsCategory
     let model: GeneralSettingsModel
     @Environment(AppState.self) private var app
+    @Environment(FeedbackCenter.self) private var feedback
     @State private var showsUpgrade = false
     @State private var versionStatus: ServerJarVersionStatus?
     @State private var javaRuntimes: [JavaRuntimeRecord] = []
@@ -537,9 +538,12 @@ extension GeneralRows {
 
     /// Writes the version found in the JAR to the registry.
     private func syncVersion() async {
-        if let status = try? await CoreClient.syncVersionFromJar(serverID: model.serverID) {
+        do {
+            let status = try await CoreClient.syncVersionFromJar(serverID: model.serverID)
             withAnimation(Motion.standard) { versionStatus = status }
             await model.reload()
+        } catch {
+            feedback.showError(L10n.t("native.upgrade.syncFailed"), message: error.uiText)
         }
     }
 

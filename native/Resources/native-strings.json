@@ -725,6 +725,14 @@
     "en": "Zoom Out",
     "ja": "縮小"
   },
+  "native.files.editor.changedOnDiskDescription": {
+    "en": "“{name}” has changed since you opened it, for example by the AI assistant or the server. Overwriting replaces those changes with yours. Reloading discards your unsaved edits.",
+    "ja": "「{name}」は、開いた後に AI アシスタントやサーバーなどが書き換えました。上書きすると、その変更は失われます。読み直すと、保存していない編集は失われます。"
+  },
+  "native.files.editor.changedOnDiskTitle": {
+    "en": "The file was changed outside the editor",
+    "ja": "ファイルがエディターの外で変更されました"
+  },
   "native.files.editor.discardAndQuit": {
     "en": "Discard and Quit",
     "ja": "破棄して終了"
@@ -737,9 +745,17 @@
     "en": "The file is not UTF-8 text, so it cannot be opened in the editor.",
     "ja": "UTF-8 のテキストとして読めないため、エディターでは開けません。"
   },
+  "native.files.editor.overwrite": {
+    "en": "Overwrite",
+    "ja": "上書き"
+  },
   "native.files.editor.quitDescription": {
     "en": "The file open in the editor has changes that are not saved. Quitting now discards them.",
     "ja": "エディターで開いているファイルに、保存していない変更があります。このまま終了すると、変更は失われます。"
+  },
+  "native.files.editor.reload": {
+    "en": "Reload",
+    "ja": "読み直す"
   },
   "native.files.editor.utf8Bom": {
     "en": "UTF-8 with BOM",
@@ -1140,6 +1156,10 @@
   "native.upgrade.changeButton": { "en": "Change Version…", "ja": "バージョンを変更…" },
   "native.upgrade.mismatch": { "en": "The server JAR is {version}.", "ja": "サーバーの JAR は {version} です。" },
   "native.upgrade.syncFromJar": { "en": "Match the JAR", "ja": "JAR に合わせる" },
+  "native.upgrade.syncFailed": {
+    "en": "Could not match the version to the JAR",
+    "ja": "バージョンを JAR に合わせられませんでした"
+  },
   "native.upgrade.title": { "en": "Change Version", "ja": "バージョンの変更" },
   "native.upgrade.stepChoose": { "en": "Choose", "ja": "選ぶ" },
   "native.upgrade.stepInstall": { "en": "Install", "ja": "入れる" },

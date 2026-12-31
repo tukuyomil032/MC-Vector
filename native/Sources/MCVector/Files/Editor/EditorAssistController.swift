@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
+import Combine
 import GlassKit
 import MCVectorEditorKit
 import STAnnotationsPlugin
@@ -37,6 +38,7 @@ final class EditorAssistController: EditorTextViewAssist {
     /// Short messages at the end of lines with a problem.
     private let annotations = DiagnosticAnnotations()
     private var annotationsPlugin: STAnnotationsPlugin?
+    private var sheetObserver: AnyCancellable?
 
     init(document: EditorDocument) {
         self.document = document
@@ -70,7 +72,25 @@ final class EditorAssistController: EditorTextViewAssist {
             textView.addPlugin(plugin)
             annotationsPlugin = plugin
         }
+        // The cards are windows of their own: they would stay bright over a question or a sheet.
+        sheetObserver = NotificationCenter.default.publisher(for: NSWindow.willBeginSheetNotification)
+            .sink { [weak self] notification in
+                MainActor.assumeIsolated {
+                    guard let self, let window = self.textView?.window, notification.object as? NSWindow === window
+                    else { return }
+                    self.closeCards()
+                }
+            }
         scheduleValidation(delay: .zero)
+    }
+
+    /// Closes the suggestion list and the hover card, also ones about to open.
+    private func closeCards() {
+        suggestTask?.cancel()
+        caretTask?.cancel()
+        hoverTask?.cancel()
+        hideHover()
+        if let textView, textView.isCompletionActive { textView.cancelComplete(nil) }
     }
 
     // MARK: Text changes
@@ -463,10 +483,7 @@ final class HoverCardPanel {
             rootView:
                 card
                 .frame(width: 380, alignment: .leading)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.primary.opacity(0.12))
-                }
+                .editorCardGlass(cornerRadius: 9)
         )
         let size = hosting.fittingSize
         let panel = NSPanel(

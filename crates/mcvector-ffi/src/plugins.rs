@@ -617,12 +617,8 @@ pub async fn installed_plugins(
     check_updates: bool,
 ) -> Result<Vec<InstalledPlugin>, FfiError> {
     let (data, registry, operations) = session_handles()?;
-    let _guard = operations
-        .acquire(&server_id, OperationKind::ArtifactInstall)
-        .await
-        .map_err(|error| plugin_error(error, &data))?;
     INSTALLER
-        .installed(&data, &registry, &server_id, check_updates)
+        .installed(&data, &registry, &operations, &server_id, check_updates)
         .await
         .map(|items| {
             items

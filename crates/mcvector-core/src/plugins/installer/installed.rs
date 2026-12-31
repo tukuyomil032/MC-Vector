@@ -1,6 +1,11 @@
 //! Installed artifact inventory, origin tracking, and sequential updates.
 use super::*;
-use std::io::Read;
+use crate::operations::{OperationKind, ServerOperationManager};
+use futures_util::{stream, StreamExt};
+use std::{future::Future, io::Read};
+
+/// Update lookups in flight at once; each one is a network request or two.
+const CONCURRENT_LOOKUPS: usize = 4;
 
 const ORIGINS: &str = ".mcvector-plugin-origins.json";
 
@@ -254,34 +259,73 @@ fn skip(reason: BulkSkipReason) -> BulkItemResult {
     BulkItemResult::Skipped { reason }
 }
 
+async fn installed_with<Lookup, Status>(
+    app_data: &Path,
+    registry: &ServerRegistry,
+    operations: &ServerOperationManager,
+    server_id: &str,
+    lookup: Lookup,
+) -> Result<Vec<InstalledArtifact>, String>
+where
+    Lookup: Fn(VerifiedOrigin, MinecraftServer) -> Status,
+    Status: Future<Output = UpdateStatus>,
+{
+    let guard = operations
+        .acquire(server_id, OperationKind::ArtifactInstall)
+        .await?;
+    let (profile, inventory) = load_inventory(app_data, registry, server_id).await?;
+    drop(guard);
+
+    // Built one by one, run a few at a time, returned in the folder's order.
+    let mut lookups = Vec::with_capacity(inventory.len());
+    for (file_name, origin) in inventory {
+        let status = origin.clone().map(|origin| lookup(origin, profile.clone()));
+        lookups.push(async move {
+            InstalledArtifact {
+                enabled: enabled(&file_name),
+                file_name,
+                origin: origin.map(|value| value.origin),
+                update: match status {
+                    Some(status) => status.await,
+                    None => UpdateStatus::Local,
+                },
+            }
+        });
+    }
+    Ok(stream::iter(lookups)
+        .buffered(CONCURRENT_LOOKUPS)
+        .collect()
+        .await)
+}
+
 impl PluginInstaller {
-    /// Callers hold the server's ArtifactInstall lock while recovering and
-    /// snapshotting its inventory.
+    /// The server's lock is held only while its folder is read. Starting, stopping
+    /// and saving wait for the same lock, so they never wait for the update lookups.
+    /// The files can change during those: the result describes the folder as read.
     pub async fn installed(
         &self,
         app_data: &Path,
         registry: &ServerRegistry,
+        operations: &ServerOperationManager,
         server_id: &str,
         check_updates: bool,
     ) -> Result<Vec<InstalledArtifact>, String> {
-        let (profile, inventory) = load_inventory(app_data, registry, server_id).await?;
-        let mut items = Vec::with_capacity(inventory.len());
-        for (file_name, origin) in inventory {
-            let update = match &origin {
-                Some(origin) if check_updates => lookup_update(origin, &profile)
-                    .await
-                    .unwrap_or(UpdateStatus::Unknown),
-                Some(_) => UpdateStatus::Unknown,
-                None => UpdateStatus::Local,
-            };
-            items.push(InstalledArtifact {
-                enabled: enabled(&file_name),
-                file_name,
-                origin: origin.map(|value| value.origin),
-                update,
-            });
-        }
-        Ok(items)
+        installed_with(
+            app_data,
+            registry,
+            operations,
+            server_id,
+            |origin, profile| async move {
+                if check_updates {
+                    lookup_update(&origin, &profile)
+                        .await
+                        .unwrap_or(UpdateStatus::Unknown)
+                } else {
+                    UpdateStatus::Unknown
+                }
+            },
+        )
+        .await
     }
 
     /// Caller holds the server's ArtifactInstall lock. Only complete artifact
@@ -502,7 +546,13 @@ mod tests {
         write_origins(&plugins, &entries).expect("persist plugin origins");
 
         let items = PluginInstaller::default()
-            .installed(app_data.path(), &registry, &server.id, false)
+            .installed(
+                app_data.path(),
+                &registry,
+                &ServerOperationManager::default(),
+                &server.id,
+                false,
+            )
             .await
             .expect("load installed inventory");
 
@@ -527,6 +577,64 @@ mod tests {
         assert!(tracked.enabled);
         assert!(tracked.origin.is_some());
         assert_eq!(tracked.update, UpdateStatus::Unknown);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn update_lookups_run_together_without_the_servers_lock() {
+        let (app_data, registry, server, plugins) = server_fixture();
+        let names = ["a.jar", "b.jar", "c.jar.disabled"];
+        let mut entries = BTreeMap::new();
+        for name in names {
+            fs::write(plugins.join(name), name).expect("write jar");
+            let sha256 = file_sha256(&plugins.join(name)).unwrap();
+            entries.insert(
+                origin_key(name).to_owned(),
+                verified_origin(name, "modrinth:p:v1", &sha256),
+            );
+        }
+        write_origins(&plugins, &entries).expect("persist plugin origins");
+        let operations = ServerOperationManager::default();
+        // Every lookup waits for the others, so one after another would never end.
+        let together = tokio::sync::Barrier::new(names.len());
+
+        let items = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            installed_with(
+                app_data.path(),
+                &registry,
+                &operations,
+                &server.id,
+                |origin, _| {
+                    let (operations, together, id) = (&operations, &together, &server.id);
+                    async move {
+                        // What starting the server does.
+                        drop(operations.acquire(id, OperationKind::Start).await.unwrap());
+                        together.wait().await;
+                        let ProjectRef::Modrinth { project_id } = origin.origin.project else {
+                            panic!("a Modrinth project");
+                        };
+                        UpdateStatus::Available {
+                            version: project_id,
+                        }
+                    }
+                },
+            ),
+        )
+        .await
+        .expect("the lookups wait for the lock or for each other")
+        .expect("load installed inventory");
+
+        // Each status belongs to its own file, in the folder's order.
+        assert_eq!(items.len(), names.len());
+        for (item, name) in items.iter().zip(names) {
+            assert_eq!(item.file_name, name);
+            assert_eq!(
+                item.update,
+                UpdateStatus::Available {
+                    version: format!("project-{name}")
+                }
+            );
+        }
     }
 
     #[tokio::test(flavor = "current_thread")]

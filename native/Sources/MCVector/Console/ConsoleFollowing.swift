@@ -14,8 +14,15 @@ enum ConsoleFollowing {
         var distanceToEnd: CGFloat { contentHeight - bottom }
     }
 
-    /// React pauses auto-scroll more than 120 px above the bottom.
-    static let reach: CGFloat = 120
+    /// How far from the end still counts as the end. The scroll view keeps the end in view only
+    /// from there (React's 120 px would hide "jump to latest" while new lines run out of view).
+    static let reach: CGFloat = 4
+
+    /// After a jump to the end: how often, and how long after each try, to see whether it holds.
+    static let landingTries = 6
+    static let landingPause = Duration.milliseconds(250)
+
+    static func jumpsAgain(follows: Bool, isPositionedByUser: Bool) -> Bool { !follows && !isPositionedByUser }
 
     static func follows(_ wasFollowing: Bool, from old: Place, to new: Place) -> Bool {
         if new.distanceToEnd < reach { return true }

@@ -213,7 +213,8 @@ private struct UsersCard: View {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(entries, id: \.self) { entry in
+                    ForEach(UsersModel.rows(entries)) { row in
+                        let entry = row.entry
                         let identifier = list.isIP ? (entry.ip ?? "") : entry.name
                         UserRow(
                             entry: entry, isIP: list.isIP,

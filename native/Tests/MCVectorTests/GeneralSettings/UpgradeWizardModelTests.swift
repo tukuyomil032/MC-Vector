@@ -164,6 +164,16 @@ struct UpgradeWizardModelTests {
         #expect(!model.canCancelInstall)
     }
 
+    @Test func aSecondPressDoesNotInstallAgain() async {
+        let model = loaded()
+        // Already over: preparing it again fails, which would show as a failure.
+        model.plan = plan(expiresInSeconds: 1)
+        model.progress = .some(nil)
+        await model.runInstall()
+        #expect(model.failure == nil)
+        #expect(model.progress != nil)
+    }
+
     @Test func cancellingWithNothingRunningChangesNothing() async {
         let model = UpgradeWizardModel(serverID: "s")
         await model.cancelBackup()

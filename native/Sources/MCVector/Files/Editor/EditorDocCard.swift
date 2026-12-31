@@ -30,7 +30,7 @@ struct EditorDocCard: View {
                 Spacer(minLength: 4)
                 Text(entry.type.rawValue)
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.cardDetail)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(.quaternary, in: Capsule())
@@ -79,7 +79,7 @@ struct EditorDocCard: View {
                     fact(L10n.t("native.editor.doc.until")) { Text(until).font(.caption.monospaced()) }
                 }
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.cardDetail)
         }
     }
 
