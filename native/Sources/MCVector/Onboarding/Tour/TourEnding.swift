@@ -52,6 +52,10 @@ struct TourEnding: Equatable {
     static let handOver = 0.1
     static let duration = crouch + hop * Double(hops) + rest * Double(hops - 1) + settle
 
+    /// When it leaves the ground and when it comes down again.
+    static let takeoffs = (0..<hops).map { crouch + (hop + rest) * Double($0) }
+    static let landings = takeoffs.map { $0 + hop }
+
     /// How much of the flying icon is there; all of it by the time it moves.
     static func presence(at time: Double) -> Double { min(max(1 + time / handOver, 0), 1) }
 
