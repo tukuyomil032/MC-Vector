@@ -1,5 +1,5 @@
 {
-  "originHash" : "66611d5a0eed882386d06e844e10cc764597e8624acbe94ab29fd9da9e5ca794",
+  "originHash" : "1cabf8f4e33e72aa73b70eedb830ff1312e3c3a055df0a69672c0bb7edb378ac",
   "pins" : [
     {
       "identity" : "aurora",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tukuyomil032/FilesKit",
       "state" : {
-        "revision" : "e96eb2f2e8840d7dfaec8fcc72ad2c3b0c42e48f",
-        "version" : "0.1.2"
+        "revision" : "3379f663f6924176a7c8878bbfd1f89971933886",
+        "version" : "0.1.3"
       }
     },
     {
