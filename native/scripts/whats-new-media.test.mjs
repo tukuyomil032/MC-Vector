@@ -23,6 +23,13 @@ test('fills in the recordings of one version and leaves the others alone', () =>
   assert.match(ja.video.sha256, /^[0-9a-f]{64}$/);
 });
 
+test('the recordings are on GitHub Pages, in a folder of their version', () => {
+  assert.equal(
+    clipUrl('1.0.0', 'files', 'ja'),
+    'https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/files-ja.mp4',
+  );
+});
+
 test('a complete stable version passes', async () => {
   assert.equal(
     await checkRelease(withMedia(draft(), '0.0.2', read), '0.0.2', published),

@@ -9,7 +9,7 @@
             "title": "Meet the AI assistant.",
             "text": "Say what you need. By default, it asks before it changes anything.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/assistant-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/assistant-en.mp4",
               "size": 684484,
               "sha256": "144f4245fb0c0ff89b7540715d872847c2db95283c62d200670f293ec393f344"
             }
@@ -18,7 +18,7 @@
             "title": "AIアシスタントが仲間入り。",
             "text": "やりたいことを書くだけ。変更の前には、確認が出ます。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/assistant-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/assistant-ja.mp4",
               "size": 656567,
               "sha256": "870104d0e90cd02422ee07d3864ada6d52dbde192601b2a709debe4c41903509"
             }
@@ -30,7 +30,7 @@
             "title": "AI that stays on your Mac.",
             "text": "Apple Intelligence needs no account and no API key.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/apple-intelligence-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/apple-intelligence-en.mp4",
               "size": 489235,
               "sha256": "c53d72642c79c1201e4664772676fb549c255bdc3f93cadabcc6571569303d15"
             }
@@ -39,7 +39,7 @@
             "title": "このMacの中で動くAI。",
             "text": "Apple Intelligenceなら、アカウントもAPIキーもいりません。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/apple-intelligence-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/apple-intelligence-ja.mp4",
               "size": 513974,
               "sha256": "bcd85936ef4b4ffd8146f0e554133e5c87caeec73520e3bbd4a2f546855ab2c9"
             }
@@ -51,7 +51,7 @@
             "title": "A brand-new file browser.",
             "text": "Four views and Quick Look, just as in Finder.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/files-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/files-en.mp4",
               "size": 1199615,
               "sha256": "44f5910ef15066e03c44c8203e043f468e913fe08e62df22530a0e2d675f28e6"
             }
@@ -60,7 +60,7 @@
             "title": "ファイル画面を、一から新しく。",
             "text": "4つの表示とクイックルックで、Finderのように使えます。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/files-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/files-ja.mp4",
               "size": 1161892,
               "sha256": "9b17c1e76a06098dab15518adc68e827a47477641f76e62b6abb3662140274b5"
             }
@@ -72,7 +72,7 @@
             "title": "Know what every setting does.",
             "text": "Suggestions and explanations appear on Liquid Glass.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/editor-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/editor-en.mp4",
               "size": 835472,
               "sha256": "7db1b4191a8a5e8287c1954e69b123cd2ac35ca756f6dfce42b8dc3a425717f5"
             }
@@ -81,7 +81,7 @@
             "title": "設定の意味が、その場でわかる。",
             "text": "入力候補と説明が、Liquid Glassのカードで出ます。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/editor-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/editor-ja.mp4",
               "size": 919322,
               "sha256": "b979aaa59180a9aa791c944e195dfc92855838a23b2d999619f1491427055afb"
             }
@@ -93,7 +93,7 @@
             "title": "Dressed in Liquid Glass.",
             "text": "Buttons, search and cards move as one.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/liquid-glass-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/liquid-glass-en.mp4",
               "size": 1623581,
               "sha256": "c26f0d05969dccc3c10a083e6410421a2e00695a506ab9dcdb83967edb00c089"
             }
@@ -102,7 +102,7 @@
             "title": "Liquid Glassをまとった画面。",
             "text": "ボタンも検索もカードも、なめらかに動きます。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/liquid-glass-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/liquid-glass-ja.mp4",
               "size": 1668817,
               "sha256": "d81563e8601f4b057a83886c4343b034c82fdf9cdbffff0e104c856c173582f3"
             }
@@ -114,7 +114,7 @@
             "title": "Make the toolbar yours.",
             "text": "Put the buttons you use most where you want them.",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/toolbar-en.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/toolbar-en.mp4",
               "size": 556956,
               "sha256": "49c904cb6c913d256f018d1c8c8ea089136436cc760177382b2fb403f0a5b750"
             }
@@ -123,7 +123,7 @@
             "title": "ツールバーを、自分好みに。",
             "text": "よく使うボタンを、好きな順に並べられます。",
             "video": {
-              "url": "https://github.com/tukuyomil032/MC-Vector/releases/download/native-whats-new-1.0.0/toolbar-ja.mp4",
+              "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/toolbar-ja.mp4",
               "size": 575028,
               "sha256": "00b974500a0c01b8bd02310e63d00bbe3090b962b512089af76b6bb5f524a5f2"
             }
