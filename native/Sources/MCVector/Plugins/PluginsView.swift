@@ -47,15 +47,16 @@ struct PluginsView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             Divider()
-            Group {
+            ZStack {
                 switch model.tab {
-                case .browse: browse
-                case .installed: installedList
+                case .browse: browse.geometryGroup().transition(.opacity)
+                case .installed: installedList.geometryGroup().transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.opacity)
         }
+        // The two change places, search field included, behind the same blur as the sidebar's.
+        .glassBlurPulse(model.tab, hold: 0.12, radius: 10)
         .animation(Motion.standard, value: model.tab)
         .animation(Motion.standard, value: model.bulk != nil)
         // The view and source switches are the system segmented control in the window toolbar

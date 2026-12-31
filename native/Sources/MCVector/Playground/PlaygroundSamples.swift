@@ -9,6 +9,7 @@
 
         var body: some View {
             switch state.part {
+            case .pluginsTabs: PluginsTabsSample(state: state)
             case .whatsNew: WhatsNewSample(state: state)
             case .welcomeTour: WelcomeTourSample()
             case .cardTilt: CardTiltSample(state: state)
