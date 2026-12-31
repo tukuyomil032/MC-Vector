@@ -391,6 +391,9 @@ struct ConsoleView: View {
             .simultaneousGesture(TapGesture().onEnded { commandFocusRequest += 1 })
             .defaultScrollAnchor(.top, for: .alignment)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
+            // This alone follows new lines. Scrolling to the end as well, in the update that adds a
+            // line, made SwiftUI lay the log out forever once it overflowed by a few points
+            // (VERIFY-console-follow).
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .onScrollGeometryChange(for: ConsoleFollowing.Place.self) { geometry in
                 .init(
@@ -399,9 +402,6 @@ struct ConsoleView: View {
             } action: { old, new in
                 let follows = ConsoleFollowing.follows(isAtBottom, from: old, to: new)
                 if follows != isAtBottom { isAtBottom = follows }
-            }
-            .onChange(of: visible.last?.id) { _, last in
-                if isAtBottom, let last { proxy.scrollTo(last, anchor: .bottom) }
             }
             .onChange(of: scrollTarget) { _, target in
                 if let target { withAnimation { proxy.scrollTo(target, anchor: .center) } }

@@ -21,9 +21,15 @@ struct ConsoleFollowingTests {
             !ConsoleFollowing.follows(true, from: place(height: 2000, top: 1420), to: place(height: 2000, top: 1400)))
     }
 
-    @Test func aShortWayUpStillFollows() {
+    /// The scroll view no longer keeps the end in view from there, so "jump to latest" must show.
+    @Test func aShortWayUpStopsFollowing() {
         #expect(
-            ConsoleFollowing.follows(true, from: place(height: 2000, top: 1532), to: place(height: 2000, top: 1450)))
+            !ConsoleFollowing.follows(true, from: place(height: 2000, top: 1532), to: place(height: 2000, top: 1450)))
+    }
+
+    @Test func aPointOrTwoOffTheEndStillFollows() {
+        #expect(
+            ConsoleFollowing.follows(true, from: place(height: 2000, top: 1532), to: place(height: 2000, top: 1530)))
     }
 
     @Test func newLinesDoNotPullBackWhoeverScrolledUp() {
@@ -33,6 +39,6 @@ struct ConsoleFollowingTests {
 
     @Test func comingBackToTheEndFollowsAgain() {
         #expect(
-            ConsoleFollowing.follows(false, from: place(height: 2000, top: 1300), to: place(height: 2000, top: 1500)))
+            ConsoleFollowing.follows(false, from: place(height: 2000, top: 1300), to: place(height: 2000, top: 1532)))
     }
 }

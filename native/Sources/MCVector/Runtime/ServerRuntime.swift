@@ -334,9 +334,12 @@ final class ServerRuntime {
             liveStatus[serverID] = status
             memoryBytes[serverID] = memory
             logs[serverID] = []
-            for (text, level) in lines {
-                receive(ConsoleLine(serverId: serverID, generation: 1, text: text, level: level, isStderr: false))
-            }
+            for (text, level) in lines { appendForCapture(serverID: serverID, text: text, level: level) }
+        }
+
+        /// Capture tooling: one more console line.
+        func appendForCapture(serverID: String, text: String, level: LogLevel = .info) {
+            receive(ConsoleLine(serverId: serverID, generation: 1, text: text, level: level, isStderr: false))
         }
     #endif
 }
