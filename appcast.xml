@@ -7,6 +7,35 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 0.0.2-beta.7</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.7/MC-Vector_Native_0.0.2-beta.7.zip</link>
+    <description sparkle:format="markdown">## v0.0.2-beta.7
+
+### Features
+- light the screen&apos;s edge and tap along during the welcome tour
+- show plugin icons in the installed list
+- blur between Browse and Installed
+- draw the editor cards in Liquid Glass
+
+### Bug Fixes
+- keep the console from freezing as its log overflows
+- make a jump to the latest line keep following
+- stop the suggestion list from crashing while typing
+- let servers start while plugin updates are checked
+- keep a plugin&apos;s row and status when it is switched
+- close the editor cards under a question
+- ask before closing the window with unsaved edits
+- ask before overwriting a file changed elsewhere
+- ignore a second restart during the Java check
+- keep user rows in place as the server fills in details
+- install a new server version only once
+- say when matching the version to the JAR fails
+- show one icon as the tour&apos;s icon ducks</description>
+    <pubDate>Thu, 31 Dec 2026 11:56:08 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.7/MC-Vector_Native_0.0.2-beta.7.zip" sparkle:version="1198" sparkle:shortVersionString="0.0.2-beta.7" length="45029868" type="application/octet-stream" sparkle:edSignature="Q+4eweOKdYF7WSOhjTjolPNj2pQm+kk7nutJkd8Vdbmd5e5OZBnUL9SOfSJNCEvpiqofGkCVSe0JcEVRdBj6DQ==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.6</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.6/MC-Vector_Native_0.0.2-beta.6.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.6
