@@ -46,6 +46,53 @@
             app.navigate(to: .files)
         }
 
+        /// The main window's red button with unsaved edits, alone and with Settings open (the app
+        /// then goes on running): the window stays and asks, and Cancel keeps the edits.
+        @MainActor
+        static func verifyClosingWithUnsavedEdits(app: AppState, settingsOpen: Bool) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+                return check("close unsaved: main window", false, "none")
+            }
+            FilesView.capturePreset = .init(openFile: "server.properties")
+            FileEditorView.captureScript = .init(type: "x")
+            app.navigate(to: .files)
+            let typed = await waitForCaptureCondition(attempts: 80) { app.hasUnsavedEditor }
+            check("close unsaved: edited", typed)
+            if settingsOpen {
+                app.openSettings(.app(.general))
+                let opened = await waitForCaptureCondition {
+                    NSApp.windows.contains { $0.isVisible && $0 !== main && $0.frame.width > 500 }
+                }
+                check("close unsaved: settings open", opened)
+            }
+            main.performClose(nil)
+            let asked = await waitForCaptureCondition { main.attachedSheet != nil || NSApp.modalWindow != nil }
+            check("close unsaved: asks", asked, "nothing asked")
+            check("close unsaved: window stays", main.isVisible, "the main window is gone")
+            check("close unsaved: edits kept", app.hasUnsavedEditor, "the edits are forgotten")
+            guard settingsOpen else { return }
+            // Alone, giving the edits up would quit; with Settings open only this window closes.
+            press(L10n.t("files.confirm.discardButton"), in: main.attachedSheet)
+            let closed = await waitForCaptureCondition { !main.isVisible }
+            check("close unsaved: discarding closes", closed, "the window is still open")
+        }
+
+        @MainActor
+        private static func button(_ title: String, in window: NSWindow?) -> NSButton? {
+            func find(in view: NSView) -> NSButton? {
+                if let button = view as? NSButton, button.title == title { return button }
+                return view.subviews.lazy.compactMap(find).first
+            }
+            return window?.contentView.flatMap(find)
+        }
+
+        @MainActor
+        private static func press(_ title: String, in window: NSWindow?) {
+            let found = button(title, in: window)
+            check("button \(title)", found != nil, "not in the alert")
+            found?.performClick(nil)
+        }
+
         @MainActor
         private static func verifyEditorLimits(server: String) async {
             let listing = (try? await CoreClient.listFiles(serverID: server, relative: "editor")) ?? []

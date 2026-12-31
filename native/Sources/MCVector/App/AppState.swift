@@ -114,6 +114,8 @@ final class AppState {
         case previousView
         /// The editor's own Close button.
         case closeEditor
+        /// The main window's close button, or ⌘W.
+        case closeWindow
     }
 
     /// The file editor has unsaved changes; switching views or servers asks first.
@@ -122,6 +124,12 @@ final class AppState {
     var isEditorSaving = false
     /// Shown by the editor as the Save / Discard / Cancel alert.
     var pendingLeave: PendingLeave?
+
+    /// Closes the main window; set while it is open.
+    @ObservationIgnored var closeWindow: () -> Void = {}
+
+    /// False while the editor asks about its unsaved changes, or saves.
+    func mayCloseWindow() -> Bool { !holdForUnsavedEditor(.closeWindow) }
 
     /// True when the navigation must wait for the editor.
     private func holdForUnsavedEditor(_ leave: PendingLeave) -> Bool {
@@ -139,6 +147,7 @@ final class AppState {
         case .server(let id): selectServer(id)
         case .previousView: returnToPreviousView()
         case .closeEditor: break
+        case .closeWindow: closeWindow()
         }
     }
 

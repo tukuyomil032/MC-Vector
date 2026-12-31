@@ -307,7 +307,8 @@ struct FileEditorView: View {
         static var captureScript: CaptureScript?
 
         private func runCaptureScript() async {
-            guard let script = Self.captureScript, document.isEditable else { return }
+            // Opening can make a second editor that is dropped at once; its task still gets here.
+            guard !Task.isCancelled, let script = Self.captureScript, document.isEditable else { return }
             Self.captureScript = nil
             try? await Task.sleep(for: .milliseconds(900))
             if let text = script.type { await document.typeForCapture(text) }
@@ -326,11 +327,10 @@ struct FileEditorView: View {
     private func finish(_ leave: AppState.PendingLeave) {
         app.hasUnsavedEditor = false
         app.pendingLeave = nil
-        if leave == .closeEditor {
-            close()
-        } else {
-            app.performLeave(leave)
-        }
+        // The edits are saved or given up. The window can still stay open (a running server
+        // asks before quitting), and the editor would then show them as if they were kept.
+        if leave == .closeEditor || leave == .closeWindow { close() }
+        if leave != .closeEditor { app.performLeave(leave) }
     }
 }
 
