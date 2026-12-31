@@ -21,7 +21,7 @@ path = "src/bin/uniffi-bindgen.rs"
 [dependencies]
 mcvector-core = { path = "../mcvector-core" }
 # "tokio": async exports run on a tokio runtime (`async_runtime = "tokio"`).
-uniffi = { version = "0.32.2", features = ["cli", "tokio"] }
+uniffi = { version = "0.33.0", features = ["cli", "tokio"] }
 tokio = { version = "1", features = ["rt"] }
 uuid = { version = "1", features = ["v4"] }
 
