@@ -67,12 +67,18 @@
             runtime.setForCapture(serverID: server, status: "online", lines: [], memory: nil)
             for _ in 0..<120 { runtime.appendForCapture(serverID: server, text: consoleLine(60)) }
             try? await Task.sleep(for: .seconds(1))
+            // Where the log was at each step, to tell a scroll that did nothing from one undone later.
+            var trail = [consolePlace()]
             scrollConsole(up: 60)
+            trail.append(consolePlace())
             try? await Task.sleep(for: .milliseconds(300))
+            trail.append(consolePlace())
             for _ in 0..<5 {
                 runtime.appendForCapture(serverID: server, text: consoleLine(60))
                 try? await Task.sleep(for: .milliseconds(60))
+                trail.append(consolePlace())
             }
+            signal("[e2e] console, a little scrolled up: \(trail.joined(separator: " > "))")
             await checkConsole("a little scrolled up", atEnd: false)
             ConsoleView.captureAction = .jumpLatest
             await checkConsole("jump to latest", atEnd: true)
@@ -104,6 +110,12 @@
         private static func distanceBelowConsole() -> CGFloat? {
             guard let log = consoleScrollView(), let document = log.documentView else { return nil }
             return document.frame.height - log.contentView.bounds.maxY
+        }
+
+        /// The log's height and how much of it is below the visible part.
+        private static func consolePlace() -> String {
+            guard let log = consoleScrollView(), let document = log.documentView else { return "no log" }
+            return "\(Int(document.frame.height))/\(Int(document.frame.height - log.contentView.bounds.maxY))"
         }
 
         private static func consoleScrollView() -> NSScrollView? {
