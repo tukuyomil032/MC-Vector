@@ -1156,6 +1156,10 @@
   "native.upgrade.changeButton": { "en": "Change Version…", "ja": "バージョンを変更…" },
   "native.upgrade.mismatch": { "en": "The server JAR is {version}.", "ja": "サーバーの JAR は {version} です。" },
   "native.upgrade.syncFromJar": { "en": "Match the JAR", "ja": "JAR に合わせる" },
+  "native.upgrade.syncFailed": {
+    "en": "Could not match the version to the JAR",
+    "ja": "バージョンを JAR に合わせられませんでした"
+  },
   "native.upgrade.title": { "en": "Change Version", "ja": "バージョンの変更" },
   "native.upgrade.stepChoose": { "en": "Choose", "ja": "選ぶ" },
   "native.upgrade.stepInstall": { "en": "Install", "ja": "入れる" },

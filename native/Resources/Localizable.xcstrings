@@ -25683,6 +25683,23 @@
         }
       }
     },
+    "native.upgrade.syncFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not match the version to the JAR"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョンを JAR に合わせられませんでした"
+          }
+        }
+      }
+    },
     "native.upgrade.syncFromJar": {
       "extractionState": "manual",
       "localizations": {
