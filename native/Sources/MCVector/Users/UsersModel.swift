@@ -44,6 +44,24 @@ final class UsersModel {
         }
     }
 
+    struct Row: Identifiable {
+        let id: String
+        let entry: PlayerEntry
+    }
+
+    /// The entries with an identity that lasts. A running server writes the file again with its
+    /// own dates and levels, and the row must stay the same one through that.
+    nonisolated static func rows(_ entries: [PlayerEntry]) -> [Row] {
+        var seen: [String: Int] = [:]
+        return entries.map { entry in
+            let key = entry.ip ?? entry.name.lowercased()
+            let count = seen[key, default: 0]
+            seen[key] = count + 1
+            // The same name can be there twice, with its offline and its online UUID.
+            return Row(id: count == 0 ? key : "\(key)#\(count)", entry: entry)
+        }
+    }
+
     func reload() async {
         if !hasLoaded { load = .loading }
         do {

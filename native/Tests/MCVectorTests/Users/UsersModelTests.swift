@@ -369,3 +369,31 @@ struct UsersModelTests {
         }
     }
 }
+
+@Suite("UsersModel rows")
+struct UsersModelRowTests {
+    private func player(
+        _ name: String, uuid: String? = nil, level: UInt8? = nil, created: String? = nil, ip: String? = nil
+    ) -> PlayerEntry {
+        PlayerEntry(
+            uuid: uuid, name: name, level: level, created: created, source: nil, expires: nil, reason: nil, ip: ip,
+            bypassesPlayerLimit: nil)
+    }
+
+    @Test func aRowStaysTheSameWhenTheServerWritesItAgain() {
+        let saved = UsersModel.rows([player("Alex", level: 4)])
+        let written = UsersModel.rows([player("Alex", uuid: "u", level: 3, created: "2026-12-31 10:00:00 +0900")])
+        #expect(saved.map(\.id) == written.map(\.id))
+    }
+
+    @Test func addressesAreToldApartAndNotByTheirName() {
+        let rows = UsersModel.rows([player("unknown", ip: "10.0.0.1"), player("unknown", ip: "10.0.0.2")])
+        #expect(rows.map(\.id) == ["10.0.0.1", "10.0.0.2"])
+    }
+
+    @Test func aNameThatIsThereTwiceHasTwoRows() {
+        let rows = UsersModel.rows([player("Alex", uuid: "a"), player("alex", uuid: "b")])
+        #expect(Set(rows.map(\.id)).count == 2)
+        #expect(rows.map(\.entry.uuid) == ["a", "b"])
+    }
+}
