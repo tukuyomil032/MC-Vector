@@ -33,7 +33,7 @@ let package = Package(
         ),
         // GlassKit and FilesKit are 0.x, so minor releases may break compatibility.
         .package(url: "https://github.com/tukuyomil032/GlassKit", .upToNextMinor(from: "0.2.4")),
-        .package(url: "https://github.com/tukuyomil032/FilesKit", .upToNextMinor(from: "0.1.2")),
+        .package(url: "https://github.com/tukuyomil032/FilesKit", .upToNextMinor(from: "0.1.3")),
         // The light around the screen in the welcome tour. Its shader is compiled ahead of time.
         .package(url: "https://github.com/tornikegomareli/Aurora", exact: "0.5.2"),
     ],
