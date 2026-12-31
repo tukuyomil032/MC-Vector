@@ -18,6 +18,15 @@ struct TourEndingTests {
         #expect(ending.pose(at: -1) == ending.pose(at: 0))
     }
 
+    @Test("It is there in full before it moves, so that two different icons never show")
+    func handsOver() {
+        #expect(TourEnding.presence(at: -TourEnding.handOver) == 0)
+        #expect(TourEnding.presence(at: 0) == 1)
+        for time in stride(from: -TourEnding.handOver, through: 0, by: 0.01) {
+            #expect(ending.pose(at: time) == ending.pose(at: 0))
+        }
+    }
+
     @Test("It ends exactly on the icon of the About page")
     func end() {
         let expected = TourEnding.Pose(center: CGPoint(x: 956, y: 316), size: 112, landed: 1)

@@ -148,7 +148,7 @@ final class OnboardingCoordinator {
         flow?.fly(to: landing)
         hidesLandingIcon = true
         // The desktop comes back as the icon jumps off.
-        try? await Task.sleep(for: .seconds(TourEnding.crouch))
+        try? await Task.sleep(for: .seconds(TourEnding.handOver + TourEnding.crouch))
         guard !Task.isCancelled else { return }
         stage.lift(keepsView: true, front: landingView?.window)
         try? await Task.sleep(for: .seconds(TourEnding.duration - TourEnding.crouch))

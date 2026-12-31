@@ -49,8 +49,8 @@ struct TourView: View {
                 VStack(spacing: 0) {
                     hero(layout)
                         .opacity(flow.landing == nil ? 1 : 0)
-                        // Only once the flying icon is there in full.
-                        .animation(.linear(duration: 0.05).delay(0.12), value: flow.landing)
+                        // Only once the flying icon is there in full, and before it moves.
+                        .animation(.linear(duration: 0.01).delay(TourEnding.handOver), value: flow.landing)
                     Group {
                         words(layout.unit)
                         settings(layout.unit)
