@@ -3,10 +3,25 @@
 ## v0.0.2-beta.7
 
 ### Features
-- light the screen's edge and tap along during the welcome tour (#355)
+- light the screen's edge and tap along during the welcome tour
+- show plugin icons in the installed list
+- blur between Browse and Installed
+- draw the editor cards in Liquid Glass
 
 ### Bug Fixes
-- last fixes before native 0.0.2 (#354)
+- keep the console from freezing as its log overflows
+- make a jump to the latest line keep following
+- stop the suggestion list from crashing while typing
+- let servers start while plugin updates are checked
+- keep a plugin's row and status when it is switched
+- close the editor cards under a question
+- ask before closing the window with unsaved edits
+- ask before overwriting a file changed elsewhere
+- ignore a second restart during the Java check
+- keep user rows in place as the server fills in details
+- install a new server version only once
+- say when matching the version to the JAR fails
+- show one icon as the tour's icon ducks
 
 ## v0.0.2-beta.6
 
