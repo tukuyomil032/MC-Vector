@@ -3,6 +3,7 @@
 #if DEBUG
     import AppKit
     import QuartzCore
+    import SwiftUI
 
     /// Where a pointer is on its way from one place to another: a slight arc, quick in the
     /// middle, with a long soft stop, as a calm hand moves a mouse.
@@ -31,6 +32,12 @@
         private var entered: Set<ObjectIdentifier> = []
         /// In screen coordinates, from the bottom left.
         private(set) var position: CGPoint
+        /// A popover that takes the events while it is open.
+        var popover: NSWindow?
+        /// Whether the app is told that the mouse button is down.
+        private var isHolding = false
+        /// What is being dragged.
+        private var picture: NSView?
 
         init(over main: NSWindow, at start: CGPoint) {
             self.main = main
@@ -57,6 +64,8 @@
             let tip = NSCursor.arrow.hotSpot
             layer.anchorPoint = CGPoint(x: tip.x / image.size.width, y: 1 - tip.y / image.size.height)
             layer.opacity = 0
+            // Above a picture that is being dragged.
+            layer.zPosition = 1
             view.layer?.addSublayer(layer)
             place(start)
             panel.orderFront(nil)
@@ -79,6 +88,12 @@
             if let method = class_getClassMethod(NSEvent.self, #selector(getter: NSEvent.mouseLocation)) {
                 method_setImplementation(method, imp_implementationWithBlock(onScreen))
             }
+            let buttons: @convention(block) (AnyObject) -> Int = { [weak self] _ in
+                MainActor.assumeIsolated { self?.isHolding == true ? 1 : 0 }
+            }
+            if let method = class_getClassMethod(NSEvent.self, #selector(getter: NSEvent.pressedMouseButtons)) {
+                method_setImplementation(method, imp_implementationWithBlock(buttons))
+            }
         }
 
         func close() { panel.orderOut(nil) }
@@ -91,7 +106,7 @@
         }
 
         /// Moves to a place on screen, one step per frame of the display.
-        func move(to target: CGPoint, seconds: Double) async {
+        func move(to target: CGPoint, seconds: Double, onStep: ((CGPoint) -> Void)? = nil) async {
             let path = FilmPointerPath(from: position, to: target)
             let start = CACurrentMediaTime()
             let frames = FrameTicks(screen: main.screen)
@@ -99,7 +114,7 @@
             for await _ in frames.ticks {
                 let share = (CACurrentMediaTime() - start) / seconds
                 place(path.point(at: share))
-                send(.mouseMoved, to: window)
+                if let onStep { onStep(position) } else { send(.mouseMoved, to: window) }
                 if share >= 1 { break }
             }
         }
@@ -125,14 +140,42 @@
             }
         }
 
-        /// The window that takes the events: the sheet while there is one.
-        private var window: NSWindow { main.attachedSheet ?? main }
+        /// Presses the mouse button for a drag, or lets it go.
+        func hold(_ isDown: Bool) {
+            isHolding = isDown
+            press(isDown)
+        }
+
+        /// Shows what is being dragged under the pointer.
+        func show(picture: some View) {
+            let host = NSHostingView(rootView: picture)
+            host.frame = CGRect(origin: .zero, size: host.fittingSize)
+            panel.contentView?.addSubview(host)
+            self.picture = host
+            place(position)
+        }
+
+        func hidePicture() {
+            picture?.removeFromSuperview()
+            picture = nil
+        }
+
+        /// The window that takes the events: the popover or the sheet while there is one.
+        private var window: NSWindow {
+            if let popover, popover.isVisible { return popover }
+            return main.attachedSheet ?? main
+        }
 
         private func place(_ point: CGPoint) {
             position = point
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            layer.position = CGPoint(x: point.x - panel.frame.minX, y: point.y - panel.frame.minY)
+            let spot = CGPoint(x: point.x - panel.frame.minX, y: point.y - panel.frame.minY)
+            layer.position = spot
+            if let picture {
+                picture.setFrameOrigin(
+                    CGPoint(x: spot.x - picture.frame.width / 2, y: spot.y - picture.frame.height / 2))
+            }
             CATransaction.commit()
         }
 

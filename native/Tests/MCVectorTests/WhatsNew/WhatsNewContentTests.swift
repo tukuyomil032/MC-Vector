@@ -47,6 +47,23 @@ struct WhatsNewContentTests {
         _ = try WhatsNewContent.releases(from: Data(contentsOf: file))
     }
 
+    @Test("Version 1.0.0 presents its six features in both languages, each with its own film")
+    func firstStableVersion() throws {
+        let file = TestDirectory.nativeDirectory.appending(path: "Resources/whats-new.json")
+        let releases = try WhatsNewContent.releases(from: Data(contentsOf: file))
+        let release = try #require(releases.first { $0.version == AppVersion("1.0.0") })
+        #expect(
+            release.features.map(\.id)
+                == ["assistant", "apple-intelligence", "files", "editor", "liquid-glass", "toolbar"])
+        for feature in release.features {
+            for language in ["en", "ja"] {
+                let words = feature.words(language: language)
+                #expect(!words.title.isEmpty && !words.text.isEmpty)
+                #expect(words.video.url.lastPathComponent == "\(feature.id)-\(language).mp4")
+            }
+        }
+    }
+
     @Test("Without the file there is nothing to show")
     func missing() throws {
         let folder = try TestDirectory.make("no-whats-new")

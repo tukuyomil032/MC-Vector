@@ -9,6 +9,9 @@
     /// The scenes that `scripts/tour-videos.sh` records for the welcome tour: the app's real
     /// screens at work on a throwaway server, and a drawn pointer that really clicks.
     extension CaptureState {
+        /// The welcome tour's loops, and the ones of the new features.
+        static func isFilm(_ id: String) -> Bool { id.hasPrefix("TOURFILM-") || id.hasPrefix("NEWFILM-") }
+
         static func showFilm(_ id: String, app: AppState, runtime: ServerRuntime, assistant: AssistantPresentation)
             async
         {
@@ -27,11 +30,7 @@
                     PluginsPaging.storageKey: PluginsPaging.infinite.rawValue,
                     BackupsLayout.storageKey: BackupsLayout.cards.rawValue, "AppleShowScrollBars": "WhenScrolling",
                     FilesPreferences().showsHiddenKey: false,
-                    // The view buttons stay side by side at this width with fewer buttons next to them.
-                    "files.toolbar.layout": [
-                        "back", "forward", "flex", "icons", "list", "columns", "gallery", "space-1", "new", "space-2",
-                        "finder",
-                    ],
+                    "files.toolbar.layout": filesToolbar(of: id),
                     // Without it the window takes on the wallpaper's color.
                     "AppleReduceDesktopTinting": true,
                 ].merging(UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)) { film, _ in film
@@ -69,8 +68,19 @@
                 assistant.isOpen = true
                 Task { await filmAssistant(server.id, app: app, assistant: assistant, in: main) }
             default:
-                signal("[capture] unknown film: \(id)")
+                if !showWhatsNewFilm(id, app: app, assistant: assistant, in: main, server: server.id) {
+                    signal("[capture] unknown film: \(id)")
+                }
             }
+        }
+
+        /// The view buttons stay side by side at this width with fewer buttons next to them.
+        private static func filesToolbar(of id: String) -> [String] {
+            let views = ["icons", "list", "columns", "gallery"]
+            // The window of the new features covers the upper corners: the buttons are in the middle.
+            if id == "NEWFILM-toolbar" { return ["flex"] + views + ["space-1", "new", "space-2", "trash"] }
+            if id.hasPrefix("NEWFILM-") { return ["flex"] + views + ["space-1", "quicklook", "info"] }
+            return ["back", "forward", "flex"] + views + ["space-1", "new", "space-2", "finder"]
         }
 
         /// Searches Modrinth for WorldEdit and installs it into the throwaway server, for real.

@@ -14,12 +14,13 @@ import { isPrerelease, normalizeVersion } from '../../scripts/release-version.mj
 
 const CONTENT = fileURLToPath(new URL('../Resources/whats-new.json', import.meta.url));
 const LANGUAGES = ['en', 'ja'];
-const DOWNLOADS = 'https://github.com/tukuyomil032/MC-Vector/releases/download';
+// The gh-pages branch, next to the update feeds; a release keeps the files it finds there.
+const PAGES = 'https://tukuyomil032.github.io/MC-Vector';
 
-export const mediaTag = (version) => `native-whats-new-${version}`;
+export const mediaFolder = (version) => `whats-new/${version}`;
 
 export const clipUrl = (version, id, language) =>
-  `${DOWNLOADS}/${mediaTag(version)}/${id}-${language}.mp4`;
+  `${PAGES}/${mediaFolder(version)}/${id}-${language}.mp4`;
 
 export function describe(data) {
   return { size: data.length, sha256: createHash('sha256').update(data).digest('hex') };
@@ -127,7 +128,7 @@ async function main([command, requested, folder]) {
     const filled = withMedia(content, version, (name) => readFileSync(join(folder, name)));
     writeFileSync(CONTENT, `${JSON.stringify(filled, null, 2)}\n`);
     process.stdout.write(
-      `Wrote ${CONTENT}.\nPublish the files as the prerelease ${mediaTag(version)}.\n`,
+      `Wrote ${CONTENT}.\nPublish the files in ${mediaFolder(version)} on the gh-pages branch.\n`,
     );
   } else {
     throw new Error('Usage: whats-new-media.mjs write <version> <folder> | check <version>');

@@ -67,13 +67,8 @@
 
         /// Opens a folder, then looks at the same files in other ways.
         static func filmFiles(_ files: FilesModel, in main: NSWindow) async {
-            // The clicks on the view buttons are remembered; whoever uses this Mac keeps their own.
-            let remembered = UserDefaults.standard.dictionaryRepresentation().filter { $0.key.hasPrefix("files.view") }
-            defer {
-                for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("files.view") {
-                    UserDefaults.standard.set(remembered[key], forKey: key)
-                }
-            }
+            let remembered = rememberedFilesViews()
+            defer { restoreFilesViews(remembered) }
             await pause(2)
             let area = corner(of: main)
             let pointer = pointer(in: main, at: CGPoint(x: area.midX + 60, y: area.minY + 70))
@@ -119,6 +114,17 @@
                 await pause(0.8)
                 pointer.fade(in: false)
                 await pause(0.4)
+            }
+        }
+
+        /// The clicks on the view buttons are remembered; whoever uses this Mac keeps their own.
+        static func rememberedFilesViews() -> [String: Any] {
+            UserDefaults.standard.dictionaryRepresentation().filter { $0.key.hasPrefix("files.view") }
+        }
+
+        static func restoreFilesViews(_ remembered: [String: Any]) {
+            for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("files.view") {
+                UserDefaults.standard.set(remembered[key], forKey: key)
             }
         }
 
@@ -287,7 +293,7 @@
         }
 
         @available(macOS 26, *)
-        private static func conversation(
+        static func conversation(
             _ serverID: String, assistant: AssistantPresentation
         ) async -> AssistantSession? {
             for _ in 0..<200 {
@@ -338,6 +344,6 @@
     }
 
     extension CGRect {
-        fileprivate var center: CGPoint { CGPoint(x: midX, y: midY) }
+        var center: CGPoint { CGPoint(x: midX, y: midY) }
     }
 #endif

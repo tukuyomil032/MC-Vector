@@ -20,6 +20,9 @@ struct WhatsNewCard: View {
     static let width: CGFloat = 760
     /// With the words below, the card fits the space a 1024 × 768 screen leaves.
     static let filmHeight: CGFloat = 446
+    /// The recordings are a little taller than the space for them: the rest is cut off at the
+    /// bottom, where they fade anyway, so that the toolbar at their top stays whole.
+    static let recordingHeight = (width * TourLayout.film.height / TourLayout.film.width).rounded()
     static let shade = Color(white: 0.10)
 
     init(version: String, items: [WhatsNewItem], changes: URL?, onClose: @escaping () -> Void) {
@@ -89,6 +92,8 @@ struct WhatsNewCard: View {
             .id(pager.index)
             .transition(.opacity)
         }
+        .frame(width: Self.width, height: Self.recordingHeight)
+        .frame(height: Self.filmHeight, alignment: .top)
         .accessibilityHidden(true)
     }
 

@@ -4,7 +4,8 @@
 # Records the loops of the welcome tour from the debug app and writes them to
 # native/Resources/Tour/<scene>-<locale>.mp4. Only the app's own windows are recorded.
 #
-# Usage: native/scripts/tour-videos.sh [--locale en|ja] [--no-build] [<scene>...]
+# Usage: native/scripts/tour-videos.sh [--locale en|ja] [--no-build] [--whats-new <version>] [<scene>...]
+# --whats-new records the new features of a version into native/.build/whats-new/<version> instead.
 # TOUR_PRESET=ultrafast encodes quickly, for a look at a scene that is still being worked on.
 # Requires: ffmpeg, java and jq (the server scene), Screen Recording permission for the terminal running this script.
 set -euo pipefail
@@ -19,18 +20,26 @@ source "$NATIVE_DIR/scripts/lib/log.sh"
 
 LOCALES=(ja en)
 NO_BUILD=0
+WHATS_NEW=""
 SCENES=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --locale) LOCALES=("${2:-}"); shift ;;
     --no-build) NO_BUILD=1 ;;
-    -h|--help) sed -n '3,11p' "$0"; exit 0 ;;
+    --whats-new)
+      WHATS_NEW="${2:-}"
+      [[ "$WHATS_NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { log_fail "--whats-new needs a version such as 1.0.0"; exit 2; }
+      shift ;;
+    -h|--help) sed -n '3,12p' "$0"; exit 0 ;;
     -*) log_fail "Unknown option: $1"; exit 2 ;;
     *) SCENES+=("$1") ;;
   esac
   shift
 done
-[ "${#SCENES[@]}" -gt 0 ] || SCENES=(server plugins files editor backups assistant)
+if [ "${#SCENES[@]}" -eq 0 ]; then
+  SCENES=(server plugins files editor backups assistant)
+  [ -z "$WHATS_NEW" ] || SCENES=(assistant apple-intelligence files editor liquid-glass toolbar)
+fi
 command -v ffmpeg >/dev/null || { log_fail "ffmpeg is not installed"; exit 1; }
 
 setup_build_env
@@ -40,6 +49,12 @@ APP="$BUILD_DIR/app/MC-Vector Native.app"
 EXE="$APP/Contents/MacOS/MCVector"
 RAW_DIR="$BUILD_DIR/tour-videos"
 OUT_DIR="$NATIVE_DIR/Resources/Tour"
+FILM=TOURFILM
+if [ -n "$WHATS_NEW" ]; then
+  FILM=NEWFILM
+  RAW_DIR="$BUILD_DIR/whats-new/$WHATS_NEW/raw"
+  OUT_DIR="$BUILD_DIR/whats-new/$WHATS_NEW"
+fi
 RECORDER="$BUILD_DIR/tools/tour-record"
 mkdir -p "$RAW_DIR" "$OUT_DIR" "$BUILD_DIR/tools" "$BUILD_DIR/logs"
 
@@ -104,9 +119,12 @@ fi
 
 # Everything is recorded first: encoding at the same time would make the app drop frames.
 ENCODES=()
+APP_ARGS=("${FIXTURE_ARGS[@]}")
 for LOCALE in "${LOCALES[@]}"; do
+  # What macOS draws, such as Quick Look, follows the Mac's language, not the app's.
+  FIXTURE_ARGS=("${APP_ARGS[@]}" -AppleLanguages "($LOCALE)")
   for scene in "${SCENES[@]}"; do
-    id="TOURFILM-$scene"
+    id="$FILM-$scene"
     data_dir="$RUN_DIR/fixtures/$FIXTURE-$LOCALE"
     log_file="$RUN_DIR/logs/$id-$LOCALE.log"
     raw="$RAW_DIR/$scene-$LOCALE.mov"
