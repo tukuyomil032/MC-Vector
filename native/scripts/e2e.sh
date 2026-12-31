@@ -13,6 +13,8 @@ source "$NATIVE_DIR/scripts/lib/fixture.sh"
 LOCALE=en
 NO_BUILD=0
 ALL=0
+# The checks run with the app's own defaults domain: settings they rely on, for the launch only.
+FIXTURE_ARGS=(-backups.layout cards)
 OFFLINE=0
 # States that reach the internet: real server jar downloads (create) and a
 # real Paper server (VERIFY-real-*). --offline skips them (CI). Add new
