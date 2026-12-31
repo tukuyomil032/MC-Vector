@@ -130,9 +130,10 @@ final class ServerRuntime {
     func restart(_ serverID: String) async {
         guard status(of: serverID) == "online" else { return }
         guard ensureEula(serverID, then: .restart) else { return }
-        guard await ensureJava(serverID, then: .restart) else { return }
+        // Before the Java check, as in start: a second click must not restart it again.
         transitional[serverID] = "restarting"
         defer { transitional[serverID] = nil }
+        guard await ensureJava(serverID, then: .restart) else { return }
         do throws(CoreError) {
             try await CoreClient.restartServer(id: serverID)
         } catch {
