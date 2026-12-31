@@ -73,21 +73,43 @@ struct AssistantSessionFactoryTests {
         }
     }
 
-    @Test func appleIntelligenceDoesNotStartAnMCPListenerOrCreateAnMCPConfig() async throws {
+    /// The model can be switched within a conversation, so whoever it starts with, both kinds of
+    /// tools are ready and Claude Code and Codex are always held to MC-Vector's own.
+    @Test(arguments: [ProviderKind.claude, .codex, .appleIntelligence])
+    func everyProviderHasItsToolsAfterASwitch(from first: ProviderKind) async throws {
+        let harness = try Harness()
+        defer { harness.cleanUp() }
+        harness.settings.defaultProvider = first
+        let session = try await harness.factory.startSession(
+            serverID: "srv", serverName: "Survival", control: FakeServerControl())
+
+        for provider in [ProviderKind.claude, .codex, .appleIntelligence] {
+            session.model.updateThread(session.threadID) { $0.provider = provider }
+            let thread = try #require(session.model.thread(session.threadID))
+            let config = await session.model.sessionConfiguration(for: thread)
+            #expect(config.provider == provider)
+            #expect(config.toolPolicy?.disableBuiltInTools == true)
+            #expect(config.toolPolicy?.mcpServers.map(\.id) == [AssistantSessionFactory.mcpServerName])
+            #if canImport(FoundationModels)
+                if #available(macOS 26, *) { #expect(config.onDeviceTools is MCVectorOnDeviceTools) }
+            #endif
+        }
+        await session.end()
+    }
+
+    @Test func appleIntelligenceKnowsTheServerAndTheLanguage() async throws {
         let harness = try Harness()
         defer { harness.cleanUp() }
         harness.settings.defaultProvider = .appleIntelligence
 
         let session = try await harness.factory.startSession(
             serverID: "srv", serverName: "Survival", control: FakeServerControl())
-        #expect(session.model.toolPolicy == nil)
         // The on-device session names the server and speaks the app's language in its notices.
         #expect(session.model.onDeviceServerName == "Survival")
         #expect(session.model.onDeviceLocalizer != nil)
         let config = await session.model.sessionConfiguration(for: try #require(session.model.thread(session.threadID)))
         #expect(config.provider == .appleIntelligence)
         #expect(config.executable == nil)
-        #expect(config.toolPolicy?.mcpServers.isEmpty ?? true)
         #if canImport(FoundationModels)
             if #available(macOS 26, *) {
                 #expect(config.onDeviceTools is MCVectorOnDeviceTools)

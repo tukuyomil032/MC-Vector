@@ -193,35 +193,31 @@ public final class AssistantSessionFactory {
                 await onHistoryChange?(serverID)
                 await onHistoryChange?(created.server.id)
             })
-        let policy: AssistantToolPolicy?
-        let onDeviceTools = thread.provider == .appleIntelligence ? Self.onDeviceTools(context: toolContext) : nil
-        if thread.provider == .appleIntelligence {
-            policy = nil
-        } else {
-            await MCVectorTools.register(on: mcp, context: toolContext)
-            let url: URL
-            let token: String
-            do {
-                url = try await mcp.start()
-                guard let started = await mcp.bearerToken else {
-                    throw AssistantSessionError.toolServerFailed("no access token")
-                }
-                token = started
-            } catch {
-                await mcp.stop()
-                throw AssistantSessionError.toolServerFailed(error.localizedDescription)
+        // The model can be switched within a conversation, so both kinds of tools are always ready.
+        // Without the policy, Claude Code and Codex would run with their own tools and the user's
+        // MCP servers; without its tools, Apple Intelligence makes up its answers.
+        let onDeviceTools = Self.onDeviceTools(context: toolContext)
+        await MCVectorTools.register(on: mcp, context: toolContext)
+        let url: URL
+        let token: String
+        do {
+            url = try await mcp.start()
+            guard let started = await mcp.bearerToken else {
+                throw AssistantSessionError.toolServerFailed("no access token")
             }
-            policy = AssistantToolPolicy(
-                mcpServers: [
-                    .http(
-                        name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"]
-                    )
-                ],
-                disableBuiltInTools: true,
-                instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
-                permissions: settings.toolPermissions
-            )
+            token = started
+        } catch {
+            await mcp.stop()
+            throw AssistantSessionError.toolServerFailed(error.localizedDescription)
         }
+        let policy = AssistantToolPolicy(
+            mcpServers: [
+                .http(name: Self.mcpServerName, url: url.absoluteString, headers: ["Authorization": "Bearer \(token)"])
+            ],
+            disableBuiltInTools: true,
+            instructions: Self.instructions(serverName: serverName, hasServer: serverID != nil),
+            permissions: settings.toolPermissions
+        )
         let persistence = StoreThreadPersistence(store: store, binding: binding, onHistoryChange: onHistoryChange)
         let model = AssistantModel(
             settings: settings,
