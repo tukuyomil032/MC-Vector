@@ -404,7 +404,8 @@ assemble_app() {
   # Bundle.main.resourceURL. Copy only the resource bundles used by the app; the build folder
   # also holds test bundles and packages that do not belong in the app.
   local resource_name
-  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle MCVector_GlassIntroKit.bundle; do
+  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle MCVector_GlassIntroKit.bundle \
+    Aurora_Aurora.bundle; do
     [ -d "$SWIFT_RESOURCE_DIR/$resource_name" ] || continue
     cp -R "$SWIFT_RESOURCE_DIR/$resource_name" "$staged_app/Contents/Resources/" || return 1
   done
@@ -420,6 +421,12 @@ assemble_app() {
     log_fail "AIAssistantUI SwiftPM resource bundle is missing"
     return 1
   fi
+  # Without it the welcome tour's light silently draws nothing. Only the Mac's shader is needed.
+  if [ ! -f "$staged_app/Contents/Resources/Aurora_Aurora.bundle/Metallibs/AuroraMacOS.metallib" ]; then
+    log_fail "Aurora's compiled shader is missing"
+    return 1
+  fi
+  rm -f "$staged_app/Contents/Resources/Aurora_Aurora.bundle/Metallibs/AuroraiOS"*.metallib || return 1
   sed -e "s|__VERSION__|$version|g" -e "s|__BUILD__|$build_number|g" \
     "$template" >"$staged_app/Contents/Info.plist" || return 1
   /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://tukuyomil032.github.io/MC-Vector/appcast.xml" \
