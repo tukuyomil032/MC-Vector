@@ -19510,6 +19510,41 @@
         }
       }
     },
+    "native.files.editor.changedOnDiskDescription": {
+      "comment": "Placeholders: {name}",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“{name}” has changed since you opened it, for example by the AI assistant or the server. Overwriting replaces those changes with yours. Reloading discards your unsaved edits."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「{name}」は、開いた後に AI アシスタントやサーバーなどが書き換えました。上書きすると、その変更は失われます。読み直すと、保存していない編集は失われます。"
+          }
+        }
+      }
+    },
+    "native.files.editor.changedOnDiskTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file was changed outside the editor"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルがエディターの外で変更されました"
+          }
+        }
+      }
+    },
     "native.files.editor.discardAndQuit": {
       "extractionState": "manual",
       "localizations": {
@@ -19562,6 +19597,23 @@
         }
       }
     },
+    "native.files.editor.overwrite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上書き"
+          }
+        }
+      }
+    },
     "native.files.editor.quitDescription": {
       "extractionState": "manual",
       "localizations": {
@@ -19575,6 +19627,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "エディターで開いているファイルに、保存していない変更があります。このまま終了すると、変更は失われます。"
+          }
+        }
+      }
+    },
+    "native.files.editor.reload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み直す"
           }
         }
       }

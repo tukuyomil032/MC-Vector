@@ -77,6 +77,41 @@
             check("close unsaved: discarding closes", closed, "the window is still open")
         }
 
+        /// The editor's question when the file changed on disk, and Reload.
+        @MainActor
+        static func verifySavingAChangedFile(app: AppState, answers: Bool) async {
+            guard let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) else {
+                return check("changed file: main window", false, "none")
+            }
+            FilesView.capturePreset = .init(openFile: "server.properties")
+            FileEditorView.captureScript = .init(type: "x")
+            app.navigate(to: .files)
+            let typed = await waitForCaptureCondition(attempts: 80) { app.hasUnsavedEditor }
+            check("changed file: edited", typed)
+            let outside = "motd=changed outside\nserver-port=25565\n"
+            guard let file = try? CoreClient.fileEntryURL(serverID: "server-1", relative: "server.properties") else {
+                return check("changed file: path", false)
+            }
+            try? Data(outside.utf8).write(to: file)
+            // Through the question on closing: its Save is followed at once by the next question.
+            main.performClose(nil)
+            _ = await waitForCaptureCondition { main.attachedSheet != nil }
+            press(L10n.t("common.save"), in: main.attachedSheet)
+            let reload = L10n.t("native.files.editor.reload")
+            let asked = await waitForCaptureCondition(attempts: 50) { button(reload, in: main.attachedSheet) != nil }
+            check("changed file: asks before saving", asked, "nothing asked")
+            check(
+                "changed file: suggestions closed",
+                EditorAssistController.current?.textViewForCapture?.isCompletionActive == false)
+            check("changed file: not written yet", (try? String(contentsOf: file, encoding: .utf8)) == outside)
+            guard answers else { return }
+            press(reload, in: main.attachedSheet)
+            let reloaded = await waitForCaptureCondition { !app.hasUnsavedEditor }
+            check("changed file: reloaded", reloaded, "still unsaved")
+            check("changed file: window stays", main.isVisible)
+            check("changed file: kept", (try? String(contentsOf: file, encoding: .utf8)) == outside)
+        }
+
         @MainActor
         private static func button(_ title: String, in window: NSWindow?) -> NSButton? {
             func find(in view: NSView) -> NSButton? {

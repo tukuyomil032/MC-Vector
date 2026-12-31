@@ -36,6 +36,19 @@ struct FileEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+                // On a part of its own: a view shows only one of its alerts.
+                .alert(
+                    L10n.t("native.files.editor.changedOnDiskTitle"),
+                    isPresented: Binding(get: { document.isAskingAboutConflict }, set: { _ in })
+                ) {
+                    Button(L10n.t("native.files.editor.reload")) { document.answerConflict(.reload) }
+                    Button(L10n.t("native.files.editor.overwrite"), role: .destructive) {
+                        document.answerConflict(.overwrite)
+                    }
+                    Button(L10n.t("common.cancel"), role: .cancel) { document.answerConflict(.cancel) }
+                } message: {
+                    Text(L10n.t("native.files.editor.changedOnDiskDescription", ["name": document.fileName]))
+                }
             Divider()
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,7 +72,10 @@ struct FileEditorView: View {
         }
         .onChange(of: document.isDirty) { _, dirty in app.hasUnsavedEditor = dirty }
         .onChange(of: document.isSaving) { _, saving in app.isEditorSaving = saving }
+        // The assistant may have written to the open file.
+        .onChange(of: app.filesRevision[document.serverID]) { Task { await document.reloadIfUnedited() } }
         .onDisappear {
+            document.answerConflict(.cancel)
             app.hasUnsavedEditor = false
             app.isEditorSaving = false
         }

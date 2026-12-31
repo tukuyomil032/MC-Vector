@@ -497,6 +497,8 @@
                 }
             case "VERIFY-close-unsaved", "VERIFY-close-unsaved-settings":
                 await verifyClosingWithUnsavedEdits(app: app, settingsOpen: id.hasSuffix("settings"))
+            case "VERIFY-changed-file", "FILES-editor-changed":
+                await verifySavingAChangedFile(app: app, answers: id.hasPrefix("VERIFY"))
             case "VERIFY-files":
                 await verifyFiles(app: app)
             case "VERIFY-rename":
