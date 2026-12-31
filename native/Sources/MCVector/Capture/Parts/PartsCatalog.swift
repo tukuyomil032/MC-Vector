@@ -171,7 +171,9 @@
         static let upgradeInput: JSONValue = ["version": "1.21.11"]
         static let trashInput: JSONValue = ["entries": ["logs/latest.log", "empty"]]
 
-        static let all: [UIPart] = assistantParts + historyParts + settingsParts + pluginParts + filesParts
+        static let all: [UIPart] =
+            assistantParts + historyParts + settingsParts + pluginParts + filesParts
+            + guideParts
 
         static func part(_ id: String) -> UIPart? { all.first { $0.id == id } }
 

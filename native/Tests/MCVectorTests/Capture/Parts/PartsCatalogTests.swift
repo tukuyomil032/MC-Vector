@@ -77,10 +77,23 @@
             #expect(sized.allSatisfy { $0.height != nil })
         }
 
+        /// Beta 6: one drawing per scene of the proxy guide, the setup guide and what changed with them.
+        @Test func beta6PartsAreListed() throws {
+            guard #available(macOS 26, *) else { return }
+            let scenes = PartsCatalog.all.filter { $0.id.hasPrefix("proxy-scene-") }
+            #expect(scenes.map(\.id) == (1...ProxyGuideScene.allCases.count).map { "proxy-scene-\($0)" })
+            for id in [
+                "guide-start", "guide-files", "settings-about", "backup-create", "plugins-card-tilt",
+                "plugins-install",
+            ] {
+                #expect(PartsCatalog.part(id)?.method == .window, "\(id)")
+            }
+        }
+
         @Test func everyAreaIsCovered() throws {
             guard #available(macOS 26, *) else { return }
             let groups = Set(PartsCatalog.all.map(\.group))
-            #expect(groups == ["AI assistant", "Settings", "Plugins", "Files"])
+            #expect(groups == ["AI assistant", "Settings", "Plugins", "Files", "Guides", "Backups"])
             #expect(PartsCatalog.part("settings-updates") != nil)
             #expect(PartsCatalog.part("missing") == nil)
         }
