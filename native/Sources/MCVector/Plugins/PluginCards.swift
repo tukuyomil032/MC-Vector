@@ -146,6 +146,7 @@ struct PluginCard: View {
 /// One installed file.
 struct InstalledRow: View {
     let item: InstalledItem
+    let isEnabled: Bool
     let progress: Double??
     let isBusy: Bool
     let toggle: () -> Void
@@ -155,12 +156,12 @@ struct InstalledRow: View {
         HStack(spacing: 12) {
             Image(systemName: "shippingbox.fill")
                 .font(.title3)
-                .foregroundStyle(item.plugin.enabled ? Color.accentColor : .secondary)
+                .foregroundStyle(isEnabled ? Color.accentColor : .secondary)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.title).font(.body.weight(.medium)).lineLimit(1)
-                    if !item.plugin.enabled {
+                    if !isEnabled {
                         Text(L10n.t("plugins.browser.disabledBadge"))
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 5)
@@ -173,14 +174,14 @@ struct InstalledRow: View {
             }
             Spacer()
             trailing
-            Toggle("", isOn: Binding(get: { item.plugin.enabled }, set: { _ in toggle() }))
+            Toggle("", isOn: Binding(get: { isEnabled }, set: { _ in toggle() }))
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .controlSize(.small)
                 .disabled(isBusy || progress != nil)
         }
         .padding(.vertical, 6)
-        .opacity(item.plugin.enabled ? 1 : 0.7)
+        .opacity(isEnabled ? 1 : 0.7)
     }
 
     private var subtitle: String { Self.subtitle(fileName: item.plugin.fileName, version: item.plugin.origin?.version) }

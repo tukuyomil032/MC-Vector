@@ -387,7 +387,9 @@ extension PluginsView {
         case .loaded:
             List(model.visibleInstalled) { item in
                 InstalledRow(
-                    item: item, progress: model.updating[item.id], isBusy: model.bulk != nil,
+                    item: item,
+                    isEnabled: model.isEnabled(item), progress: model.updating[item.plugin.fileName],
+                    isBusy: model.bulk != nil,
                     toggle: { Task { await model.toggle(item, feedback: feedback) } },
                     update: { Task { await model.update(item, feedback: feedback) } }
                 )
@@ -410,6 +412,7 @@ extension PluginsView {
         ) {
             Task { await model.toggle(item, feedback: feedback) }
         }
+        .disabled(model.toggling[item.id] != nil)
         Button(L10n.t("native.serverSettings.showInFinder"), systemImage: "folder") {
             NSWorkspace.shared.activateFileViewerSelecting([model.fileURL(item)])
         }
@@ -417,6 +420,7 @@ extension PluginsView {
         Button(L10n.t("plugins.browser.uninstall"), systemImage: "trash", role: .destructive) {
             pendingUninstall = item
         }
+        .disabled(model.toggling[item.id] != nil)
     }
 }
 

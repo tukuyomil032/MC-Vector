@@ -82,6 +82,27 @@ struct PluginsModelInstalledTests {
         }
     }
 
+    @Test func aSecondPressWhileTheFileIsRenamedDoesNothing() async throws {
+        try await ServerClone.with { clone in
+            let model = PluginsModel(server: clone)
+            let feedback = FeedbackCenter()
+            await model.reloadInstalled(checkUpdates: false)
+            let item = try #require(model.installed.first)
+
+            let first = Task { await model.toggle(item, feedback: feedback) }
+            while model.toggling.isEmpty { await Task.yield() }
+            // The switch is already where it goes.
+            #expect(!model.isEnabled(item))
+            await model.toggle(item, feedback: feedback)
+            await first.value
+
+            #expect(feedback.modal == nil)
+            #expect(model.toggling.isEmpty)
+            #expect(model.installed.map(\.plugin.fileName) == ["Essentials.jar.disabled"])
+            #expect(model.installed.first?.id == item.id)
+        }
+    }
+
     @Test func uninstallRemovesTheFileAndSaysSo() async throws {
         try await ServerClone.with { clone in
             let model = PluginsModel(server: clone)

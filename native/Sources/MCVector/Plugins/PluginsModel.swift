@@ -13,7 +13,40 @@ struct PluginItem: Identifiable, Hashable, Sendable {
 /// An installed file in plugins/ or mods/.
 struct InstalledItem: Identifiable, Hashable, Sendable {
     let plugin: InstalledPlugin
-    var id: String { plugin.fileName }
+    /// The file name without `.disabled`: turning a plugin on or off renames its file, and
+    /// the list must see the same row, not one row leaving and another coming.
+    let id: String
+
+    init(plugin: InstalledPlugin) { self.init(plugin: plugin, id: Self.enabledName(plugin.fileName)) }
+
+    private init(plugin: InstalledPlugin, id: String) {
+        self.plugin = plugin
+        self.id = id
+    }
+
+    /// A folder can hold both `x.jar` and `x.jar.disabled`; the disabled one then keeps its full name.
+    static func items(_ plugins: [InstalledPlugin]) -> [InstalledItem] {
+        let names = Set(plugins.map(\.fileName))
+        return plugins.map { plugin in
+            let item = InstalledItem(plugin: plugin)
+            guard item.id != plugin.fileName, names.contains(item.id) else { return item }
+            return InstalledItem(plugin: plugin, id: plugin.fileName)
+        }
+    }
+
+    private static func enabledName(_ fileName: String) -> String {
+        let suffix = ".disabled"
+        return fileName.lowercased().hasSuffix(suffix) ? String(fileName.dropLast(suffix.count)) : fileName
+    }
+
+    /// This row with the update status `other` found, when both are the same version of the
+    /// same project. The status comes from the network, the row from the folder.
+    func withUpdate(of other: InstalledItem?) -> InstalledItem {
+        guard let other, other.id == id, let origin = plugin.origin, origin == other.plugin.origin else { return self }
+        var plugin = plugin
+        plugin.update = other.plugin.update
+        return InstalledItem(plugin: plugin, id: id)
+    }
 
     /// The file name without `.jar` / `.jar.disabled`, for display and search.
     var title: String {
@@ -117,6 +150,10 @@ final class PluginsModel {
     private(set) var installed: [InstalledItem] = []
     private(set) var installedLoad: Load = .idle
     private(set) var checkingUpdates = false
+    /// Counts the update checks: only the newest one ends `checkingUpdates`.
+    @ObservationIgnored private var checkNumber = 0
+    /// Rows being turned on or off, with the state they go to.
+    private(set) var toggling: [InstalledItem.ID: Bool] = [:]
     var installedSearch = ""
 
     /// Install progress by project item id (0...1, or nil while preparing).
@@ -332,9 +369,9 @@ final class PluginsModel {
     }
 
     func update(_ item: InstalledItem, feedback: FeedbackCenter) async {
-        guard let project = item.plugin.origin?.project, updating[item.id] == nil else { return }
-        updating[item.id] = .some(nil)
-        defer { updating[item.id] = nil }
+        guard let project = item.plugin.origin?.project, updating[item.plugin.fileName] == nil else { return }
+        updating[item.plugin.fileName] = .some(nil)
+        defer { updating[item.plugin.fileName] = nil }
         do {
             let preview = try await CoreClient.preparePluginInstall(
                 serverID: server.id,
@@ -464,7 +501,8 @@ extension PluginsModel {
         do {
             let list = try await CoreClient.installedPlugins(serverID: server.id)
             withAnimation(Motion.standard) {
-                installed = list.map(InstalledItem.init)
+                // The folder says nothing about updates: what the last check found still holds.
+                installed = Self.adding(updatesOf: installed, to: InstalledItem.items(list))
                 installedLoad = .loaded
             }
         } catch {
@@ -472,14 +510,32 @@ extension PluginsModel {
             return
         }
         guard checkUpdates else { return }
+        checkNumber += 1
+        let number = checkNumber
         checkingUpdates = true
-        defer { checkingUpdates = false }
+        defer { if number == checkNumber { checkingUpdates = false } }
         if let list = try? await CoreClient.installedPlugins(serverID: server.id, checkUpdates: true) {
-            withAnimation(Motion.standard) { installed = list.map(InstalledItem.init) }
+            // Files can be switched, updated or removed while the check runs: only the
+            // statuses are taken from it, not its list.
+            withAnimation(Motion.standard) {
+                installed = Self.adding(updatesOf: InstalledItem.items(list), to: installed)
+            }
         }
     }
 
+    nonisolated static func adding(updatesOf known: [InstalledItem], to items: [InstalledItem]) -> [InstalledItem] {
+        let known = Dictionary(uniqueKeysWithValues: known.map { ($0.id, $0) })
+        return items.map { $0.withUpdate(of: known[$0.id]) }
+    }
+
+    /// What the row's switch shows: at once where it goes, and back when that failed.
+    func isEnabled(_ item: InstalledItem) -> Bool { toggling[item.id] ?? item.plugin.enabled }
+
     func toggle(_ item: InstalledItem, feedback: FeedbackCenter) async {
+        // The file is being renamed: a second press would ask for the old name.
+        guard toggling[item.id] == nil else { return }
+        withAnimation(Motion.snappy) { toggling[item.id] = !item.plugin.enabled }
+        defer { withAnimation(Motion.snappy) { toggling[item.id] = nil } }
         do {
             _ = try await CoreClient.toggleInstalledPlugin(serverID: server.id, fileName: item.plugin.fileName)
             let key = item.plugin.enabled ? "plugins.browser.pluginDisabled" : "plugins.browser.pluginEnabled"
