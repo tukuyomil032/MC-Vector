@@ -136,6 +136,29 @@
         { "id": "rename", "label": "Rename keeps the extension", "kind": "render-float" },
         { "id": "buttons", "label": "Buttons respond again", "kind": "render-beside" }
       ]
+    },
+    {
+      "version": "0.0.2-beta.6",
+      "date": "2026-12-31",
+      "template": "mcv-beta6-a",
+      "template_file": "native/.build/release-art/0.0.2-beta.6/template-a.json",
+      "image": "native/.build/release-art/0.0.2-beta.6/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        { "id": "tour", "label": "Welcome tour", "kind": "render-beside" },
+        { "id": "guide", "label": "Guided first server", "kind": "full-bleed" },
+        { "id": "proxy", "label": "Proxy guide in motion", "kind": "full-bleed" },
+        { "id": "copy", "label": "Ready-made configs", "kind": "render-float" },
+        { "id": "tilt", "label": "Cards tilt to your pointer", "kind": "wall-float" },
+        { "id": "sidebar", "label": "Smoother sidebar", "kind": "render-peek" },
+        { "id": "popover", "label": "Popovers that animate", "kind": "icon-row" },
+        { "id": "glass", "label": "Liquid Glass buttons", "kind": "render-float" },
+        { "id": "size", "label": "179 MB down to 121 MB", "kind": "icon-row" },
+        { "id": "backup", "label": "Clear backup names", "kind": "render-float" },
+        { "id": "ai", "label": "Choose your AI", "kind": "full-bleed" },
+        { "id": "replay", "label": "Replay guides anytime", "kind": "render-float" },
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" }
+      ]
     }
   ]
 }
