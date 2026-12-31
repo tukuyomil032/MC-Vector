@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.0.2-beta.6
+
+### Features
+- capture the guide and beta 6 parts
+- introduce new features once after a stable update (#351)
+- guide new users to their first running server (#350)
+- ship the native app without debug symbols (#349)
+- welcome new and updating users with a tour (#348)
+- explain the proxy network in five moving scenes (#347)
+- polish the existing native screens (#346)
+- use GlassKit 0.2.3 and FilesKit 0.1.2 (#343)
+- groundwork for the welcome tour, guided setup and UI polish (#342)
+- verify the rename selection in the real sheet
+- capture Files and plugin search parts in the background
+
+### Bug Fixes
+- name a backup as the create sheet says (#352)
+- start the core in the local URL file test
+
 ## v0.0.2-beta.5
 
 ### Bug Fixes
