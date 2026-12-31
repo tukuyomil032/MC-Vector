@@ -49,14 +49,38 @@
                 "VERIFY-create-vanilla", "VERIFY-create-cancel", "VERIFY-import", "VERIFY-start-stop", "VERIFY-crash",
                 "VERIFY-real-paper", "VERIFY-real-paper-dashboard", "VERIFY-template":
                 await verifyState(id, app: app, feedback: feedback, runtime: runtime)
+            case "VERIFY-tour", "VERIFY-tour-reduced":
+                await verifyTour(app: app, isReduced: id == "VERIFY-tour-reduced")
+            case "VERIFY-whats-new":
+                await verifyWhatsNew()
+            case "VERIFY-guide", "VERIFY-real-guide":
+                await verifyGuide(app: app, runtime: runtime, isReal: id == "VERIFY-real-guide")
             case "VERIFY-clicks", "VERIFY-clicks-plugins":
                 await verifyButtonClicks(id, app: app, feedback: feedback)
             case let id where networkStateIDs.contains(id):
                 await networkState(id, app: app, feedback: feedback, ngrok: ngrok)
             case "E2E-navigate":
                 await verifyNavigation(app: app)
+            case let id where id.hasPrefix("MOTION-sidebar-"):
+                await showSidebarMotion(id, app: app)
+            case let id where id.hasPrefix("PROXY-guide"):
+                showProxyGuide(id, app: app)
+            case "MOTION-plugins-scroll":
+                await measurePluginScrolling(app: app)
+            case "VERIFY-scroll-steady":
+                await verifySteadyScrolling(app: app)
             case "VERIFY-customize-toolbar":
                 await verifyToolbarCustomization(app: app)
+            case "ONBOARDING-spotlight", "ONBOARDING-spotlight-small":
+                await verifySpotlight(id, app: app)
+            case "ONBOARDING-tour-ending":
+                await showTourEnding()
+            case _ where id.hasPrefix("ONBOARDING-tour-"):
+                showTourPage(id)
+            case "ONBOARDING-stage", "ONBOARDING-stage-scene", "ONBOARDING-stage-hide":
+                await verifyStage(id)
+            case "PROXY-live-velocity":
+                await verifyRealVelocity(app: app, runtime: runtime)
             case "SHELL-ROOT":
                 app.navigate(to: .dashboard)
             case "CONTENT-noserver-empty", "CONTENT-noserver-select":
@@ -156,7 +180,7 @@
             case "DASH-offline":
                 app.navigate(to: .dashboard)
             case "PLUGINS-live", "PLUGINS-live-detail", "PLUGINS-live-installed", "PLUGINS-live-readme",
-                "PLUGINS-live-versions", "PLUGINS-live-install":
+                "PLUGINS-live-versions", "PLUGINS-live-install", "PLUGINS-live-confirm":
                 PluginInspector.captureTab =
                     id == "PLUGINS-live-readme" ? .readme : id == "PLUGINS-live-versions" ? .versions : nil
                 // Real provider search (needs the network), for checking the
@@ -164,7 +188,7 @@
                 PluginsView.capturePreset = .init(
                     tab: id == "PLUGINS-live-installed" ? .installed : .browse,
                     selectFirst: ["PLUGINS-live-detail", "PLUGINS-live-readme", "PLUGINS-live-versions"].contains(id),
-                    installFirst: id == "PLUGINS-live-install")
+                    installFirst: id == "PLUGINS-live-install", confirmFirst: id == "PLUGINS-live-confirm")
                 app.navigate(to: .plugins)
                 try? await Task.sleep(for: .seconds(id == "PLUGINS-live-install" ? 15 : 6))
             case "DASH-running", "DASH-narrow", "VERIFY-high-cpu":
@@ -760,7 +784,7 @@
         }
 
         /// A preset model for the next "Create a new server" sheet (ADD-SERVER-*).
-        private static var pendingCreateServerModel: CreateServerModel?
+        static var pendingCreateServerModel: CreateServerModel?
 
         static func takeCreateServerModel() -> CreateServerModel? {
             defer { pendingCreateServerModel = nil }

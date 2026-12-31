@@ -77,6 +77,7 @@ private struct StepButtons<Content: View>: View {
             Spacer()
             content
         }
+        .glassButtonStyle()
         .controlSize(.large)
     }
 }
@@ -131,6 +132,7 @@ private struct ChooseStep: View {
                 StepButtons {
                     Button(L10n.t("common.cancel"), action: close).keyboardShortcut(.cancelAction)
                     Button(L10n.t("plugins.browser.retry")) { Task { await model.load() } }
+                        .glassButtonStyle(prominent: true)
                         .keyboardShortcut(.defaultAction)
                 }
             case .loaded(let list):
@@ -196,7 +198,7 @@ private struct ChooseStep: View {
             Button(L10n.t("native.upgrade.next")) {
                 Task { await model.next(allowUnstable: useUnstable) }
             }
-            .buttonStyle(.borderedProminent)
+            .glassButtonStyle(prominent: true)
             .keyboardShortcut(.defaultAction)
             .disabled(!canContinue)
         }
@@ -309,7 +311,7 @@ private struct BackupStep: View {
                         Button(L10n.t("native.upgrade.skipBackup")) { model.skipBackup() }
                     }
                     Button(L10n.t("native.upgrade.backupAndContinue")) { Task { await model.runBackup() } }
-                        .buttonStyle(.borderedProminent)
+                        .glassButtonStyle(prominent: true)
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -363,7 +365,7 @@ private struct InstallStep: View {
                             if model.step == .done { changed() }
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.plan?.verified == false)
                 }
@@ -404,7 +406,7 @@ private struct DoneStep: View {
             .padding(.vertical, 8)
             StepButtons {
                 Button(L10n.t("native.upgrade.done"), action: close)
-                    .buttonStyle(.borderedProminent)
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
             }
         }

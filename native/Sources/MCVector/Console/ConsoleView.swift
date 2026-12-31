@@ -392,11 +392,13 @@ struct ConsoleView: View {
             .defaultScrollAnchor(.top, for: .alignment)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                // React pauses auto-scroll more than 120 px above the bottom.
-                geometry.contentSize.height - geometry.visibleRect.maxY < 120
-            } action: { _, atBottom in
-                isAtBottom = atBottom
+            .onScrollGeometryChange(for: ConsoleFollowing.Place.self) { geometry in
+                .init(
+                    contentHeight: geometry.contentSize.height, top: geometry.visibleRect.minY,
+                    bottom: geometry.visibleRect.maxY)
+            } action: { old, new in
+                let follows = ConsoleFollowing.follows(isAtBottom, from: old, to: new)
+                if follows != isAtBottom { isAtBottom = follows }
             }
             .onChange(of: visible.last?.id) { _, last in
                 if isAtBottom, let last { proxy.scrollTo(last, anchor: .bottom) }

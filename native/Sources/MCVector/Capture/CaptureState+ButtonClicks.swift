@@ -13,10 +13,7 @@
                 check("main window", false, "none")
                 return
             }
-            // SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
-            NSApp.perform(
-                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
-                with: "AXEnhancedUserInterface")
+            buildAccessibilityTree()
             if id == "VERIFY-clicks-plugins" {
                 await verifyInstallClick(app: app, in: main)
                 return
@@ -48,6 +45,7 @@
                 feedback.finishConfirm(false)
                 await pressEscape(onSheetOf: main)
             }
+            await verifyUnnamedBackup(in: main)
 
             // Nothing typed: Add puts the caret in its field.
             app.navigate(to: .users)
@@ -61,6 +59,29 @@
             feedback.finishConfirm(false)
             _ = await waitForCaptureCondition { main.attachedSheet == nil }
             await click(L10n.t("proxySetup.viewHelp"), in: main, opens: { app.route == .proxyHelp })
+        }
+
+        /// A backup made with the name field left empty gets the name the sheet shows.
+        private static func verifyUnnamedBackup(in main: NSWindow) async {
+            let before = Set(((try? await CoreClient.backups(serverID: "server-1")) ?? []).map(\.name))
+            await click(BackupsView.createTitle, in: main, opens: { main.attachedSheet != nil })
+            guard let sheet = main.attachedSheet else { return }
+            var shown: [String] = []
+            _ = elements(.staticText, in: sheet) { element in
+                shown += ["Value", "Label"].compactMap { accessibility($0, of: element) as? String }
+                return false
+            }
+            await click(L10n.t("common.create"), in: sheet, opens: { main.attachedSheet == nil })
+            var made: Set<String> = []
+            for _ in 0..<50 where made.isEmpty {
+                try? await Task.sleep(for: .milliseconds(100))
+                let now = (try? await CoreClient.backups(serverID: "server-1")) ?? []
+                made = Set(now.map(\.name)).subtracting(before)
+            }
+            let help = made.map { L10n.t("backups.modal.fileNameHelp", ["default": $0]) }
+            check(
+                "the backup has the shown name", help.count == 1 && shown.contains(help[0]),
+                "shown=\(shown) made=\(made)")
         }
 
         /// The Install button on the first card of a real search.
@@ -90,7 +111,7 @@
         }
 
         /// Clicks the button called `title` once and checks what it opens.
-        private static func click(_ title: String, in window: NSWindow, opens: () -> Bool) async {
+        static func click(_ title: String, in window: NSWindow, opens: () -> Bool) async {
             guard await waitForCaptureCondition({ button(title, in: window) != nil }) else {
                 check("click \(title)", false, "button not found")
                 return
@@ -101,34 +122,94 @@
                 check("click \(title)", false, "button went away")
                 return
             }
-            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
             check("not yet open: \(title)", !opens(), "already open before the click")
+            await press(at: frame, in: window)
+            check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
+        }
+
+        /// Presses the middle of a place on screen. An AppKit switch may not return from the press
+        /// until it has the release: `isTracked` puts that in the queue first.
+        static func press(at frame: CGRect, in window: NSWindow, isTracked: Bool = false) async {
+            let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
             // Sent to the window, not posted to the system: needs no permission on CI.
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                if let event = NSEvent.mouseEvent(
+            let event = { (type: NSEvent.EventType) in
+                NSEvent.mouseEvent(
                     with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-                {
-                    window.sendEvent(event)
-                }
-                try? await Task.sleep(for: .milliseconds(90))
             }
-            check("click \(title)", await waitForCaptureCondition(opens), "nothing opened, frame=\(frame)")
+            guard let down = event(.leftMouseDown), let release = event(.leftMouseUp) else { return }
+            if isTracked { NSApp.postEvent(release, atStart: false) }
+            window.sendEvent(down)
+            try? await Task.sleep(for: .milliseconds(90))
+            if !isTracked { window.sendEvent(release) }
+            try? await Task.sleep(for: .milliseconds(90))
         }
 
         private static func button(_ title: String, in window: NSWindow) -> CGRect? {
             buttons(title, in: window).first
         }
 
+        /// SwiftUI builds its accessibility tree only once an assistive app asks; CI has none.
+        static func buildAccessibilityTree() {
+            NSApp.perform(
+                NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber,
+                with: "AXEnhancedUserInterface")
+        }
+
         /// Screen frames of the enabled buttons called `title` in the window's accessibility tree.
-        private static func buttons(_ title: String, in window: NSWindow) -> [CGRect] {
+        static func buttons(_ title: String, in window: NSWindow) -> [CGRect] {
+            elements(.button, in: window) { element in
+                accessibility("Enabled", of: element, getter: "isAccessibilityEnabled") as? Bool != false
+                    && ["Label", "Title"].contains { accessibility($0, of: element) as? String == title }
+            }
+        }
+
+        /// The same for buttons whose name goes on after `title`, with a hint.
+        static func buttons(startingWith title: String, in window: NSWindow) -> [CGRect] {
+            elements(.button, in: window) { element in
+                ["Label", "Title"].contains {
+                    (accessibility($0, of: element) as? String)?.hasPrefix(title) == true
+                }
+            }
+        }
+
+        /// Whether `text` is a heading in the window's accessibility tree.
+        static func showsHeading(_ text: String, in window: NSWindow) -> Bool {
+            !elements(NSAccessibility.Role(rawValue: "AXHeading"), in: window) { element in
+                ["Value", "Label", "Title"].contains { accessibility($0, of: element) as? String == text }
+            }.isEmpty
+        }
+
+        /// Screen frames of the words `text` in the window's accessibility tree.
+        static func texts(_ text: String, in window: NSWindow) -> [CGRect] {
+            elements(.staticText, in: window) { element in
+                ["Value", "Label"].contains { accessibility($0, of: element) as? String == text }
+            }
+        }
+
+        /// The roles and names in a window, for a scene that did not find what it looks for.
+        static func describeElements(of window: NSWindow) -> String {
+            var lines: [String] = []
+            _ = elements(.button, in: window) { element in
+                lines.append("button \(["Label", "Title"].map { accessibility($0, of: element) as? String ?? "-" })")
+                return false
+            }
+            _ = elements(.staticText, in: window) { element in
+                lines.append("text \(["Value", "Label"].map { accessibility($0, of: element) as? String ?? "-" })")
+                return false
+            }
+            return lines.joined(separator: "; ")
+        }
+
+        /// Screen frames of the elements with this role in the window's accessibility tree.
+        static func elements(
+            _ role: NSAccessibility.Role, in window: NSWindow, where matches: (NSObject) -> Bool = { _ in true }
+        ) -> [CGRect] {
             var found: [CGRect] = []
             var queue: [NSObject] = [window]
             while !queue.isEmpty {
                 let element = queue.removeFirst()
-                if accessibility("Role", of: element) as? String == NSAccessibility.Role.button.rawValue,
-                    accessibility("Enabled", of: element, getter: "isAccessibilityEnabled") as? Bool != false,
-                    ["Label", "Title"].contains(where: { accessibility($0, of: element) as? String == title }),
+                if accessibility("Role", of: element) as? String == role.rawValue, matches(element),
                     let frame = (accessibility("Frame", of: element) as? NSValue)?.rectValue
                 {
                     found.append(frame)

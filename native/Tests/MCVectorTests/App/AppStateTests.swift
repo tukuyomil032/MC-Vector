@@ -25,6 +25,15 @@ struct AppStateTests {
         #expect(app.route == .dashboard)
     }
 
+    @Test func onlyAnEmptyListThatWasReadMeansNoServers() {
+        let app = AppState()
+        #expect(app.mayHaveServers, "not read yet")
+        app.setServersForPreview([], selected: nil)
+        #expect(!app.mayHaveServers)
+        app.setServersForPreview([Fixtures.server("a")], selected: "a")
+        #expect(app.mayHaveServers)
+    }
+
     @Test func selectedServerFollowsTheID() {
         let app = state()
         #expect(app.selectedServer?.id == "a")
@@ -181,10 +190,10 @@ struct AppStateTests {
 
     // MARK: Settings and sheets
 
-    @Test func openSettingsDefaultsToTheAppGeneralPage() {
+    @Test func openSettingsDefaultsToTheAboutPage() {
         let app = state()
         app.openSettings()
-        #expect(app.settingsRequest?.page == .app(.general))
+        #expect(app.settingsRequest?.page == .app(.about))
         #expect(app.settingsRequest?.serverID == "a")
     }
 

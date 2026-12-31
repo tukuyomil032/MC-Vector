@@ -60,10 +60,12 @@ jobs:
           unzip -q "$dir/swiftlint.zip" -d "$dir"
           echo "$dir" >> "$GITHUB_PATH"
       - name: swift-format
-        # Xcode's swift-format, as in lefthook; UniFFI output stays as generated.
+        # Xcode's swift-format, as in lefthook; UniFFI output stays as generated and the
+        # GlassIntroKit copy as its author formatted it.
         run: |
           xcrun swift-format --version
-          find native/Sources native/Tests -name '*.swift' -not -path '*/Generated/*' -print0 \
+          find native/Sources native/Tests -name '*.swift' -not -path '*/Generated/*' \
+            -not -path 'native/Sources/GlassIntroKit/*' -print0 \
             | xargs -0 xcrun swift-format lint --strict --parallel
       - name: SwiftLint
         # .swiftlint.yml limits the run to native/Sources and native/Tests; errors fail, warnings do not.

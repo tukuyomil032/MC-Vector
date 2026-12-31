@@ -2321,5 +2321,319 @@
   "native.assistant.preview.stopped": {"en":"Stopped","ja":"停止中"},
   "native.assistant.preview.backupEstimate": {"en":"Estimated duration","ja":"推定所要時間"},
   "native.assistant.preview.backupDuration": {"en":"About {seconds} seconds","ja":"約{seconds}秒"},
-  "native.assistant.preview.backupDurationUnknown": {"en":"Not enough backup history to estimate","ja":"推定に必要なバックアップ履歴がありません"}
+  "native.assistant.preview.backupDurationUnknown": {"en":"Not enough backup history to estimate","ja":"推定に必要なバックアップ履歴がありません"},
+  "proxyGuide.connect.line1": {
+    "en": "On the Proxy Network screen, choose both Paper servers and press Build Network. This changes their ports and online-mode.",
+    "ja": "「プロキシネットワーク」の画面でPaperの2台を選び、「ネットワーク構築を実行」を押します。2台のポートと online-mode が変わります。"
+  },
+  "proxyGuide.connect.line2": {
+    "en": "Write the names and addresses of both servers in velocity.toml.",
+    "ja": "velocity.toml に、2台の名前とアドレスを書きます。"
+  },
+  "proxyGuide.connect.line3": {
+    "en": "Delete the sample lines under [forced-hosts].",
+    "ja": "[forced-hosts] に残っている見本の行は消します。"
+  },
+  "proxyGuide.connect.tip": {
+    "en": "Velocity's port comes from bind, not from the port set in this app.",
+    "ja": "Velocityのポートは、アプリの設定ではなく bind で決まります。"
+  },
+  "proxyGuide.connect.title": {
+    "en": "Connect the two servers",
+    "ja": "2台のサーバーをつなぎます"
+  },
+  "proxyGuide.entrance.line1": {
+    "en": "Choose Velocity in Add Server and create it.",
+    "ja": "「サーバーを追加」でVelocityを選んで作成します。"
+  },
+  "proxyGuide.entrance.line2": {
+    "en": "Download the JAR from the official site and put it in the server's folder as server.jar.",
+    "ja": "公式サイトからJARを入手し、server.jar という名前でサーバーのフォルダーに置きます。"
+  },
+  "proxyGuide.entrance.line3": {
+    "en": "Start it and accept the EULA. Stop it once the settings file and the secret are there.",
+    "ja": "起動してEULAに同意します。設定ファイルと鍵ができたら、止めます。"
+  },
+  "proxyGuide.entrance.tip": {
+    "en": "Velocity needs Java 25 or later.",
+    "ja": "Velocityには、Java 25以上が必要です。"
+  },
+  "proxyGuide.entrance.title": {
+    "en": "Set up Velocity as the way in",
+    "ja": "入口になるVelocityを用意します"
+  },
+  "proxyGuide.finish": {
+    "en": "Done",
+    "ja": "完了"
+  },
+  "proxyGuide.join.line1": {
+    "en": "Start both Paper servers, then Velocity.",
+    "ja": "Paperの2台を起動し、最後にVelocityを起動します。"
+  },
+  "proxyGuide.join.line2": {
+    "en": "Join localhost in Minecraft.",
+    "ja": "Minecraftで localhost に参加します。"
+  },
+  "proxyGuide.join.line3": {
+    "en": "Type /server survival in the chat to move to the other server.",
+    "ja": "チャットで /server survival と打つと、もう1台へ移ります。"
+  },
+  "proxyGuide.join.tip": {
+    "en": "If you cannot join, check the ports, the secret and online-mode.",
+    "ja": "つながらない時は、ポート、鍵、online-mode の3つを見直します。"
+  },
+  "proxyGuide.join.title": {
+    "en": "Join and try it",
+    "ja": "参加して確かめます"
+  },
+  "proxyGuide.overview.line1": {
+    "en": "Players only join the address of the proxy.",
+    "ja": "プレイヤーは、入口のアドレスにだけ参加します。"
+  },
+  "proxyGuide.overview.line2": {
+    "en": "Once in, they can move to another server without leaving.",
+    "ja": "参加した後は、抜けずに別のサーバーへ移れます。"
+  },
+  "proxyGuide.overview.line3": {
+    "en": "This guide connects one Velocity proxy and two Paper servers.",
+    "ja": "ここでは、Velocityを1台とPaperを2台つなぎます。"
+  },
+  "proxyGuide.overview.title": {
+    "en": "The proxy is the way in to your servers",
+    "ja": "プロキシは、サーバーの入口です"
+  },
+  "proxyGuide.pause": {
+    "en": "Pause the Drawing",
+    "ja": "動きを止める"
+  },
+  "proxyGuide.play": {
+    "en": "Play the Drawing",
+    "ja": "動かす"
+  },
+  "proxyGuide.previous": {
+    "en": "Previous",
+    "ja": "前へ"
+  },
+  "proxyGuide.protect.line1": {
+    "en": "In velocity.toml, pass player details on with the secret.",
+    "ja": "velocity.toml で、プレイヤーの情報を鍵付きで渡す設定にします。"
+  },
+  "proxyGuide.protect.line2": {
+    "en": "Write what forwarding.secret contains in config/paper-global.yml of both servers.",
+    "ja": "2台の config/paper-global.yml に、forwarding.secret の中身を書きます。"
+  },
+  "proxyGuide.protect.line3": {
+    "en": "In server.properties of both servers, accept connections from this Mac only.",
+    "ja": "2台の server.properties で、このMacの中からの接続だけを受け付けます。"
+  },
+  "proxyGuide.protect.tip": {
+    "en": "Paper creates paper-global.yml when it first starts.",
+    "ja": "paper-global.yml は、Paperを1回起動するとできます。"
+  },
+  "proxyGuide.protect.title": {
+    "en": "Keep players from going around the proxy",
+    "ja": "入口を通らない参加を防ぎます"
+  },
+  "onboarding.tour.pause": {
+    "en": "Pause",
+    "ja": "一時停止"
+  },
+  "onboarding.tour.play": {
+    "en": "Play",
+    "ja": "再生"
+  },
+  "onboarding.tour.skipFilm": {
+    "en": "Skip Film",
+    "ja": "映像をスキップ"
+  },
+  "onboarding.tour.next": {
+    "en": "Next",
+    "ja": "次へ"
+  },
+  "onboarding.tour.back": {
+    "en": "Back",
+    "ja": "戻る"
+  },
+  "onboarding.tour.skip": {
+    "en": "Skip Tour",
+    "ja": "ツアーをスキップ"
+  },
+  "onboarding.tour.plugins.title": {
+    "en": "Find a plugin. Click. Done.",
+    "ja": "プラグインは、探して入れるだけ。"
+  },
+  "onboarding.tour.plugins.text": {
+    "en": "Browse Modrinth, Hangar and SpigotMC without leaving the app.",
+    "ja": "Modrinth、Hangar、SpigotMCのプラグインを、アプリの中で探せます。"
+  },
+  "onboarding.tour.plugins.header": {
+    "en": "Search bar",
+    "ja": "検索欄の形"
+  },
+  "onboarding.tour.plugins.header.rows": {
+    "en": "Side by side",
+    "ja": "横に並べる"
+  },
+  "onboarding.tour.plugins.header.field": {
+    "en": "All in one",
+    "ja": "1本にまとめる"
+  },
+  "onboarding.tour.plugins.paging": {
+    "en": "More results",
+    "ja": "続きの見せ方"
+  },
+  "onboarding.tour.plugins.paging.infinite": {
+    "en": "Keep scrolling",
+    "ja": "続けて読む"
+  },
+  "onboarding.tour.plugins.paging.pages": {
+    "en": "Turn pages",
+    "ja": "ページをめくる"
+  },
+  "onboarding.tour.plugins.unverified": {
+    "en": "Unverified downloads",
+    "ja": "未検証のダウンロード"
+  },
+  "onboarding.tour.plugins.unverified.note": {
+    "en": "Allow files that can’t be checked for tampering",
+    "ja": "改ざんされていないかを確かめられないファイルも許可します"
+  },
+  "onboarding.tour.opening.server": { "en": "Run it.", "ja": "動かす。" },
+  "onboarding.tour.opening.plugins": { "en": "Extend it.", "ja": "広げる。" },
+  "onboarding.tour.opening.files": { "en": "Shape it.", "ja": "整える。" },
+  "onboarding.tour.opening.assistant": { "en": "Or just ask.", "ja": "任せる。" },
+  "onboarding.tour.start": { "en": "Get Started", "ja": "はじめる" },
+  "onboarding.tour.welcome.title": { "en": "Welcome to MC-Vector.", "ja": "MC-Vectorへようこそ。" },
+  "onboarding.tour.welcome.text": { "en": "Everything your Minecraft servers need, in one app.", "ja": "Minecraftサーバーのすべてを、このアプリひとつで。" },
+  "onboarding.tour.welcome.language": { "en": "Language", "ja": "言語" },
+  "onboarding.tour.server.title": { "en": "Your server, one click away.", "ja": "サーバーを、ひと押しで。" },
+  "onboarding.tour.server.text": { "en": "Start it, watch it run and read its console, all in one place.", "ja": "起動も、状態の確認も、ログの確認も。" },
+  "onboarding.tour.files.title": { "en": "Your files, right at hand.", "ja": "ファイルを、Finderのように。" },
+  "onboarding.tour.files.text": { "en": "Browse and tidy up your server just as you do in Finder.", "ja": "サーバーの中身を、いつもの操作で。" },
+  "onboarding.tour.files.view": { "en": "View as", "ja": "表示形式" },
+  "onboarding.tour.files.fileIcons": { "en": "File icons", "ja": "ファイルのアイコン" },
+  "onboarding.tour.files.folderIcons": { "en": "Folder icons", "ja": "フォルダのアイコン" },
+  "onboarding.tour.files.hidden": { "en": "Hidden files", "ja": "隠しファイル" },
+  "onboarding.tour.editor.title": { "en": "Edit configs with confidence.", "ja": "設定ファイルも、その場で編集。" },
+  "onboarding.tour.editor.text": { "en": "Colors and suggestions help you get every setting right.", "ja": "色分けと入力候補が、書き間違いを減らします。" },
+  "onboarding.tour.editor.theme": { "en": "Theme", "ja": "テーマ" },
+  "onboarding.tour.editor.fontSize": { "en": "Text size", "ja": "文字の大きさ" },
+  "onboarding.tour.editor.suggest": { "en": "Suggestions", "ja": "入力候補" },
+  "onboarding.tour.backups.title": { "en": "Every world, safe and sound.", "ja": "ワールドを、いつでも元どおりに。" },
+  "onboarding.tour.backups.text": { "en": "Take a backup before a big change, and go back whenever you like.", "ja": "大事な変更の前に、バックアップをひとつ。" },
+  "onboarding.tour.backups.layout": { "en": "Show backups as", "ja": "一覧の見せ方" },
+  "onboarding.tour.assistant.title": { "en": "Stuck? Just ask.", "ja": "困ったら、AIに頼もう。" },
+  "onboarding.tour.assistant.text": { "en": "The AI assistant checks with you before it changes anything.", "ja": "変更の前には、必ず確認が出ます。" },
+  "onboarding.tour.mark.title": { "en": "Pick your icon.", "ja": "好きなアイコンを選ぼう。" },
+  "onboarding.tour.mark.text": { "en": "It stands for the AI assistant.", "ja": "AIアシスタントの目印になります。" },
+  "onboarding.tour.providers.title": { "en": "Which AI will you use?", "ja": "どのAIを使う?" },
+  "onboarding.tour.providers.text": { "en": "Choose as many as you like. You can change this anytime.", "ja": "いくつでも選べます。あとから変えられます。" },
+  "onboarding.tour.providers.missing": { "en": "{name} is not installed", "ja": "{name}は未インストール" },
+  "onboarding.tour.providers.found": { "en": "Uses {name}", "ja": "{name}を使います" },
+  "onboarding.tour.models.title": { "en": "The right model, the right effort.", "ja": "モデルと、考える深さ。" },
+  "onboarding.tour.models.text": { "en": "Choose the models you use most and put them in your order.", "ja": "よく使うモデルを、好きな順に。" },
+  "onboarding.tour.models.choose": { "en": "Choose models", "ja": "モデルを選ぶ" },
+  "onboarding.tour.models.order": { "en": "Order in the menu", "ja": "メニューに並ぶ順" },
+  "onboarding.tour.models.all": { "en": "Every model is listed until you choose some.", "ja": "選ぶまでは、すべてのモデルが並びます。" },
+  "onboarding.tour.models.earlier": { "en": "Move earlier", "ja": "前へ移動" },
+  "onboarding.tour.models.later": { "en": "Move later", "ja": "後ろへ移動" },
+  "onboarding.tour.ready.title": { "en": "You’re all set.", "ja": "準備ができました。" },
+  "onboarding.tour.ready.text": { "en": "Now let’s add your first server.", "ja": "最初のサーバーを追加しましょう。" },
+  "onboarding.tour.ready.textWithServers": { "en": "Your servers are waiting for you.", "ja": "サーバーは、いつもの場所にそろっています。" },
+  "native.settings.section.guides": { "en": "Guides", "ja": "ガイド" },
+  "native.settings.welcomeTour": { "en": "Welcome Tour", "ja": "ようこそツアー" },
+  "native.settings.welcomeTour.play": { "en": "Watch", "ja": "見る" },
+  "native.help.native.settings.welcomeTour": {
+    "en": "Shows what MC-Vector can do and lets you choose the main settings on the way.",
+    "ja": "MC-Vectorでできることを見ながら、主な設定を選べます。"
+  },
+  "onboarding.tour.ready.checks": { "en": "Check for updates", "ja": "更新を自動で確認" },
+  "onboarding.tour.ready.channel": { "en": "Update channel", "ja": "更新の種類" },
+  "native.assistant.settings.providers": { "en": "AI to use", "ja": "使うAI" },
+  "native.settings.setupGuide": { "en": "Setup Guide", "ja": "はじめての操作ガイド" },
+  "native.settings.setupGuide.start": { "en": "Start", "ja": "始める" },
+  "native.help.native.settings.setupGuide": {
+    "en": "Shows on the real screen what to press, from adding a server to starting it.",
+    "ja": "サーバーの追加から起動まで、押すところを実際の画面で案内します。"
+  },
+  "onboarding.guide.end": { "en": "End Guide", "ja": "案内を終了" },
+  "onboarding.guide.finish": { "en": "Finish", "ja": "完了" },
+  "onboarding.guide.add.title": { "en": "Add your first server", "ja": "最初のサーバーを追加しましょう" },
+  "onboarding.guide.add.text": { "en": "Click the highlighted button.", "ja": "光っているボタンを押してください。" },
+  "onboarding.guide.method.title": { "en": "New or existing?", "ja": "新しく作る？ 今あるものを使う？" },
+  "onboarding.guide.method.text": {
+    "en": "If this is your first server, choose “Create new”, then click Next.",
+    "ja": "はじめてなら「新規作成」を選んで「次へ」を押してください。"
+  },
+  "onboarding.guide.create.title": { "en": "Name your server", "ja": "サーバーに名前を付けましょう" },
+  "onboarding.guide.create.text": {
+    "en": "A name is all you need. Leave the rest as it is and click Create.",
+    "ja": "決めるのは名前だけで大丈夫です。ほかはそのままで「作成」を押してください。"
+  },
+  "onboarding.guide.import.title": { "en": "Choose the server’s folder", "ja": "サーバーのフォルダを選びましょう" },
+  "onboarding.guide.import.text": {
+    "en": "Select the folder, check what was found, then click Import. The original stays untouched.",
+    "ja": "フォルダを選び、読み取った内容を確かめて「インポート」を押してください。元のフォルダは変わりません。"
+  },
+  "onboarding.guide.manualJar.title": { "en": "One file is still missing", "ja": "あと1つ、ファイルが必要です" },
+  "onboarding.guide.manualJar.text": {
+    "en": "This software can’t be downloaded automatically. Get its JAR from the official site and put it in the folder shown here.",
+    "ja": "このソフトウェアは自動でダウンロードできません。公式サイトからJARを入手し、ここに表示されているフォルダに入れてください。"
+  },
+  "onboarding.guide.manualJar.action": { "en": "It’s in Place", "ja": "入れました" },
+  "onboarding.guide.start.title": { "en": "Start the server", "ja": "サーバーを起動しましょう" },
+  "onboarding.guide.start.text": { "en": "Click ▶ in the toolbar.", "ja": "ツールバーの ▶ を押してください。" },
+  "onboarding.guide.start.textWithoutToolbar": {
+    "en": "The Start button isn’t in the toolbar right now, so start it from here.",
+    "ja": "今はツールバーに起動ボタンが出ていないので、ここから起動できます。"
+  },
+  "onboarding.guide.eula.title": { "en": "Read the Minecraft EULA", "ja": "Minecraft EULAを確認しましょう" },
+  "onboarding.guide.eula.text": {
+    "en": "Every server needs this once. If you agree, turn on the switch and continue.",
+    "ja": "サーバーごとに一度だけ必要な、利用規約への同意です。同意できる場合は、スイッチをオンにして進んでください。"
+  },
+  "onboarding.guide.java.title": { "en": "Java is needed", "ja": "Javaが必要です" },
+  "onboarding.guide.java.text": {
+    "en": "MC-Vector can download the right version and then start the server.",
+    "ja": "合うバージョンをMC-Vectorがダウンロードして、そのままサーバーを起動できます。"
+  },
+  "onboarding.guide.downloadingJava.title": { "en": "Downloading Java", "ja": "Javaをダウンロードしています" },
+  "onboarding.guide.downloadingJava.text": {
+    "en": "The server starts when this is done.",
+    "ja": "終わると、サーバーが起動します。"
+  },
+  "onboarding.guide.booting.title": { "en": "Starting the server", "ja": "サーバーを起動しています" },
+  "onboarding.guide.booting.text": {
+    "en": "The first start also creates the world, so it takes a little longer.",
+    "ja": "はじめての起動ではワールドも作るので、少し時間がかかります。"
+  },
+  "onboarding.guide.bootingSlow.title": { "en": "Still starting", "ja": "まだ起動中です" },
+  "onboarding.guide.bootingSlow.text": {
+    "en": "This is taking longer than usual. The console shows what the server is doing.",
+    "ja": "いつもより時間がかかっています。サーバーが何をしているかは、コンソールで確かめられます。"
+  },
+  "onboarding.guide.crashed.title": { "en": "The server stopped", "ja": "サーバーが止まりました" },
+  "onboarding.guide.crashed.text": {
+    "en": "The last lines in the console usually say why.",
+    "ja": "理由は、コンソールの最後のほうに出ていることが多いです。"
+  },
+  "onboarding.guide.crashed.action": { "en": "Start Again", "ja": "もう一度起動" },
+  "onboarding.guide.done.title": { "en": "Your server is running", "ja": "サーバーが起動しました" },
+  "onboarding.guide.done.text": {
+    "en": "Want to see how to join from Minecraft?",
+    "ja": "Minecraftからの入り方も見てみますか？"
+  },
+  "onboarding.guide.done.action": { "en": "How to Join", "ja": "入り方を見る" },
+  "onboarding.guide.join.title": { "en": "Join from Minecraft", "ja": "Minecraftから入りましょう" },
+  "onboarding.guide.join.text": {
+    "en": "In Minecraft on this Mac, open Multiplayer, choose Direct Connection and enter this address.",
+    "ja": "このMacのMinecraftで「マルチプレイ」→「ダイレクト接続」を開き、このアドレスを入力してください。"
+  },
+  "whatsNew.heading": { "en": "What’s New in MC-Vector {version}", "ja": "MC-Vector {version}の新機能" },
+  "whatsNew.continue": { "en": "Continue", "ja": "続ける" },
+  "whatsNew.finish": { "en": "Get Started", "ja": "使ってみる" },
+  "whatsNew.back": { "en": "Back", "ja": "戻る" },
+  "whatsNew.close": { "en": "Close", "ja": "閉じる" },
+  "whatsNew.allChanges": { "en": "See All Changes", "ja": "すべての変更点を見る" },
+  "whatsNew.page": { "en": "Feature {page} of {count}", "ja": "{count}件中{page}件目" }
 }

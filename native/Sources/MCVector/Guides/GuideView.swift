@@ -4,7 +4,7 @@ import AppKit
 import GlassKit
 import SwiftUI
 
-/// A setup guide page (React ProxyHelpView / NgrokGuideView): Back, the
+/// A setup guide page (React NgrokGuideView): Back, the
 /// introduction, three summary cards, a checklist and the numbered steps.
 struct GuideView: View {
     let guide: Guide
@@ -55,9 +55,6 @@ struct GuideView: View {
                     }
                     .appear(isShown, order: 5 + index)
                 }
-                if let doneKey = guide.doneKey {
-                    GuideTip(text: L10n.t(doneKey), tone: .success).appear(isShown, order: 5 + guide.steps.count)
-                }
             }
             .frame(maxWidth: 1_000, alignment: .leading)
             .padding(.horizontal, 24)
@@ -72,14 +69,6 @@ struct GuideView: View {
         switch block {
         case .text(let key):
             Text(L10n.t(key)).fixedSize(horizontal: false, vertical: true)
-        case .item(let title, let notes):
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.t(title)).fontWeight(.semibold)
-                ForEach(notes, id: \.self) { note in
-                    Text(L10n.t(note)).font(.callout).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
         case .note(let key):
             Text(L10n.t(key)).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -88,27 +77,11 @@ struct GuideView: View {
         case .links(let links):
             HStack(spacing: 10) {
                 ForEach(links, id: \.url) { link in
-                    linkButton(link)
+                    GuideLinkButton(link: link) { open(link.url) }
                 }
             }
         case .tip(let key, let tone):
             GuideTip(text: L10n.t(key), tone: tone)
-        }
-    }
-
-    @ViewBuilder
-    private func linkButton(_ link: Guide.Link) -> some View {
-        let button = Button {
-            open(link.url)
-        } label: {
-            Label(L10n.t(link.titleKey), systemImage: "arrow.up.forward.square")
-                .labelStyle(TrailingIconLabelStyle())
-        }
-        .controlSize(.large)
-        if link.isProminent {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered)
         }
     }
 
@@ -168,7 +141,6 @@ struct GuideTip: View {
         switch tone {
         case .info: "info.circle"
         case .warning: "exclamationmark.triangle"
-        case .success: "checkmark.circle"
         }
     }
 
@@ -176,7 +148,6 @@ struct GuideTip: View {
         switch tone {
         case .info: .blue
         case .warning: .orange
-        case .success: .green
         }
     }
 
@@ -236,6 +207,21 @@ struct GuideCodeBlock: View {
     }
 }
 
+/// A link that opens in the browser, with the external-link arrow after its title.
+struct GuideLinkButton: View {
+    let link: Guide.Link
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(L10n.t(link.titleKey), systemImage: "arrow.up.forward.square")
+                .labelStyle(TrailingIconLabelStyle())
+        }
+        .glassButtonStyle(prominent: link.isProminent)
+        .controlSize(.large)
+    }
+}
+
 /// Title first, then the icon (the external-link arrow after the text).
 private struct TrailingIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -253,12 +239,6 @@ extension View {
             .offset(y: isShown ? 0 : 10)
             .animation(Motion.standard.delay(Double(order) * 0.04), value: isShown)
     }
-}
-
-/// The Proxy Network setup guide (React ProxyHelpView).
-struct ProxyHelpView: View {
-    static let guide = Guide.proxy
-    var body: some View { GuideView(guide: Self.guide) }
 }
 
 /// The ngrok setup guide (React NgrokGuideView).

@@ -76,6 +76,13 @@ jobs:
             echo 'RELEASE_FILES'
           } >> "$GITHUB_OUTPUT"
 
+      # A stable Swift version introduces its new features once: stop here if they were forgotten.
+      - name: Check the new features and their recordings
+        if: inputs.edition == 'swift'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node native/scripts/whats-new-media.mjs check "$VERSION"
+
       - name: Update product version
         env:
           EDITION: ${{ inputs.edition }}

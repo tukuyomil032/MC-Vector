@@ -137,7 +137,9 @@ for id in "${IDS[@]}"; do
         break
       fi
       case "$id" in
-        CONFIRM-quit) wid="$("$WINDOW_ID" "$pid" 120 || true)" ;;
+        # The tour's window sits above the menu bar, not on the normal layer.
+        ONBOARDING-tour*) wid="$("$WINDOW_ID" "$pid" 1200 || true)" ;;
+        CONFIRM-quit|ONBOARDING-stage*) wid="$("$WINDOW_ID" "$pid" 120 || true)" ;;
         *) wid="$("$WINDOW_ID" "$pid" || true)" ;;
       esac
       [ -n "$wid" ] && break

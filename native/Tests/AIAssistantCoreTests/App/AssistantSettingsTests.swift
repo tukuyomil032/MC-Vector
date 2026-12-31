@@ -6,6 +6,51 @@ import Testing
 @testable import AIAssistantCore
 
 @MainActor struct AssistantSettingsTests {
+    @Test func providersStartSwitchedOnAndTheSwitchPersists() throws {
+        let suiteName = "assistant-provider-switch-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AssistantSettings(defaults: defaults)
+        #expect(ProviderKind.allCases.allSatisfy { settings.isEnabled($0) })
+        settings.setEnabled(false, for: .codex)
+        #expect(!AssistantSettings(defaults: defaults).isEnabled(.codex))
+        #expect(!ProviderRegistry(settings: settings).availableProviders.contains(.codex))
+        settings.setEnabled(true, for: .codex)
+        #expect(AssistantSettings(defaults: defaults).isEnabled(.codex))
+    }
+
+    @Test func theDefaultMovesToAProviderThatIsOn() throws {
+        let suiteName = "assistant-provider-default-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AssistantSettings(defaults: defaults)
+        #expect(settings.defaultProvider == .claude)
+        settings.setEnabled(false, for: .claude)
+        #expect(settings.defaultProvider == .codex)
+        settings.setEnabled(false, for: .codex)
+        settings.setEnabled(false, for: .appleIntelligence)
+        // With none left it stays, and the first one switched on takes over.
+        #expect(settings.defaultProvider == .appleIntelligence)
+        settings.setEnabled(true, for: .claude)
+        #expect(settings.defaultProvider == .claude)
+    }
+
+    @Test func modelsOfAProviderSwitchedOffAreHiddenAndKeepTheirPlace() throws {
+        let suiteName = "assistant-provider-models-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AssistantSettings(defaults: defaults)
+        let pins = [
+            ModelPin(provider: .claude, modelID: "opus"), ModelPin(provider: .codex, modelID: "default"),
+            ModelPin(provider: .claude, modelID: "haiku"),
+        ]
+        pins.forEach(settings.addToModelList)
+        settings.setEnabled(false, for: .codex)
+        #expect(settings.enabledModelList == [pins[0], pins[2]])
+        settings.setEnabled(true, for: .codex)
+        #expect(settings.enabledModelList == pins)
+    }
+
     @Test func approvalDetailPreferencePersists() throws {
         let suiteName = "assistant-lab-approval-detail-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

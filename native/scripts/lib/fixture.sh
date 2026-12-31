@@ -238,6 +238,8 @@ use_background_app() {
   EXE="$copy/Contents/MacOS/MCVector"
 }
 
+# FIXTURE_ARGS (an array, may be unset) adds arguments, such as "-assistant.markStyle gradient":
+# settings for this launch only, which nothing saves.
 # Sets ready (0 timeout, 1 ready, 2 Accessibility required) and pid.
 launch_fixture() {
   local id="$1" data_dir="$2" log_file="$3" timeout="$4"
@@ -246,9 +248,12 @@ launch_fixture() {
   # the active app (a process exec'd from a terminal stays in the background).
   # `open --stdout/--stderr` makes the launch fail, so the app reports readiness
   # by appending to MCVECTOR_CAPTURE_SIGNAL instead.
-  # VERIFY-real-* states run the real Java from PATH instead of the stand-in.
+  # VERIFY-real-* states and the tour's server scene run the real Java from PATH instead of the stand-in.
   java_override="$STAND_IN_JAVA"
-  case "$id" in VERIFY-real-*) java_override="" ;; esac
+  case "$id" in
+    VERIFY-real-*) java_override="" ;;
+    TOURFILM-server) java_override="${TOUR_JAVA:-}" ;;
+  esac
   # MCVECTOR_GLASS_LOG=<file> passes on, so the app traces GlassKit's motion there.
   # MC_VECTOR_E2E=1 keeps the ngrok token in memory instead of the Keychain.
   # STRESS_* and LIVE_* variables pass on too (debug-only checks read by the app).
@@ -262,7 +267,7 @@ launch_fixture() {
   if ! open "${open_flags[@]}" "$APP" --env "MCVECTOR_DATA_DIR=$data_dir" --env "MCVECTOR_CAPTURE_SIGNAL=$log_file" \
     --env "MC_VECTOR_E2E=1" ${stress_env[@]+"${stress_env[@]}"} \
     --env "MCVECTOR_DEBUG_JAVA=$java_override" --env "MCVECTOR_GLASS_LOG=${MCVECTOR_GLASS_LOG:-}" \
-    --args --capture-state "$id" 2>>"$log_file"; then
+    --args --capture-state "$id" ${FIXTURE_ARGS[@]+"${FIXTURE_ARGS[@]}"} 2>>"$log_file"; then
     return 1
   fi
 

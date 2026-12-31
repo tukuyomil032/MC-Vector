@@ -18,12 +18,16 @@
 
     /// The parts listed on the left of the UI Playground.
     enum PlaygroundPart: String, CaseIterable, Identifiable {
-        case appMotion, filesWindow, palette, assistant
+        case whatsNew, welcomeTour, cardTilt, sidebarBlur, appMotion, filesWindow, palette, assistant
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
+            case .whatsNew: playgroundText("新機能の紹介", "What’s New")
+            case .welcomeTour: playgroundText("ようこそツアー", "Welcome Tour")
+            case .cardTilt: playgroundText("プラグインカードの傾き", "Plugin Card Tilt")
+            case .sidebarBlur: playgroundText("サイドバーのぼかし", "Sidebar Blur")
             case .appMotion: playgroundText("全体の動き", "App-Wide Motion")
             case .filesWindow: playgroundText("ファイル画面", "Files View")
             case .palette: playgroundText("⌘K パレット", "⌘K Palette")
@@ -33,6 +37,10 @@
 
         var symbol: String {
             switch self {
+            case .whatsNew: "gift"
+            case .welcomeTour: "hand.wave"
+            case .cardTilt: "rotate.3d"
+            case .sidebarBlur: "sidebar.left"
             case .appMotion: "rectangle.stack"
             case .filesWindow: "macwindow"
             case .palette: "command"
@@ -45,11 +53,16 @@
     @MainActor
     @Observable
     final class PlaygroundState {
-        var part: PlaygroundPart = .appMotion
+        var part: PlaygroundPart = .whatsNew
+        /// Bumped by captures to open the new features.
+        var whatsNewRun = 0
         /// Bumped to (re)start the autoplay.
         var autoplayRun = 0
         /// Captures play it several times, so one whole run lands in the recording.
         var autoplayRepeats = 1
+        var sidebarBlur: SidebarBlurVariant = .long
+        /// The Playground window's own sidebar.
+        var columnVisibility: NavigationSplitViewVisibility = .all
         var palette: PaletteVariant = .tauri
         var isPaletteOpen = false
         var isDark = true

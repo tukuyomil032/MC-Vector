@@ -56,6 +56,7 @@ struct PluginInspector: View {
                     if let url = URL(string: record.projectUrl) { openURL(url) }
                 }
             }
+            .glassButtonStyle()
             .controlSize(.regular)
 
             GlassSegmentedPicker(Tab.allCases, selection: $tab, title: { L10n.t($0.titleKey) })
@@ -82,14 +83,14 @@ struct PluginInspector: View {
         } else if let installed = model.installedFile(for: item) {
             if installed.updateVersion != nil {
                 Button(L10n.t("plugins.browser.update"), systemImage: "arrow.triangle.2.circlepath", action: install)
-                    .buttonStyle(.borderedProminent)
+                    .glassButtonStyle(prominent: true)
             } else {
                 Label(L10n.t("plugins.browser.installedBadge"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             }
         } else {
             Button(L10n.t("plugins.install.button"), systemImage: "arrow.down.to.line", action: install)
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .disabled(item.record.compatibility == .incompatible)
         }
     }

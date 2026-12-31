@@ -51,6 +51,7 @@ struct UsersView: View {
                     Text(error.uiText)
                 } actions: {
                     Button(L10n.t("users.retry")) { Task { await model.reload() } }
+                        .glassButtonStyle()
                 }
                 .transition(.motionFade)
             } else {

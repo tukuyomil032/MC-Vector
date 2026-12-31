@@ -20,6 +20,9 @@ final class AppState {
     private(set) var serversLoad: ServersLoad = .loading
     var selectedServerID: String?
 
+    /// False only when the list was read and is empty.
+    var mayHaveServers: Bool { serversLoad != .loaded || !servers.isEmpty }
+
     var selectedServer: ServerProfile? {
         guard let selectedServerID else { return nil }
         return servers.first { $0.id == selectedServerID }
@@ -164,7 +167,7 @@ final class AppState {
     var settingsRequest: SettingsRequest?
 
     /// Opens the Settings window on `page` (⌘, opens the App tile).
-    func openSettings(_ page: SettingsPage = .app(.general), serverID: String? = nil) {
+    func openSettings(_ page: SettingsPage = SettingsSection.app.firstPage, serverID: String? = nil) {
         settingsRequest = SettingsRequest(serverID: serverID ?? selectedServerID, page: page)
     }
 

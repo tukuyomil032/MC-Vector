@@ -84,6 +84,7 @@ private struct NavLabel: View {
 private struct ServerPanel: View {
     let groups: [(title: String, servers: [ServerProfile])]
     @Environment(AppState.self) private var app
+    @Environment(OnboardingCoordinator.self) private var onboarding
     /// The rows' own height, so the panel hugs them until it scrolls.
     @State private var rowsHeight: CGFloat = 0
 
@@ -105,6 +106,7 @@ private struct ServerPanel: View {
             }
             .glassButtonStyle()
             .controlSize(.large)
+            .background { GuideAnchor(name: .addServer, targets: onboarding.guide.targets) }
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
         }

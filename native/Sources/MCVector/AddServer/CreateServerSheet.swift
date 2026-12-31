@@ -10,6 +10,7 @@ import SwiftUI
 struct CreateServerSheet: View {
     @Environment(AppState.self) private var app
     @Environment(FeedbackCenter.self) private var feedback
+    @Environment(OnboardingCoordinator.self) private var onboarding
     @State private var model: CreateServerModel
 
     init(model: CreateServerModel = CreateServerModel()) {
@@ -40,12 +41,14 @@ struct CreateServerSheet: View {
                 Button(L10n.t(CreateServerRules.cancelKey(isCreating: model.isCreating))) {
                     if model.isCreating { model.cancel() } else { app.activeSheet = nil }
                 }
+                .glassButtonStyle()
             }
             if !model.isCreating {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("common.create")) {
                         Task { await create() }
                     }
+                    .glassButtonStyle(prominent: true)
                     .disabled(CreateServerRules.createDisabled(showsErrors: model.showsErrors, isValid: model.isValid))
                 }
             }
@@ -66,10 +69,12 @@ struct CreateServerSheet: View {
     }
 
     private func create() async {
-        guard let created = await model.create() else { return }
+        onboarding.guide.creationBegan()
+        guard let created = await model.create() else { return onboarding.guide.creationEnded() }
         app.activeSheet = nil
         await app.reloadServers()
         app.selectServer(created.server.id)
+        onboarding.guide.creationEnded(created.server.id, jarInstalled: created.jarInstalled)
         let toast = CreateServerRules.createdToast(jarInstalled: created.jarInstalled)
         feedback.toast(toast.kind, L10n.t(toast.key, ["name": created.server.name]))
     }

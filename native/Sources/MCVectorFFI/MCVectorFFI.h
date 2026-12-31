@@ -741,6 +741,11 @@ uint64_t uniffi_mcvector_ffi_fn_func_list_managed_backups(RustBuffer server_id
 uint64_t uniffi_mcvector_ffi_fn_func_load_managed_backup_metadata(RustBuffer server_id
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_MANUAL_BACKUP_NAME
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_MANUAL_BACKUP_NAME
+RustBuffer uniffi_mcvector_ffi_fn_func_manual_backup_name(RustBuffer server_name, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_MOVE_FILE_ENTRIES
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_FN_FUNC_MOVE_FILE_ENTRIES
 uint64_t uniffi_mcvector_ffi_fn_func_move_file_entries(RustBuffer server_id, RustBuffer entries, RustBuffer destination
@@ -1540,6 +1545,12 @@ uint16_t uniffi_mcvector_ffi_checksum_func_list_managed_backups(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_LOAD_MANAGED_BACKUP_METADATA
 #define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_LOAD_MANAGED_BACKUP_METADATA
 uint16_t uniffi_mcvector_ffi_checksum_func_load_managed_backup_metadata(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_MANUAL_BACKUP_NAME
+#define UNIFFI_FFIDEF_UNIFFI_MCVECTOR_FFI_CHECKSUM_FUNC_MANUAL_BACKUP_NAME
+uint16_t uniffi_mcvector_ffi_checksum_func_manual_backup_name(void
     
 );
 #endif

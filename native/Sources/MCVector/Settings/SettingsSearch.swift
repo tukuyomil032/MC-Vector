@@ -63,7 +63,15 @@ enum SettingsSearch {
             ]
         // The assistant's pages are Droppy Code's own, titled in their own catalog keys.
         case .assistant, .assistantGeneral, .assistantModels, .assistantTools: []
-        case .about: [("settings.update.title", ["settings.update.checkButton", "settings.update.channelLabel"])]
+        case .about:
+            [
+                (
+                    "native.settings.section.guides",
+                    (OnboardingRules.supportsTour ? ["native.settings.welcomeTour"] : [])
+                        + ["native.settings.setupGuide"]
+                ),
+                ("settings.update.title", ["settings.update.checkButton", "settings.update.channelLabel"]),
+            ]
         }
     }
 

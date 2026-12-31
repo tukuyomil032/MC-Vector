@@ -94,6 +94,7 @@ struct FileEditorView: View {
                 Label(L10n.t("files.editor.close"), systemImage: "chevron.left")
             }
             .labelStyle(.iconOnly)
+            .glassButtonStyle()
             .help(L10n.t("files.editor.close"))
             .disabled(document.isSaving)
 
@@ -126,7 +127,7 @@ struct FileEditorView: View {
                         .contentTransition(.interpolate)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .glassButtonStyle(prominent: true)
             .keyboardShortcut("s", modifiers: .command)
             .help(L10n.t("files.editor.saveShortcut", ["shortcut": "⌘S"]))
             .disabled(!document.isEditable || !document.isDirty || document.isSaving)
@@ -161,6 +162,7 @@ struct FileEditorView: View {
                     Text(error.uiText)
                 } actions: {
                     Button(L10n.t("properties.retry")) { Task { await document.load() } }
+                        .glassButtonStyle()
                 }
                 .transition(.motionFade)
             case .ready:

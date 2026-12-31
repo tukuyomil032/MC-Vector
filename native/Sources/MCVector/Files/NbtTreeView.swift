@@ -101,6 +101,7 @@ struct NbtTreeView: View {
                 Text(message)
             } actions: {
                 Button(L10n.t("properties.retry")) { Task { await model.load() } }
+                    .glassButtonStyle()
             }
         case .ready:
             VStack(spacing: 0) {

@@ -18,13 +18,11 @@ struct ProxyView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { geometry in
-                ScrollView {
-                    diagram
-                        .padding(.horizontal, 28)
-                        .padding(.vertical, 24)
-                        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
-                }
+            FittingScrollView { size in
+                diagram
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: .infinity, minHeight: size.height)
             }
             Divider()
             bottomBar

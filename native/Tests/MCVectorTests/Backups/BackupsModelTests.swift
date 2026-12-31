@@ -145,8 +145,8 @@ struct BackupsModelTests {
         }
     }
 
-    @Test(arguments: ["", "   "])
-    func aBlankNameGetsTheAutomaticName(name: String) async throws {
+    @Test(arguments: [nil, "", "   "])
+    func aBlankNameGetsTheAutomaticName(name: String?) async throws {
         try await withServer { server in
             let model = BackupsModel(serverID: server.id)
             let outcome = await create(model, name)
@@ -155,20 +155,27 @@ struct BackupsModelTests {
                 return
             }
             #expect(model.items.count == 1)
-            #expect(model.items.first?.name.hasPrefix("backup-") == true)
+            #expect(model.items.first?.name.hasPrefix("Backup \(server.name) 2") == true)
             #expect(model.items.first?.name.hasSuffix(".zip") == true)
         }
     }
 
-    @Test func noNameAtAllGetsTheAutomaticName() async throws {
+    /// What the create sheet shows and hands over when its field stays empty.
+    @Test func theShownNameIsTheNameOfTheFile() async throws {
         try await withServer { server in
             let model = BackupsModel(serverID: server.id)
-            let outcome = await create(model, nil)
-            guard case .done = outcome else {
-                Issue.record("expected done, got \(outcome)")
-                return
-            }
-            #expect(model.items.first?.name.hasPrefix("backup-") == true)
+            let shown = CoreClient.manualBackupName(serverName: server.name)
+            _ = await create(model, shown)
+            #expect(model.items.map(\.name) == [shown])
+        }
+    }
+
+    @Test func twoUnnamedBackupsOnOneDayAreBothKept() async throws {
+        try await withServer { server in
+            let model = BackupsModel(serverID: server.id)
+            _ = await create(model, nil)
+            _ = await create(model, nil)
+            #expect(model.items.count == 2)
         }
     }
 
@@ -178,13 +185,14 @@ struct BackupsModelTests {
             let feedback = FeedbackCenter()
             _ = await create(model, "dup")
             let again = await create(model, "dup", feedback: feedback)
-            // The core finds the clash after the backup has started, when the
-            // sheet has closed: the model shows the error itself.
-            guard case .failed(nil) = again else {
-                Issue.record("expected a failure shown by the model, got \(again)")
+            // The core finds the clash right after its first progress event, and
+            // the two arrive in either order. The error is shown once either
+            // way: by the model when the sheet has closed, else by the sheet.
+            guard case .failed(let sheetError) = again else {
+                Issue.record("expected a failure, got \(again)")
                 return
             }
-            #expect(feedback.modal != nil)
+            #expect((feedback.modal != nil) != (sheetError != nil))
             #expect(model.items.count == 1)
             #expect(!model.isBusy)
         }

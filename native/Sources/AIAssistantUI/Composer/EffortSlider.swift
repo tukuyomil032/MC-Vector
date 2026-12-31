@@ -2,7 +2,7 @@ import AIAssistantCore
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; removed Hydra and capture hooks (a debug-only switch opens the chip's popover for the host's part captures); retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort; Apple Intelligence stays in the model list, greyed out with the reason while it cannot run. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): separated UI module for macOS 15 and later; removed Hydra and capture hooks (a debug-only switch opens the chip's popover for the host's part captures); retained model effort visuals and motion and localized controls; the chip shows the model "Default" stands for and no "Default" effort; Apple Intelligence stays in the model list, greyed out with the reason while it cannot run; providers switched off are left out. Not the original Droppy Code.
 import AppKit
 import SwiftUI
 
@@ -19,12 +19,12 @@ enum ModelCatalog {
     static func entries(_ model: AppModel, including thread: ChatThread?) -> [Entry] {
         let registry = model.providers
         var result: [Entry] =
-            if model.settings.modelList.isEmpty {
+            if model.settings.enabledModelList.isEmpty {
                 registry.availableProviders.flatMap { provider in
                     registry.models(for: provider).map { Entry(provider: provider, option: $0) }
                 }
             } else {
-                model.settings.modelList.compactMap { pin in
+                model.settings.enabledModelList.compactMap { pin in
                     registry.model(pin.modelID, for: pin.provider).map { Entry(provider: pin.provider, option: $0) }
                 }
             }
@@ -241,7 +241,8 @@ private struct ModelEffortPanel: View {
         }
         if switchesProvider { model.existingRuntime(for: thread.id)?.stopSession() }
         model.settings.remember(model: option.id, effort: effort, for: provider)
-        model.settings.defaultProvider = provider
+        // A conversation keeps its provider after that one was switched off; new ones do not start with it.
+        if model.settings.isEnabled(provider) { model.settings.defaultProvider = provider }
     }
 }
 

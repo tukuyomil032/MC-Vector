@@ -15,7 +15,8 @@ struct SettingsNavigationTests {
     @Test func theAppSectionListsItsPanesInOneGroup() {
         #expect(
             SettingsSection.app.pageGroups == [[.general, .java, .editor, .assistant, .about].map(SettingsPage.app)])
-        #expect(SettingsSection.app.firstPage == .app(.general))
+        // About opens first, though it is the last one in the list.
+        #expect(SettingsSection.app.firstPage == .app(.about))
     }
 
     @Test func theServerSectionListsServerPagesThenProperties() {

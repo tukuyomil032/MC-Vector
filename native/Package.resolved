@@ -1,5 +1,5 @@
 {
-  "originHash" : "ec112047196da988d5cc6a854f074213e492ec91d3a12709398d1095bf717ca3",
+  "originHash" : "de9fd7338bad91ff0e4aca877c0dc6bbf2a30787503666d421e767f512a3d250",
   "pins" : [
     {
       "identity" : "coretextswift",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tukuyomil032/FilesKit",
       "state" : {
-        "revision" : "c1022000d12599e75420ed1363712e4068b07fbf",
-        "version" : "0.1.1"
+        "revision" : "e96eb2f2e8840d7dfaec8fcc72ad2c3b0c42e48f",
+        "version" : "0.1.2"
       }
     },
     {
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tukuyomil032/GlassKit",
       "state" : {
-        "revision" : "dc671d524b406f5b6373d0f8cfba4461a8be1ec6",
-        "version" : "0.2.2"
+        "revision" : "60bffce5fb229b21544fbcfc03a2f22aa4b62a9c",
+        "version" : "0.2.4"
       }
     },
     {

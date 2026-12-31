@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app
 // Copyright (c) 2026 Jordy Spruit (Droppy). Portions descend from T3 Code, Copyright (c) 2026 T3 Tools Inc. (MIT).
-// Modified for MC-Vector (2026-12): added; the General and Providers settings pages rebuilt from Droppy Code's own settings components for the host's settings window (placement, default CLI, approval cards, mark, CLI status and path, history); an Apple Intelligence section with its availability. Not the original Droppy Code.
+// Modified for MC-Vector (2026-12): added; the General and Providers settings pages rebuilt from Droppy Code's own settings components for the host's settings window (placement, default CLI, approval cards, mark, CLI status and path, history); an Apple Intelligence section with its availability; a switch for each AI. Not the original Droppy Code.
 import AIAssistantCore
 import AppKit
 import SwiftUI
@@ -86,7 +86,27 @@ public struct AssistantGeneralSettingsPage: View {
                 }
             }
 
-            ForEach(ProviderKind.allCases) { provider in
+            ChromeSection(title: t("native.assistant.settings.providers", "AI to use")) {
+                ChromeCard {
+                    ForEach(ProviderKind.allCases) { provider in
+                        if provider != ProviderKind.allCases.first { ChromeRowDivider() }
+                        ChromeRow(title: provider.displayName) {
+                            Toggle(
+                                provider.displayName,
+                                isOn: Binding(
+                                    get: { settings.isEnabled(provider) },
+                                    set: { isOn in
+                                        withAnimation(Chrome.panelSlide) { settings.setEnabled(isOn, for: provider) }
+                                    })
+                            )
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                        }
+                    }
+                }
+            }
+
+            ForEach(model.providers.availableProviders) { provider in
                 let isExpanded = Binding(
                     get: { providerExpansion[provider] ?? true },
                     set: { providerExpansion[provider] = $0 })
@@ -118,10 +138,14 @@ public struct AssistantGeneralSettingsPage: View {
         }
     }
 
-    /// The CLIs, and Apple Intelligence only while it can run (or when it is already the choice).
+    /// The CLIs that are switched on, and Apple Intelligence only while it can run (or when it is
+    /// already the choice).
     static func defaultProviderChoices(current: ProviderKind, registry: ProviderRegistry) -> [ProviderKind] {
-        ProviderKind.allCases.filter { provider in
-            provider.usesExecutable || provider == current || registry.status(provider).isAvailable
+        let available = registry.availableProviders
+        return ProviderKind.allCases.filter { provider in
+            provider == current
+                || available.contains(provider)
+                    && (provider.usesExecutable || registry.status(provider).isAvailable)
         }
     }
 

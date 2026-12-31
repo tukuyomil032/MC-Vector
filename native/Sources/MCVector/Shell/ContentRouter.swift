@@ -127,7 +127,7 @@ struct ContentRouter: View {
                 Button(L10n.t("nav.addServer")) {
                     app.activeSheet = .addServerChoice
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
             }
         }
     }

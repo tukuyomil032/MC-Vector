@@ -16,6 +16,7 @@ struct SettingsWindow: View {
     @Environment(AppState.self) private var app
     @Environment(ServerRuntime.self) private var runtime
     @Environment(NgrokModel.self) private var ngrok
+    @Environment(OnboardingCoordinator.self) private var onboarding
     /// Toasts and errors stay in this window instead of the main one.
     @State private var feedback = FeedbackCenter()
 
@@ -54,7 +55,7 @@ struct SettingsWindow: View {
         #if DEBUG
             if let page = CaptureState.requestedSettingsPage { return page }
         #endif
-        return .app(.general)
+        return SettingsSection.app.firstPage
     }
 
     private var server: ServerProfile? { app.servers.first { $0.id == serverID } }
@@ -100,7 +101,11 @@ struct SettingsWindow: View {
             take(app.settingsRequest)
         }
         .onChange(of: app.settingsRequest) { _, request in take(request) }
-        .onChange(of: isDirty) { _, dirty in closeState.isDirty = dirty }
+        .onChange(of: isDirty) { _, dirty in
+            closeState.isDirty = dirty
+            onboarding.settingsHaveUnsavedEdits = dirty
+        }
+        .onDisappear { onboarding.settingsHaveUnsavedEdits = false }
         .onChange(of: page) { _, newPage in history.visit(newPage) }
         .task(id: serverID) { await loadModels() }
         .alert(
@@ -189,6 +194,7 @@ struct SettingsWindow: View {
                 Spacer()
                 if isDirty {
                     Button(L10n.t("common.discard")) { discardAll() }
+                        .glassButtonStyle()
                         .disabled(isSaving)
                 }
                 if justSaved && !isDirty {
@@ -205,7 +211,7 @@ struct SettingsWindow: View {
                             if isSaving { ProgressView().controlSize(.small) }
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .glassButtonStyle(prominent: true)
                     .keyboardShortcut("s", modifiers: .command)
                     .disabled(!isDirty || isSaving)
                 }

@@ -226,6 +226,11 @@ build_swift() {
   fi
 
   for triple in "${SWIFT_TRIPLES[@]}"; do
+    # SwiftPM keeps one build description for all architectures and does not notice that it is for another one.
+    if [ "${#SWIFT_TRIPLES[@]}" -gt 1 ]; then
+      ensure_inside_build "$BUILD_DIR/swift/$cfg.yaml"
+      rm -f "$BUILD_DIR/swift/$cfg.yaml" || return 1
+    fi
     flags=(--package-path "$NATIVE_DIR" --scratch-path "$BUILD_DIR/swift" \
       --cache-path "$BUILD_DIR/cache" -c "$cfg" --triple "$triple")
     if [ "${SWIFT_DISABLE_SANDBOX:-0}" = "1" ]; then
@@ -389,7 +394,8 @@ assemble_app() {
   cp "$APP_BINARY" "$staged_app/Contents/MacOS/MCVector" || return 1
   chmod 755 "$staged_app/Contents/MacOS/MCVector" || return 1
   # Without this rpath the app dies at launch looking for Sparkle.framework.
-  if ! otool -l "$staged_app/Contents/MacOS/MCVector" | grep -q '@executable_path/../Frameworks'; then
+  # Not grep -q: it stops reading at the first match, which fails otool (pipefail) on a universal binary.
+  if ! otool -l "$staged_app/Contents/MacOS/MCVector" | grep '@executable_path/../Frameworks' >/dev/null; then
     log_fail "The MCVector binary has no @executable_path/../Frameworks rpath (see Package.swift linkerSettings)"
     return 1
   fi
@@ -398,10 +404,14 @@ assemble_app() {
   # Bundle.main.resourceURL. Copy only the resource bundles used by the app; the build folder
   # also holds test bundles and packages that do not belong in the app.
   local resource_name
-  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle; do
+  for resource_name in FilesKit_FilesKit.bundle MCVector_AIAssistantUI.bundle MCVector_GlassIntroKit.bundle; do
     [ -d "$SWIFT_RESOURCE_DIR/$resource_name" ] || continue
     cp -R "$SWIFT_RESOURCE_DIR/$resource_name" "$staged_app/Contents/Resources/" || return 1
   done
+  if [ ! -d "$staged_app/Contents/Resources/MCVector_GlassIntroKit.bundle" ]; then
+    log_fail "GlassIntroKit SwiftPM resource bundle is missing"
+    return 1
+  fi
   if [ ! -d "$staged_app/Contents/Resources/FilesKit_FilesKit.bundle" ]; then
     log_fail "FilesKit SwiftPM resource bundle is missing"
     return 1
@@ -423,6 +433,12 @@ assemble_app() {
   fi
   /usr/libexec/PlistBuddy -c "Add :SUEnableAutomaticChecks bool $sparkle_auto_checks" \
     "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  if [ "$PROFILE" != "release" ]; then
+    # VERIFY-whats-new downloads from a server on this Mac, over plain HTTP.
+    /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" \
+      -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" \
+      "$staged_app/Contents/Info.plist" >/dev/null || return 1
+  fi
   if ! plutil -lint "$staged_app/Contents/Info.plist" >/dev/null 2>&1; then
     log_fail "Generated Info.plist is not valid (plutil -lint)"
     return 1
@@ -454,6 +470,8 @@ assemble_app() {
   cp "$NATIVE_DIR/Sources/AIAssistantUI/THIRD_PARTY_NOTICES.md" \
     "$staged_app/Contents/Resources/AIAssistant-THIRD_PARTY_NOTICES.md" || return 1
   cp "$NATIVE_DIR/Resources/PropertiesLayout.json" "$staged_app/Contents/Resources/" || return 1
+  # The words of the new features; their recordings are downloaded (scripts/whats-new-media.mjs).
+  cp "$NATIVE_DIR/Resources/whats-new.json" "$staged_app/Contents/Resources/" || return 1
   copy_highlight_queries "$staged_app/Contents/Resources/TreeSitterQueries" || return 1
   # Editor themes and server config schemas (completion, hover docs, validation).
   local folder
@@ -466,10 +484,17 @@ assemble_app() {
   # Material Icon Theme SVGs (MIT, see ThirdPartyNotices.txt) for the Files view.
   mkdir -p "$staged_app/Contents/Resources/MaterialIcons" || return 1
   cp "$NATIVE_DIR/Resources/MaterialIcons/"*.svg "$staged_app/Contents/Resources/MaterialIcons/" || return 1
+  # The loops of the welcome tour, recorded by scripts/tour-videos.sh.
+  if compgen -G "$NATIVE_DIR/Resources/Tour/*.mp4" >/dev/null; then
+    mkdir -p "$staged_app/Contents/Resources/Tour" || return 1
+    cp "$NATIVE_DIR/Resources/Tour/"*.mp4 "$staged_app/Contents/Resources/Tour/" || return 1
+  fi
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
     log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
   fi
   if [ "$PROFILE" = "release" ]; then
+    # Before signing: stripping changes the executable.
+    strip_executable "$staged_app/Contents/MacOS/MCVector" || return 1
     run_logged "codesign" codesign --force --deep -s - "$staged_app" || return 1
   else
     run_logged "codesign" codesign --force --deep --timestamp=none --sign "$identity" "$staged_app" || return 1
@@ -490,6 +515,26 @@ assemble_app() {
   else
     log_ok "App assembled (signed: $identity)" "$(timer_elapsed "$t0")"
   fi
+}
+
+# Moves the symbols of a release executable (about a third of it) into .build/dsym/MCVector.dSYM.
+# The dSYM turns the addresses of a crash report back into function names; both carry the same UUIDs.
+strip_executable() {
+  local executable="$1" dsym="$BUILD_DIR/dsym/MCVector.dSYM"
+  ensure_inside_build "$executable"
+  ensure_inside_build "$dsym"
+  rm -rf "$dsym" || return 1
+  mkdir -p "$BUILD_DIR/dsym" || return 1
+  run_logged "dsymutil" xcrun dsymutil "$executable" -o "$dsym" || return 1
+  if [ "$(executable_uuids "$dsym")" != "$(executable_uuids "$executable")" ]; then
+    log_fail "The dSYM does not belong to the executable (UUIDs differ)"
+    return 1
+  fi
+  run_logged "strip" xcrun strip -rSTx "$executable" || return 1
+}
+
+executable_uuids() {
+  xcrun dwarfdump --uuid "$1" | awk '{ print $2, $3 }' | sort
 }
 
 main() {

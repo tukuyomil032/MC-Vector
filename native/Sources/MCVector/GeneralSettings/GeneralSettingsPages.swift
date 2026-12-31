@@ -108,6 +108,7 @@ struct GeneralSettingsPage: View {
                 Text(error.uiText)
             } actions: {
                 Button(L10n.t("properties.retry")) { Task { await model.reload() } }
+                    .glassButtonStyle()
             }
         case .loaded:
             Form {
@@ -215,9 +216,11 @@ private struct GeneralRows: View {
                     Text(draft.version).monospacedDigit().foregroundStyle(.secondary)
                     if versionMismatch != nil {
                         Button(L10n.t("native.upgrade.syncFromJar")) { Task { await syncVersion() } }
+                            .glassButtonStyle()
                             .transition(.opacity)
                     }
                     Button(L10n.t("native.upgrade.changeButton")) { showsUpgrade = true }
+                        .glassButtonStyle()
                         .sheet(isPresented: $showsUpgrade) {
                             UpgradeWizard(serverID: model.serverID) {
                                 Task {
@@ -246,6 +249,7 @@ private struct GeneralRows: View {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
                     }
                 }
+                .glassButtonStyle()
             }
         } header: {
             header("location")
@@ -289,7 +293,9 @@ extension GeneralRows {
                     .labelsHidden()
                     .fixedSize()
                     Button(L10n.t("native.serverSettings.chooseJava")) { chooseJava() }
+                        .glassButtonStyle()
                     Button(L10n.t("native.serverSettings.manageJavaShort")) { app.openSettings(.app(.java)) }
+                        .glassButtonStyle()
                         .help(L10n.t("serverSettings.manageJava"))
                 }
                 .task(id: "\(draft.javaPath ?? "auto")-\(draft.version)-\(draft.software)") { await loadJava() }

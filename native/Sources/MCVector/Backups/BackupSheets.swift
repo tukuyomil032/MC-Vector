@@ -22,12 +22,19 @@ struct CreateBackupSheet: View {
     @State private var asksToStop = false
     @State private var failure: CoreError?
 
-    private var defaultName: String { Self.defaultName(serverName: serverName, date: .now) }
+    /// The name used when the field stays empty. Made once, as it holds the
+    /// time: the file must get the very name the sheet shows.
+    @State private var defaultName: String
 
-    /// "Backup <server> 2026-11-30.zip".
-    nonisolated static func defaultName(serverName: String, date: Date) -> String {
-        let stamp = date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
-        return "Backup \(serverName) \(stamp).zip"
+    init(model: BackupsModel, serverName: String) {
+        self.model = model
+        self.serverName = serverName
+        _defaultName = State(initialValue: CoreClient.manualBackupName(serverName: serverName))
+    }
+
+    /// What was typed, or `fallback` when that is empty or only spaces.
+    nonisolated static func fileName(typed: String, fallback: String) -> String {
+        typed.allSatisfy(\.isWhitespace) ? fallback : typed
     }
 
     var body: some View {
@@ -35,7 +42,7 @@ struct CreateBackupSheet: View {
             Form {
                 FormTitle(text: L10n.t("backups.modal.createTitle"))
                 Section {
-                    TextField(L10n.t("backups.modal.fileName"), text: $name, prompt: Text(defaultName))
+                    TextField(L10n.t("backups.modal.fileName"), text: $name)
                 } footer: {
                     Text(L10n.t("backups.modal.fileNameHelp", ["default": defaultName]))
                 }
@@ -98,10 +105,11 @@ struct CreateBackupSheet: View {
                         if isCreating { ProgressView().controlSize(.small) }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isCreating)
             }
+            .glassButtonStyle()
             .controlSize(.large)
             .padding(16)
         }
@@ -166,7 +174,8 @@ struct CreateBackupSheet: View {
         // The sheet closes as soon as the backup starts (see onChange of
         // hasStarted), so the row behind can be watched sharpening.
         let outcome = await model.create(
-            name: name, compression: compression, stopServer: stopServer, feedback: feedback)
+            name: Self.fileName(typed: name, fallback: defaultName), compression: compression,
+            stopServer: stopServer, feedback: feedback)
         switch outcome {
         case .needsStop: asksToStop = true
         case .done: dismiss()
@@ -212,6 +221,7 @@ struct BackupTagsSheet: View {
                         )
                         .onSubmit(addTag)
                         Button(L10n.t("backups.tagEditor.addTag"), action: addTag)
+                            .glassButtonStyle()
                             .disabled(newTag.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if tags.isEmpty {
@@ -265,10 +275,11 @@ struct BackupTagsSheet: View {
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isSaving)
             }
+            .glassButtonStyle()
             .controlSize(.large)
             .padding(16)
         }

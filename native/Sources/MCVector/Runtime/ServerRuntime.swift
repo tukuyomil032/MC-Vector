@@ -181,16 +181,15 @@ final class ServerRuntime {
         javaCheckPassed.remove(pending.serverID)
     }
 
-    /// Starts with the system `java` although it is too old (the user chose to).
-    func startWithSystemJava() async {
-        guard let pending = pendingJava else { return }
+    /// Starts with the system `java` although it is too old (the user chose to). The question is
+    /// passed in: its alert has cleared `pendingJava` by the time a button's task runs.
+    func startWithSystemJava(_ pending: PendingJava) async {
         pendingJava = nil
         await resume(pending)
     }
 
     /// Downloads the required Java, which Automatic then picks, and starts.
-    func downloadJavaAndStart() async {
-        guard let pending = pendingJava else { return }
+    func downloadJavaAndStart(_ pending: PendingJava) async {
         pendingJava = nil
         let operation = CoreClient.installJava(major: pending.required)
         javaDownload = (pending.serverID, pending.required, nil)

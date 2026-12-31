@@ -104,6 +104,14 @@ override that default. Sparkle follows its normal update schedule, and its own
 preferences store the user's later choice. Manual checks remain available when
 automatic checks are off; automatic downloading and installation stay disabled.
 
+## Debug symbols of releases
+
+`--release` builds strip the executable before signing and keep its symbols in `native/.build/dsym/MCVector.dSYM`. The release workflow stores that folder as the artifact `native-dsym-VERSION` for 90 days; it is not part of the published files. To read an address from a crash report:
+
+```sh
+atos -o MCVector.dSYM/Contents/Resources/DWARF/MCVector -arch arm64 -l <load address> <address>
+```
+
 ## Signing debug builds
 
 macOS remembers privacy grants (Accessibility, Documents, …) by the app's code signature. An ad-hoc signature changes with every build, so each build looks like a new app and loses its grants. `build.sh` therefore signs with, in order:
@@ -157,6 +165,61 @@ native/scripts/capture.sh --fixture groups --locale ja SHELL-ROOT TOAST-stack-3
 - `--fixture` picks the server data in `scripts/fixtures/<name>/` (`e2e`, `groups`, or `empty`); each launch gets a fresh copy in `~/Library/Caches/com.tukuyomi032.mcvector.capture/fixtures/`, so your real data is never touched.
 - Output: `native/.build/captures/<locale>/<ID>.png`. The terminal needs the Screen Recording permission.
 - States that open a context menu (`*-context-menu`) post a right click, which needs the Accessibility permission for "MC-Vector Native". Without it the capture stops at once and opens that settings pane. The grant survives rebuilds only with a stable signature (see [Signing debug builds](#signing-debug-builds)).
+
+## Videos of the welcome tour
+
+The loops in `native/Resources/Tour/` show the real app, once per language. After a change to a screen they show, record them again:
+
+```sh
+native/scripts/tour-videos.sh                      # all scenes, English and Japanese
+native/scripts/tour-videos.sh --locale ja plugins  # one of them
+```
+
+- The scenes are scripts in `Sources/MCVector/Capture/Film/` (debug builds only). They run on fixture data, with a drawn pointer; `scripts/lib/tour-record.swift` records only the app's own windows.
+- It needs `ffmpeg` and the Screen Recording permission. The `server` scene also needs `jq`, Java 21 and the network, because it starts a real Paper server.
+- Watch the result before committing it: the texts, the seam of the loop, and that no name or path of your Mac is visible.
+
+## What's new
+
+After an update to a stable version (one without `-beta`), a window introduces its new features once. Someone who just installed the app sees the welcome tour instead, and when an update brings the tour too, the new features wait for the next launch.
+
+`Resources/whats-new.json` holds the words in both languages. The recordings are not in the app: they are downloaded before the window opens and deleted when it closes. `scripts/whats-new-media.mjs` looks after them.
+
+Before a stable release:
+
+1. Add the version with its features to `whats-new.json`, without `video`. List the most important first:
+
+   ```json
+   {
+     "releases": [
+       {
+         "version": "0.0.2",
+         "features": [
+           {
+             "id": "files",
+             "en": { "title": "A new file browser", "text": "Four views and Quick Look." },
+             "ja": { "title": "新しいファイル画面", "text": "4つの表示とクイックルック。" }
+           }
+         ]
+       }
+     ]
+   }
+   ```
+
+2. Record `<id>-en.mp4` and `<id>-ja.mp4` for each, 1520 × 940, close to what they show. The window covers the two upper corners with its buttons and fades the lowest part.
+3. Run `node native/scripts/whats-new-media.mjs write 0.0.2 <folder>`. It adds the address, size and SHA-256 of each recording.
+4. Publish the files on GitHub as the prerelease `native-whats-new-0.0.2` (a prerelease never becomes "Latest"). The app takes only files that match the JSON, so do not replace them later.
+5. Merge the JSON, then prepare the release as usual. **Prepare Release PR** runs `whats-new-media.mjs check` and stops when a feature, a language or a recording is missing.
+
+`WhatsNewRules` decides, `WhatsNewMedia` downloads, and `WhatsNewCoordinator` brings them together. `VERIFY-whats-new` goes through several launches with a server on this Mac. Develop › UI Playground shows the window with sample features.
+
+## Setup guide
+
+The guide in `Sources/MCVector/Onboarding/Guide/` leads from an empty server list to a running server by lighting the real controls.
+
+- `SetupGuide` decides the step from what the app shows, never from what was clicked. A new step needs its facts there, its texts (`onboarding.guide.<name>.title` and `.text`) and, when it lights a control, a `GuideAnchor` behind that control.
+- `SetupGuideRunner` reads the app and `SpotlightWindow` draws the dark part and the card in a window of its own. Clicks reach the real control through the clear hole.
+- `VERIFY-guide` clicks through all of it on fixture data; `VERIFY-real-guide` does so with a real Paper server.
 
 ## E2E
 
@@ -223,11 +286,13 @@ native/
 ├─ build.sh  run.sh  test.sh
 ├─ scripts/
 │  ├─ lib/            shared shell helpers (logging, bindings)
+│  ├─ build-shaders.sh compiles GlassIntroKit's Metal scene (run after changing the .metal file)
 │  ├─ sync-strings.ts generates Resources/Localizable.xcstrings
 │  └─ sync-versions.ts generates Resources/minecraft-versions.json
 ├─ Resources/         Info.plist template, Localizable.xcstrings, native-strings.json
 ├─ Sources/
 │  ├─ MCVector/       SwiftUI app
+│  ├─ GlassIntroKit/  modified copy of GlassIntroKit, for the welcome tour (Apache-2.0)
 │  ├─ MCVectorCore/   typed Swift API over the Rust core (+ Generated/)
 │  └─ MCVectorFFI/    C header and module map for the Rust library
 └─ Tests/             one test target per module, laid out like Sources/
@@ -247,6 +312,8 @@ Run everything with `native/test.sh`, or one area with `native/test.sh --filter 
 
 ## License
 
-Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)), except the AI assistant described below. The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
+Everything under `native/` is licensed under the GNU General Public License v3.0 or later (see [LICENSE](LICENSE)), except the AI assistant and the GlassIntroKit copy described below. The shared Rust crates (`crates/`) and the Tauri edition stay under the MIT License in the repository root.
 
 The AI assistant (`Sources/AIAssistantCore/` and `Sources/AIAssistantUI/`) is a modified version of **Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app**, licensed under the GNU Affero General Public License v3.0 with additional terms under section 7 (see `LICENSE`, `NOTICE.md` and `THIRD_PARTY_NOTICES.md` in each folder). It is not the original Droppy Code and is not made by, endorsed by, or affiliated with Droppy or Jordy Spruit. Because the native app links these parts, **the native app as distributed is conveyed under the terms of the AGPLv3**; the rest of `native/` stays GPLv3-or-later, which is compatible.
+
+`Sources/GlassIntroKit/` is a modified copy of **[GlassIntroKit](https://github.com/Jiaxu-Li/GlassIntroKit) by Jiaxu Li**, licensed under the Apache License 2.0 (see `LICENSE` and `NOTICE` there), which may be combined with (A)GPLv3 code. Say so at the top of every file of the copy you change, as the ones changed so far do, and do not reformat it: `swift-format` and SwiftLint skip the folder.

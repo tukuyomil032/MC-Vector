@@ -19,11 +19,15 @@ struct SettingsSearchTests {
         }
     }
 
-    /// Updates moved to About (Snapzy's layout), so searching for them lands there.
-    @Test func aboutHoldsTheUpdateRows() {
+    /// Updates and the guides are on About, so searching for them lands there.
+    @Test func aboutHoldsTheGuidesAndTheUpdateRows() {
         let rows = SettingsSearch.rows(of: .about).flatMap(\.rows)
-        #expect(rows == ["settings.update.checkButton", "settings.update.channelLabel"])
-        #expect(!SettingsSearch.rows(of: .general).flatMap(\.rows).contains("settings.update.channelLabel"))
+        let tour = OnboardingRules.supportsTour ? ["native.settings.welcomeTour"] : []
+        #expect(
+            rows == tour + [
+                "native.settings.setupGuide", "settings.update.checkButton", "settings.update.channelLabel",
+            ])
+        #expect(Set(rows).isDisjoint(with: SettingsSearch.rows(of: .general).flatMap(\.rows)))
     }
 
     @Test func entriesCoverEveryAppRowAndEveryServerPageRow() {

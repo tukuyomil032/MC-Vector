@@ -2009,6 +2009,13 @@ pub async fn list_managed_backups(server_id: String) -> Result<Vec<BackupRecord>
     .await
 }
 
+/// The file name of a manual backup made now, for when the person gives none.
+#[uniffi::export]
+pub fn manual_backup_name(server_name: String) -> String {
+    let now_ms = i64::try_from(emitted_at_ms()).unwrap_or(0);
+    backups::auto::build_manual_backup_name_at(&server_name, now_ms)
+}
+
 /// Creates a manual, full-server backup. The listener is attached before work
 /// begins; cancel by the supplied operation ID at archive checkpoints.
 #[uniffi::export(async_runtime = "tokio")]
@@ -2124,9 +2131,19 @@ async fn create_managed_backup_inner(
     let server_for_request = server_for_work.clone();
     let observer_for_work = observer.clone();
     let cancellation_for_work = cancellation.clone();
-    let backup_name = input.backup_name;
+    let requested_name = input.backup_name;
+    let registry_for_name = registry.clone();
     let compression_level = input.compression_level;
     let archive_result = tokio::task::spawn_blocking(move || {
+        let backup_name = requested_name
+            .filter(|name| !name.trim().is_empty())
+            .or_else(|| {
+                let servers = registry_for_name.get_servers().ok()?;
+                let server = servers
+                    .into_iter()
+                    .find(|server| server.id == server_for_request)?;
+                Some(manual_backup_name(server.name))
+            });
         let mut progress = |event: backups::BackupProgress| {
             observer_for_work.on_progress(backup_progress_event(
                 operation_for_work.clone(),

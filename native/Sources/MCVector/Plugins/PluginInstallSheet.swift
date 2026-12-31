@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import GlassKit
 import MCVectorCore
 import SwiftUI
 
@@ -23,7 +24,7 @@ struct PluginInstallSheet: View {
                 ForEach(Array(preview.artifacts.enumerated()), id: \.element.id) { index, artifact in
                     if index > 0 { Divider() }
                     HStack(spacing: 10) {
-                        PluginIcon(url: nil, name: artifact.title, size: 28)
+                        PluginIcon(url: model.iconURL(for: artifact.project), name: artifact.title, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(artifact.title).font(.body.weight(.medium))
                             Text(artifact.version).font(.caption).foregroundStyle(.secondary)
@@ -64,12 +65,14 @@ struct PluginInstallSheet: View {
                     dismiss()
                     Task { await model.execute(pending, feedback: feedback) }
                 }
+                .glassButtonStyle(prominent: true)
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
             }
+            .glassButtonStyle()
         }
         .padding(20)
         .frame(width: 460)
+        .task { await model.loadIcons(for: preview.artifacts) }
     }
 }
 
