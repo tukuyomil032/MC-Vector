@@ -1,6 +1,6 @@
 cask 'mc-vector-native' do
-  version "0.0.1"
-  sha256 "3f32da0ff64e181dd361334d0698eade25d298dfc31eb24099b12b73db0ddf7a"
+  version "1.0.0"
+  sha256 "b37a83f0db375fbfe41b9a89c2f1c9e01cffb6a65a582e91249c5ad5e2974c0a"
 
   url "https://github.com/tukuyomil032/MC-Vector/releases/download/native-v#{version}/MC-Vector_Native_#{version}.zip"
   name 'MC-Vector Native'
