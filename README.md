@@ -1,167 +1,141 @@
-# MC-Vector
+<p align="center"><img src="docs/images/readme/en/banner.webp" alt="MC-Vector, with its Plugins, Files and Dashboard views"></p>
 
-[![CI](https://github.com/tukuyomil032/MC-Vector/workflows/CI/badge.svg)](https://github.com/tukuyomil032/MC-Vector/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-2.1.1--beta.1-green.svg)](https://github.com/tukuyomil032/MC-Vector/releases)
-[![GitHub stars](https://img.shields.io/github/stars/tukuyomil032/MC-Vector.svg?style=social)](https://github.com/tukuyomil032/MC-Vector/stargazers)
+<h3 align="center">Run your own Minecraft servers. No terminal needed.</h3>
 
-**Minecraft - Multi-Function Server Management Software**
+<p align="center"><b>English</b> · <a href="README.ja.md">日本語</a></p>
 
-MC-Vector is a powerful cross-platform desktop application for managing Minecraft servers with ease. Built with Tauri and React, it provides a modern, fast, and intuitive interface for server administration.
+<p align="center">
+  <a href="https://github.com/tukuyomil032/MC-Vector/releases"><img src="https://img.shields.io/github/v/release/tukuyomil032/MC-Vector?filter=native-v*&label=version&color=2f81f7" alt="Newest version"></a>
+  <img src="https://img.shields.io/badge/macOS_15%2B-Windows_10%2B-555" alt="macOS 15 or later, Windows 10 or later">
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT_%2F_AGPLv3-555" alt="MIT and AGPLv3"></a>
+</p>
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions, and the pull request process.
+<p align="center"><a href="#mac"><b>Install on Mac</b></a> · <a href="#windows"><b>Windows</b></a> · <a href="#documentation"><b>Documentation</b></a></p>
 
-## Features
+https://github.com/user-attachments/assets/438a1751-0cb1-488f-b4e7-2d3b8a502602
 
-- 🗣 **Multi-Language Support** - Select either English or Japanese as the language to use within the app
-- 🖥️ **Multi-Platform Support** - Works on macOS, Windows, and Linux
-- 🎮 **Multiple Server Management** - Create and manage multiple Minecraft servers
-- 🔌 **Plugin/Mod Browser** - Install plugins and mods directly from Modrinth, Hangar, and SpigotMC with one click
-- 📊 **Real-Time Monitoring** - Dashboard with CPU usage, memory usage, and server status
-- 💾 **Backup & Restore** - Create and restore server backups with ease
-- 📁 **Built-in File Manager** - Edit server files directly in the app
-- 👥 **User Management** - Manage whitelist, operators, bans, and IP bans
-- 🌐 **Proxy Network Setup** - Easy proxy server configuration (BungeeCord, Velocity)
-- 🔗 **Port Forwarding Elimination** - Ngrok integration for public access without port forwarding
-- ☕ **Java Version Management** - Download, detect, select, and remove Java runtime versions
-- 🔄 **Auto-Updater** - Keep MC-Vector up to date automatically
+MC-Vector creates, starts and looks after Minecraft servers on your own computer. Tell the assistant what you want, check what it is about to change, and approve it.
 
----
-## One-liner install(recommended)
+## Press start, and watch it run
 
-### macOS
-```bash
+CPU, memory and TPS are drawn live, and the console is one click away.
+
+<p align="center"><img src="docs/images/readme/en/server.webp" alt="A server starts, its CPU and memory charts fill, and the console opens"></p>
+
+## Plugins in one click
+
+Search Modrinth, Hangar and SpigotMC in one place. MC-Vector shows what fits your server's version and installs it.
+
+<p align="center"><img src="docs/images/readme/en/plugins.webp" alt="WorldEdit is found and installed"></p>
+
+## Your server's files, as in Finder
+
+Browse them as icons, a list, columns or a gallery. Move, rename and compress files without leaving the app.
+
+<p align="center"><img src="docs/images/readme/en/files.webp" alt="The Files view changes from a list to icons and to a gallery"></p>
+
+## An editor that knows Minecraft
+
+Type a few letters of a setting. The editor completes it and explains what it does, its default, and when it was added.
+
+<p align="center"><img src="docs/images/readme/en/editor.webp" alt="The editor completes the hardcore setting and offers its values"></p>
+
+## Back up before you break something
+
+Save the whole server by hand or on a schedule, and go back whenever you like.
+
+<p align="center"><img src="docs/images/readme/en/backups.webp" alt="A backup is created and appears in the list"></p>
+
+## Choose your AI
+
+The assistant works with Claude and Codex. On macOS 26, Apple Intelligence can answer right on your Mac.
+
+<p align="center"><img src="docs/images/readme/en/apple-intelligence.webp" alt="Apple Intelligence lists the installed plugins"></p>
+
+## And also
+
+- Invite friends through ngrok, without opening a port on your router
+- Join servers into one network with Velocity, Waterfall or BungeeCord
+- Get the Java version that your server needs
+- Manage the allowlist, operators and bans
+- Use it in English or Japanese
+
+## Install
+
+### Mac
+
+```sh
 brew tap tukuyomil032/mc-vector https://github.com/tukuyomil032/MC-Vector
-brew install --cask tukuyomil032/mc-vector/mc-vector
-```
-
-This installs the Tauri edition. To install the native SwiftUI edition instead, use its separate Cask:
-
-```bash
 brew install --cask tukuyomil032/mc-vector/mc-vector-native
 ```
 
-If you want the app in your user Applications folder, use this install command instead. This can allow the in-app updater to write the app bundle:
+Or download `MC-Vector_Native` as a ZIP from [Releases](https://github.com/tukuyomil032/MC-Vector/releases?q=native) and drag the app into **Applications**. It needs macOS 15 or later.
 
-```bash
-brew install --cask --appdir="$HOME/Applications" tukuyomil032/mc-vector/mc-vector
-```
-
-To update the Cask-managed app through Homebrew:
-
-```bash
-brew upgrade --cask --greedy-auto-updates tukuyomil032/mc-vector/mc-vector
-```
-
-For the Native edition:
-
-```bash
-brew upgrade --cask --greedy-auto-updates tukuyomil032/mc-vector/mc-vector-native
-```
-
-Both Casks track Stable releases. The Tauri edition can switch between its Stable and Beta update channels in Settings. The Tauri and Native editions share application data and cannot run at the same time. Uninstalling either edition keeps the shared data. Keep the tap installed while either Cask remains installed.
-The Native Cask is published after the Swift edition's first stable release.
-
-If MC-Vector is already installed from the previous `tukuyomil032/tap` Cask, migrate only that app to this tap:
-
-```bash
-brew uninstall --cask tukuyomil032/tap/mc-vector
-brew install --cask tukuyomil032/mc-vector/mc-vector
-```
-
-Keep `tukuyomil032/tap` tapped if you use other apps from that repository.
+**The first time you open it**, macOS blocks the app, because it is not notarized by Apple. Open **System Settings › Privacy & Security**, scroll down, and click **Open Anyway**.
 
 ### Windows
-```bash
+
+```sh
 scoop bucket add tukuyomil032 https://github.com/tukuyomil032/homebrew-tap
 scoop install mc-vector
 ```
-## Uninstall
 
-### macOS
-```bash
-brew uninstall --cask tukuyomil032/mc-vector/mc-vector
+Or run the installer from [version 2.1.0](https://github.com/tukuyomil032/MC-Vector/releases/tag/v2.1.0), which then updates itself. It needs Windows 10 or later.
+
+<details>
+<summary>Update, uninstall, or use the Tauri edition on a Mac</summary>
+
+MC-Vector updates itself. To update through Homebrew instead:
+
+```sh
+brew upgrade --cask --greedy-auto-updates tukuyomil032/mc-vector/mc-vector-native
 ```
 
-Or uninstall the Native edition:
+Uninstalling keeps your servers and settings on the disk:
 
-```bash
-brew uninstall --cask tukuyomil032/mc-vector/mc-vector-native
+```sh
+brew uninstall --cask tukuyomil032/mc-vector/mc-vector-native   # Mac
+scoop uninstall mc-vector                                       # Windows
 ```
 
-When neither edition is installed, remove the tap with:
+The Tauri edition also runs on macOS 10.15 or later:
 
-```bash
-brew untap tukuyomil032/mc-vector
-```
-### Windows
-```bash
-scoop uninstall mc-vector
-scoop bucket rm tukuyomil032
+```sh
+brew install --cask tukuyomil032/mc-vector/mc-vector
 ```
 
-#### Manual Installation
+If you installed it from `tukuyomil032/tap` before, remove that one first:
 
-#### macOS
-1. Download `MC-Vector.dmg` from [Releases](https://github.com/tukuyomil032/MC-Vector/releases)
-2. Open the `.dmg` file
-3. Drag MC-Vector to Applications
-4. Launch MC-Vector from Applications
+```sh
+brew uninstall --cask tukuyomil032/tap/mc-vector
+```
 
-#### Windows
+</details>
 
-1. Download `MC-Vector-Setup.exe` from [Releases](https://github.com/tukuyomil032/MC-Vector/releases)
-2. Run the installer
-3. Follow the installation wizard
-4. Launch MC-Vector from the Start menu
+## Two editions
 
----
+| | Native | Tauri |
+|---|---|---|
+| For | macOS 15 or later | Windows 10 or later, macOS 10.15 or later |
+| Made with | SwiftUI | React |
+| AI assistant | Yes | No |
 
-## Requirements
+What you see above is the Native edition. On a Mac, both use the same servers and settings, so you can switch. Only one can run at a time.
 
-### For Users
+## Documentation
 
-- **macOS** 10.15+ / **Windows** 10+
-- 4GB+ RAM recommended
-- Java 17+ - 21 or 25 recommended (for running Minecraft servers)
+- [User guide](https://mc-vector-docs.vercel.app/guide/getting-started/installation/)
+- [How MC-Vector works](docs/README.md), for developers and AI agents
+- [Contributing](CONTRIBUTING.md)
 
----
+## Acknowledgments
 
-## Quick Start
+The assistant is built on [Droppy Code](https://getdroppycode.app) and the opening film on [GlassIntroKit](https://github.com/Jiaxu-Li/GlassIntroKit). MC-Vector also uses [Tauri](https://tauri.app/), [React](https://react.dev/), [Sparkle](https://sparkle-project.org/), [STTextView](https://github.com/krzyzanowskim/STTextView) and [Aurora](https://github.com/tornikegomareli/Aurora).
 
-### For Users
-
-1. **Download** the latest release from [Releases](https://github.com/tukuyomil032/MC-Vector/releases)
-2. **Install** the application
-3. **Launch** MC-Vector
-4. **Create a server:**
-   - Click "+ Add Server"
-   - Set server name, software, version, port, and memory
-   - Click "Create"
-5. **Start your server** and enjoy!
-
-For detailed usage instructions, see the [User Guide](https://mc-vector-docs.vercel.app/guide/getting-started/installation/).
-
-## Development
-
-Setup, commands, folder layout and the release process are in [docs/](docs/README.md). [CONTRIBUTING.md](CONTRIBUTING.md) covers branches, commits and pull requests.
-
----
+MC-Vector is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.
 
 ## License
 
 The Tauri edition and the shared Rust crates (`crates/`) are licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
 The native macOS edition (`native/`) is licensed under the **GNU GPL v3.0 or later**. Its AI assistant is a modified version of Droppy Code by Jordy Spruit (Droppy), https://getdroppycode.app, licensed under the **GNU AGPL v3.0** with additional terms under section 7, so the native app as distributed is conveyed under the terms of the AGPLv3. See [native/README.md](native/README.md#license).
-
----
-
-## Acknowledgments
-
-- Built with [Tauri](https://tauri.app/)
-- UI powered by [React](https://react.dev/)
-- Icons from [Lucide](https://lucide.dev/)
-
----
-
-**Made with ❤️ by [tukuyomi032](https://github.com/tukuyomil032)**
