@@ -195,13 +195,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. Survival Server"
+            "value": "e.g. survival"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "例: サバイバルサーバー"
+            "value": "例: survival"
           }
         }
       }

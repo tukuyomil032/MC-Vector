@@ -1030,7 +1030,7 @@ export const en: TranslationDictionary = {
     },
     name: {
       label: 'Server Name',
-      placeholder: 'e.g. Survival Server',
+      placeholder: 'e.g. survival',
       required: 'Enter a server name.',
       invalid: 'Only letters, numbers, hyphens, and underscores are allowed.',
     },
