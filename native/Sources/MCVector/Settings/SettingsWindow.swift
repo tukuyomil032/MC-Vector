@@ -104,8 +104,12 @@ struct SettingsWindow: View {
         .onChange(of: isDirty) { _, dirty in
             closeState.isDirty = dirty
             onboarding.settingsHaveUnsavedEdits = dirty
+            app.hasUnsavedSettings = dirty
         }
-        .onDisappear { onboarding.settingsHaveUnsavedEdits = false }
+        .onDisappear {
+            onboarding.settingsHaveUnsavedEdits = false
+            app.hasUnsavedSettings = false
+        }
         .onChange(of: page) { _, newPage in history.visit(newPage) }
         .task(id: serverID) { await loadModels() }
         .alert(

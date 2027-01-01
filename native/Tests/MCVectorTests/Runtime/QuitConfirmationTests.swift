@@ -32,6 +32,7 @@ struct QuitConfirmationTests {
         let keys = [
             "server.exit.title", "server.exit.description", "server.exit.confirm", "common.cancel",
             "unsavedChanges.title", "native.files.editor.quitDescription", "native.files.editor.discardAndQuit",
+            "native.settings.quitDescription",
         ]
         for key in keys {
             #expect(StringCatalog.entries[key]?.japanese != nil, "\(key)")

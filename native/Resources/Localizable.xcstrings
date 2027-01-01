@@ -24725,6 +24725,23 @@
         }
       }
     },
+    "native.settings.quitDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server settings have changes that are not saved. Quitting now discards them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバー設定に、保存していない変更があります。このまま終了すると、変更は失われます。"
+          }
+        }
+      }
+    },
     "native.settings.reportIssue": {
       "extractionState": "manual",
       "localizations": {

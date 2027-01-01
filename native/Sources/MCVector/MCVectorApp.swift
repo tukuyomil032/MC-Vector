@@ -296,6 +296,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // The edits still count as unsaved: the next question can keep the app open.
             guard QuitConfirmation.discardUnsavedEdits() else { return .terminateCancel }
         }
+        if app?.hasUnsavedSettings == true {
+            guard QuitConfirmation.discardUnsavedSettings() else { return .terminateCancel }
+        }
         if let runtime, Self.asksToStopServers(running: runtime.activeServerIDs.count) {
             guard QuitConfirmation.run() else { return .terminateCancel }
         }

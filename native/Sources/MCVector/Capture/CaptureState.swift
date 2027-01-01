@@ -181,6 +181,13 @@
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     NSApp.terminate(nil)
                 }
+            case "CONFIRM-quit-settings":
+                SettingsWindow.captureScript = .init(values: ["max-players": "40"])
+                app.openSettings(settingsPage(for: "SERVERSETTINGS-dirty") ?? .app(.general))
+                try? await Task.sleep(for: .milliseconds(1200))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    NSApp.terminate(nil)
+                }
             case "VERIFY-quit-server", "VERIFY-quit-tunnel":
                 await verifyQuit(id, app: app, runtime: runtime)
             case "DASH-offline":

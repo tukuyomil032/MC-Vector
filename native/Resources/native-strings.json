@@ -1345,6 +1345,10 @@
     "en": "Color gives folders such as world, plugins and logs their own colored icon. Simple shows every folder in the accent color.",
     "ja": "カラーは、world、plugins、logs などのフォルダを、それぞれ色付きのアイコンで表示します。シンプルは、どのフォルダもアクセントカラーで表示します。"
   },
+  "native.settings.quitDescription": {
+    "en": "The server settings have changes that are not saved. Quitting now discards them.",
+    "ja": "サーバー設定に、保存していない変更があります。このまま終了すると、変更は失われます。"
+  },
   "native.settings.reportIssue": {
     "en": "Report an Issue",
     "ja": "問題を報告"
