@@ -349,9 +349,16 @@ function applyRelease([versionArg, pubDate, baseUrl], notes) {
   process.stdout.write(`${channel} feeds updated: ${targets.join(', ')}\n`);
 }
 
+// Reading file descriptor 0 at once fails with EAGAIN when a pipe has no data yet.
+async function readStdin() {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 if (process.argv[2] === 'apply') {
   try {
-    applyRelease(process.argv.slice(3), fs.readFileSync(0, 'utf8'));
+    applyRelease(process.argv.slice(3), await readStdin());
   } catch (error) {
     console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;

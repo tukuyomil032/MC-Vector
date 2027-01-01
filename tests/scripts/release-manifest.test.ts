@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { describe, expect, it } from 'vitest';
 // @ts-ignore The release helper is JavaScript and is exercised directly by Vitest.
 import { createTargetManifest, feedTargetsForRelease } from '../../scripts/release-manifest.mjs';
@@ -80,6 +81,37 @@ function applyFixture(fixture: ReturnType<typeof createReleaseFixture>, version:
 }
 
 describe('release updater feed routing', () => {
+  it('waits for notes that arrive late', async () => {
+    const fixture = createReleaseFixture('2.0.64-beta.1');
+    try {
+      const script = spawn(
+        process.execPath,
+        [
+          manifestScript,
+          'apply',
+          '2.0.64-beta.1',
+          '2026-10-26T00:00:00Z',
+          'https://example.invalid',
+        ],
+        { cwd: fixture.root, stdio: ['pipe', 'ignore', 'pipe'] },
+      );
+      const errors: string[] = [];
+      script.stderr.on('data', (chunk) => errors.push(String(chunk)));
+      // A script that did not wait is gone by now, and writing to it fails.
+      script.stdin.on('error', () => {});
+      const closed = once(script, 'close');
+      setTimeout(() => script.stdin.end('late notes\n'), 1000);
+      const [status] = await closed;
+
+      expect(errors.join('')).toBe('');
+      expect(status).toBe(0);
+      const feed = join(fixture.output, 'updates/beta-darwin-aarch64.json');
+      expect(JSON.parse(readFileSync(feed, 'utf8')).notes).toContain('late notes');
+    } finally {
+      rmSync(fixture.root, { force: true, recursive: true });
+    }
+  });
+
   it('writes beta releases only to beta target feeds', () => {
     expect(feedTargetsForRelease('2.0.64-beta.1')).toEqual({
       channel: 'beta',
