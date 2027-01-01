@@ -389,6 +389,7 @@ public enum MCVectorTools {
             let versionID =
                 requested.flatMap { hint in versions.first { $0.id == hint || $0.name == hint }?.id ?? hint }
                 ?? versions.first { compatible($0, profile: profile, backend: context.backend) }?.id
+            if choices?.backupFirst == true { try await backUp(serverID, context: context) }
             let prepared = try await context.backend.preparePluginInstall(
                 id: serverID, project: project, versionID: versionID)
             try checkInstallPolicy(prepared)
@@ -458,6 +459,8 @@ public enum MCVectorTools {
                 throw ToolArgumentError(
                     "No installed plugin is named \(fileName)." + (names.isEmpty ? "" : " Installed: \(names)."))
             }
+            let choices = await context.choices.take(toolName: "remove_plugin", arguments: arguments.json)
+            if choices?.backupFirst == true { try await backUp(serverID, context: context) }
             try await context.backend.uninstallPlugin(id: serverID, fileName: fileName)
             return MCPToolResult(
                 text: "Removed \(fileName).", structuredContent: .object(["removed": .string(fileName)]))
@@ -602,7 +605,7 @@ public enum MCVectorTools {
         else {
             throw ToolArgumentError("The version must be a Minecraft version such as 1.21.4.")
         }
-        let memoryMB = try arguments.optionalInt("memory_mb", in: 512...131_072) ?? 2048
+        let memoryMB = try arguments.optionalInt("memory_mb", in: 512...65_536) ?? 2048
         let port = try arguments.optionalInt("port", in: 1024...65535) ?? 25565
         return ServerRequest(
             name: name, software: software.name, version: version, memoryGB: max(1, (memoryMB + 1023) / 1024),
@@ -619,7 +622,7 @@ public enum MCVectorTools {
                 "version": string("The Minecraft version, for example 1.21.4."),
                 "memory_mb": integer(
                     "Memory in megabytes, rounded up to whole gigabytes. Defaults to 2048.", minimum: 512,
-                    maximum: 131_072),
+                    maximum: 65_536),
                 "port": integer(
                     "The server port from 1024 to 65535. Defaults to 25565.", minimum: 1024, maximum: 65535),
             ], required: ["name", "software", "version"], context: context, destructive: false
@@ -822,8 +825,7 @@ public enum MCVectorTools {
         try managementArguments(name, args)
         let choice = await context.choices.take(toolName: name, arguments: args.json)
         if ["restore_backup", "upgrade_server"].contains(name), choice?.backupFirst != false {
-            _ = try await context.backend.management(
-                "create_backup", id: serverID, arguments: ToolArguments(.object([:])))
+            try await backUp(serverID, context: context)
         }
         let value = try await managementValue(name, args: args, serverID: serverID, context: context)
         let encoder = JSONEncoder()
@@ -833,6 +835,12 @@ public enum MCVectorTools {
             text: String(decoding: encoded, as: UTF8.self),
             structuredContent: .object(["result": value])
         )
+    }
+
+    /// The backup the approval card offers. When it fails, so does the tool, before it changes anything.
+    private static func backUp(_ serverID: String, context: MCVectorToolContext) async throws {
+        _ = try await context.backend.management(
+            "create_backup", id: serverID, arguments: ToolArguments(.object([:])))
     }
 
     private static func managementValue(

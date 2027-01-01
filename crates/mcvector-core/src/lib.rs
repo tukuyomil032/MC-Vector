@@ -14,6 +14,7 @@ pub mod external_copy;
 pub mod instance_lock;
 pub mod java;
 pub mod java_policy;
+pub mod launch_jar;
 pub mod lifecycle;
 pub mod managed_files;
 pub mod managed_path;

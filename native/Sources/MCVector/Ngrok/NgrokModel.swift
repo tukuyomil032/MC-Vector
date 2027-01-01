@@ -160,7 +160,7 @@ final class NgrokModel {
         do {
             try await service.setToken(token)
         } catch {
-            return error.code == "ngrok.keychain_denied" ? L10n.t("native.ngrok.keychainDenied") : error.uiText
+            return error.code == "ngrok.token_access_denied" ? L10n.t("native.ngrok.keychainDenied") : error.uiText
         }
         tokenSheet = nil
         log.append(L10n.t("serverSettings.ngrok.initializingWithNewToken"))

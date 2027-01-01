@@ -120,6 +120,8 @@ final class AppState {
 
     /// The file editor has unsaved changes; switching views or servers asks first.
     var hasUnsavedEditor = false
+    /// The Settings window has unsaved server settings; quitting asks first.
+    @ObservationIgnored var hasUnsavedSettings = false
     /// The editor is saving; navigation waits until it finishes.
     var isEditorSaving = false
     /// Shown by the editor as the Save / Discard / Cancel alert.

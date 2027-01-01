@@ -154,6 +154,82 @@ struct ServerRuntimeTests {
         await #expect(throws: CoreError.self) { try await runtime.send("list", to: TestCore.serverID) }
     }
 
+    // MARK: Crashes
+
+    private func change(_ serverID: String, _ status: ServerRunStatus, expected: Bool = false) -> StatusChange {
+        StatusChange(serverId: serverID, generation: 1, status: status, expected: expected)
+    }
+
+    /// A runtime that knows one server and keeps its notifications.
+    private func runtime(with server: ServerProfile) -> (ServerRuntime, FeedbackCenter, Posted) {
+        let (runtime, feedback) = runtime()
+        let posted = Posted()
+        runtime.serverProfile = { $0 == server.id ? server : nil }
+        runtime.notify = { title, _ in posted.titles.append(title) }
+        runtime.restartDelayUnit = .milliseconds(1)
+        return (runtime, feedback, posted)
+    }
+
+    @MainActor private final class Posted { var titles: [String] = [] }
+
+    @Test func crashAndStartNotificationsFollowTheSettings() {
+        let (loud, _, loudPosted) = runtime(with: Fixtures.server("a", notifyOnCrash: true, notifyOnStart: true))
+        loud.receive(change("a", .online))
+        loud.receive(change("a", .crashed))
+        #expect(loudPosted.titles == ["Server a", L10n.t("native.server.crashed", ["name": "Server a"])])
+
+        let (quiet, feedback, quietPosted) = runtime(
+            with: Fixtures.server("a", notifyOnCrash: false, notifyOnStart: false))
+        quiet.receive(change("a", .online))
+        quiet.receive(change("a", .crashed))
+        #expect(quietPosted.titles.isEmpty)
+        #expect(feedback.toast?.title == L10n.t("native.server.crashed", ["name": "Server a"]))
+    }
+
+    /// Starts reach the EULA question here, so no process runs.
+    @Test(arguments: [ServerRunStatus.crashed, .offline])
+    func aServerThatWentDownByItselfStartsAgain(status: ServerRunStatus) async throws {
+        _ = try TestCore.dataDirectory()
+        let id = TestCore.noEulaServerID
+        let server = Fixtures.server(id, autoRestart: AutoRestart(maxAttempts: 1, delaySeconds: 1))
+        let (runtime, feedback, _) = runtime(with: server)
+        runtime.receive(change(id, .online))
+        runtime.receive(change(id, status))
+        #expect(feedback.toast?.kind == .warning)
+        for _ in 0..<200 where runtime.pendingEula == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(runtime.pendingEula == ServerRuntime.PendingEula(serverID: id, action: .start))
+
+        runtime.declineEula()
+        runtime.receive(change(id, status))
+        #expect(feedback.toast?.title == L10n.t("server.toast.autoRestartLimitReached", ["name": server.name]))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(runtime.pendingEula == nil)
+    }
+
+    @Test func aRequestedStopIsNotRestarted() async throws {
+        _ = try TestCore.dataDirectory()
+        let id = TestCore.noEulaServerID
+        let (runtime, feedback, _) = runtime(
+            with: Fixtures.server(id, autoRestart: AutoRestart(maxAttempts: 3, delaySeconds: 1)))
+        runtime.receive(change(id, .online))
+        runtime.receive(change(id, .offline, expected: true))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(runtime.pendingEula == nil)
+        #expect(feedback.toast == nil)
+    }
+
+    @Test func turningTheSettingOffEndsAWaitingRestart() async throws {
+        _ = try TestCore.dataDirectory()
+        let id = TestCore.noEulaServerID
+        let (runtime, _, _) = runtime(
+            with: Fixtures.server(id, autoRestart: AutoRestart(maxAttempts: 3, delaySeconds: 20)))
+        runtime.receive(change(id, .crashed))
+        runtime.serverProfile = { _ in Fixtures.server(id) }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(runtime.pendingEula == nil)
+        #expect(runtime.status(of: id) == "crashed")
+    }
+
     @Test func aPendingJavaIsIdentifiedByItsServer() {
         let pending = ServerRuntime.PendingJava(serverID: "a", action: .restart, required: 21, systemMajor: 17)
         #expect(pending.id == "a")

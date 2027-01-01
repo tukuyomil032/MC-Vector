@@ -1073,7 +1073,7 @@ export const ja: TranslationDictionary = {
     },
     memory: {
       label: 'メモリ',
-      invalid: 'メモリは1GB以上を指定してください。',
+      invalid: 'メモリは1〜64GBの範囲で指定してください。',
     },
     choice: {
       title: 'どの方法でサーバーを追加しますか？',

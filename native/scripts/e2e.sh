@@ -100,6 +100,19 @@ run_relaunch() {
     printf '[e2e] ok relaunch-%s\n' "$iteration" >>"$log_file"
   done
 }
+# The app closes its own window 1 second after it is ready. It must then be gone,
+# and the server or the tunnel it started with it.
+verify_quit() {
+  local left
+  for _ in $(seq 1 100); do
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then reason='App did not quit within 10 seconds'; return; fi
+  pid=""
+  left="$(pgrep -f "$data_dir/ngrok/ngrok|$STAND_IN_JAVA" || true)"
+  if [ -n "$left" ]; then reason="Quitting left a process behind: $left"; fi
+}
 failed=0
 results=()
 index=0
@@ -128,6 +141,8 @@ for id in "${IDS[@]}"; do
       reason='App launch failed'
     elif [ "$ready" -ne 1 ]; then
       reason="State did not become ready within $timeout seconds"
+    elif [[ "$id" == VERIFY-quit-* ]]; then
+      verify_quit
     else
       sleep 2
       if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then reason='App exited before or within 2 seconds after ready'; fi
