@@ -7,6 +7,29 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 1.0.1-beta.1</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v1.0.1-beta.1/MC-Vector_Native_1.0.1-beta.1.zip</link>
+    <description sparkle:format="markdown">## v1.0.1-beta.1
+
+### Bug Fixes
+- quit without hanging when the window is closed with a running server
+- close an ngrok tunnel without a server when quitting
+- start imported servers from their own JAR, and recognize versions such as 26.1
+- restart servers automatically after a crash
+- treat `stop` typed in the console as a requested stop
+- follow the settings for crash and start notifications
+- apply saved server settings without reopening the app
+- ask before quitting with unsaved server settings
+- make the backup the assistant offers before it installs or removes a plugin
+- limit server memory to 64 GB, the most a server can start with
+- explain when the keychain refuses to save the ngrok token
+- suggest a server name that can be used as it is
+- update the library that cleans plugin descriptions, for a security advisory</description>
+    <pubDate>Fri, 01 Jan 2027 12:32:32 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v1.0.1-beta.1/MC-Vector_Native_1.0.1-beta.1.zip" sparkle:version="1213" sparkle:shortVersionString="1.0.1-beta.1" length="45113732" type="application/octet-stream" sparkle:edSignature="7aaNs7PUiHBtFyeR2hlayxlMt8ih3SFjYDYitMYS4+MrD5kIP/SVd9BLMuQTPAszl6vZilCYfZBd0ikjG5/fAQ==" />
+  <sparkle:channel>beta</sparkle:channel>
+  </item>
+<item>
     <title>MC-Vector Native 1.0.0</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v1.0.0/MC-Vector_Native_1.0.0.zip</link>
     <description sparkle:format="markdown">## v1.0.0
