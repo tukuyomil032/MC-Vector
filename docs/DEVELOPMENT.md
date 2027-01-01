@@ -33,7 +33,7 @@ The log appears in the terminal, and Ctrl-C ends the app. Always use these scrip
 
 ## Tauri edition
 
-Needs Node.js 20.19 or later, or 22.12 or later, Bun 1.4.2, Rust 1.89 or later, and [Tauri's prerequisites](https://tauri.app/start/prerequisites/). [just](https://github.com/casey/just) is optional.
+Needs Node.js 20.19 or later, or 22.12 or later, Bun 1.4.2, Rust 1.90 or later, and [Tauri's prerequisites](https://tauri.app/start/prerequisites/). [just](https://github.com/casey/just) is optional.
 
 ```sh
 bun install

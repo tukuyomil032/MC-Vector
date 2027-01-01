@@ -23,7 +23,7 @@ This section covers the Tauri edition. For the Native edition, and for how the c
 
 - Node.js 20.19+ or 22.12+ (Node.js 22 is recommended)
 - Bun 1.4.2
-- Rust 1.89 or later
+- Rust 1.90 or later
 - The platform dependencies required by Tauri
 
 ### Install and run
