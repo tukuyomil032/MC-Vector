@@ -1,30 +1,30 @@
 # MC-Vector Native
 
-The macOS edition of MC-Vector, written in SwiftUI. Servers, files, backups, Java, plugins and ngrok are handled by the Rust core it shares with the Tauri edition (`crates/mcvector-core`), reached through UniFFI (`crates/mcvector-ffi`).
-
-To install the app, see the [main README](../README.md).
+The macOS edition of MC-Vector, written in SwiftUI on top of a Rust core. What the app can do and how to install it is in the [main README](../README.md).
 
 ## Build it
 
 You need macOS 15 or later, Xcode 26, and Rust from [rustup](https://rustup.rs/).
 
-| Script | What it does |
-| --- | --- |
-| `native/run.sh` | Builds if needed, then opens the debug app with its logs in the terminal |
-| `native/build.sh` | Builds the Rust core and the app |
-| `native/test.sh` | Runs the Rust and Swift tests and the drift checks |
+```sh
+native/run.sh     # build and open the debug app
+native/test.sh    # run the tests
+native/build.sh   # build only
+```
 
-They work from any directory, and `--help` lists their options. Everything they make goes to `native/.build/`. Plain `swift build` and Xcode do not work, because the app links the Rust library that `build.sh` makes.
+They work from any folder, and `--help` lists the options. Plain `swift build` and Xcode do not work, because the app links the Rust library. The debug app has its own data, so your real servers are never touched.
 
-The debug app keeps its data apart from the released app, so your real servers are never touched.
+## Find your way
 
-## Read more
+| Folder | Content |
+|---|---|
+| `Sources/MCVector/` | The app: windows, views and their models |
+| `Sources/MCVectorCore/` | The typed Swift API of the Rust core in `crates/` |
+| `Sources/MCVectorAssistant/`, `Sources/MCPKit/` | The AI assistant's tools for a server |
+| `Sources/MCVectorEditorKit/` | Suggestions and checks of the file editor |
+| `Resources/`, `scripts/`, `Tests/` | Texts and icons, captures and E2E, tests |
 
-| About | Document |
-| --- | --- |
-| Folders and modules | [How the repository is laid out](../docs/development/structure.md) |
-| Options, signing, generated code | [Building the Native app](../docs/development/native-build.md) |
-| Everything else | [Documentation](../docs/README.md) |
+[STRUCTURE.md](../docs/STRUCTURE.md) explains how they fit together, [BUILD.md](../docs/BUILD.md) has signing and generated files, and [docs/](../docs/README.md) has one document for each feature.
 
 ## License
 
