@@ -1,14 +1,31 @@
 # MC-Vector documentation
 
-How MC-Vector works inside, for everyone who changes it, people and AI agents alike. Each feature has one document.
+Guides for everyone who uses MC-Vector, and documents about how it works inside for everyone who changes it, people and AI agents alike.
 
-To install or use the app, see the [main README](../README.md) and the [website](https://mc-vector-docs.vercel.app/).
+[日本語のガイド](ja/README.md)
 
+- [Use MC-Vector](#use-mc-vector)
 - [How it fits together](#how-it-fits-together)
 - [Where to start](#where-to-start)
 - [All documents](#all-documents)
 - [Good to know](#good-to-know)
 - [How the documents are kept up to date](#how-the-documents-are-kept-up-to-date)
+
+## Use MC-Vector
+
+| I want to | Guide |
+|---|---|
+| Install MC-Vector and open it | [Install and open](guide/install.md) |
+| Create a server and join it | [Your first server](guide/first-server.md) |
+| Let the AI assistant do something | [Ask the AI assistant](guide/assistant.md) |
+| Find files and change a configuration | [Files and the editor](guide/files.md) |
+| Install and update plugins or mods | [Plugins and mods](guide/plugins.md) |
+| Decide who can join | [Players](guide/players.md) |
+| Back up a server and restore it | [Backups](guide/backups.md) |
+| Play with friends over the internet | [Play with friends over the internet](guide/public-access.md) |
+| Connect several servers | [Connect several servers](guide/proxy.md) |
+| Change settings, the Minecraft version, or update the app | [Settings and updates](guide/settings.md) |
+| Solve a problem | [When something goes wrong](guide/troubleshooting.md) |
 
 ## How it fits together
 
@@ -109,7 +126,7 @@ These points surprise most people at first.
 ## How the documents are kept up to date
 
 - **A change and its document belong in the same pull request.** Describe the app as it is now.
-- **`bun run docs:check` checks them**, and CI does the same: links, headings, images, and that every named file exists.
+- **`bun run docs:check` checks them**, and CI does the same: links, headings, images, that every named file exists, and that each guide matches its Japanese version.
 - **Two lists come from the code**: the assistant's tools in [ASSISTANT.md](ASSISTANT.md#tools) and the error codes in [CORE.md](CORE.md#error-codes). `bun run docs:generate` writes them, and the check fails when they are out of date.
 
 For AI agents: never edit `Generated/`, `Localizable.xcstrings` or a list between `generated:` comments by hand. [BUILD.md](BUILD.md#other-generated-files) names the script for each.

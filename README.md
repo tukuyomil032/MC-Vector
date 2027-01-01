@@ -124,8 +124,8 @@ What you see above is the Native edition. On a Mac, both use the same servers an
 
 ## Documentation
 
-- [User guide](https://mc-vector-docs.vercel.app/guide/getting-started/installation/)
-- [How MC-Vector works](docs/README.md), for developers and AI agents
+- [Guides](docs/README.md#use-mc-vector), one for each thing you want to do
+- [How MC-Vector works](docs/README.md#how-it-fits-together), for developers and AI agents
 - [Contributing](CONTRIBUTING.md)
 
 ## Acknowledgments

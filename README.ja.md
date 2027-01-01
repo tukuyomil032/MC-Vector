@@ -124,8 +124,8 @@ brew uninstall --cask tukuyomil032/tap/mc-vector
 
 ## ドキュメント
 
-- [使い方ガイド](https://mc-vector-docs.vercel.app/guide/getting-started/installation/)(英語)
-- [MC-Vectorの仕組み](docs/README.md)(開発者とAIエージェント向け、英語)
+- [使い方ガイド](docs/ja/README.md)
+- [MC-Vectorの仕組み](docs/README.md#how-it-fits-together)(開発者とAIエージェント向け、英語)
 - [開発への参加](CONTRIBUTING.md)(英語)
 
 ## 謝辞
