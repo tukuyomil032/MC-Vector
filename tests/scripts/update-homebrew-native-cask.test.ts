@@ -6,7 +6,11 @@ import * as nativeCask from '../../scripts/update-homebrew-native-cask.mjs';
 
 const { updateNativeCaskSource } = nativeCask;
 
-const CASK = readFileSync(path.resolve('Casks/mc-vector-native.rb'), 'utf8');
+// Git checks the Cask out with CRLF on Windows.
+const CASK = readFileSync(path.resolve('Casks/mc-vector-native.rb'), 'utf8').replaceAll(
+  '\r\n',
+  '\n',
+);
 const DIGEST = 'a'.repeat(64);
 
 describe('updateNativeCaskSource', () => {
