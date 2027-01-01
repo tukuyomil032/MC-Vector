@@ -882,7 +882,7 @@ async function savePageDiagnostics(driver, resultsPath, name) {
     settingsViewPresent: Boolean(document.querySelector('[data-testid="app-settings-view"]')),
     settingsWindowPresent: Boolean(document.querySelector('[data-testid="settings-window"]')),
     updateStatus: document.querySelector('[data-testid="update-status"]')?.textContent ?? null,
-    updateModal: document.querySelector('.app-update-modal')?.textContent ?? null,
+    updateModal: document.querySelector('[data-testid="app-update-modal"]')?.textContent ?? null,
     visibleDialogs: Array.from(document.querySelectorAll('[role="dialog"]')).map((dialog) =>
       dialog.textContent?.slice(0, 1_000),
     ),
@@ -892,34 +892,60 @@ async function savePageDiagnostics(driver, resultsPath, name) {
   appendLog(resultsPath, `page diagnostics ${path.basename(diagnosticsPath)}`);
 }
 
+const CHANNEL_LABELS = { stable: /stable|安定/i, beta: /beta|ベータ/i };
+
+// The selector is a custom combobox, so its options exist only while it is open.
 async function selectChannel(driver, channel) {
-  await driver.executeScript(
-    `
-      const select = document.querySelector('[data-testid="update-channel-select"]');
-      if (!select) throw new Error('Update channel selector is missing');
-      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
-      setter.call(select, arguments[0]);
-      select.dispatchEvent(new Event('input', { bubbles: true }));
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    `,
-    channel,
+  const label = CHANNEL_LABELS[channel];
+  const selectedLabel = () =>
+    driver.executeScript(
+      'return document.querySelector("[data-testid=update-channel-select]")?.textContent ?? ""',
+    );
+  await visibleElement(driver, '[data-testid="update-channel-select"]');
+  await waitFor(
+    () =>
+      driver.executeScript(
+        'const trigger = document.querySelector("[data-testid=update-channel-select]"); trigger?.click(); return Boolean(trigger) && !trigger.disabled',
+      ),
+    'Update channel selector stayed disabled',
   );
   await waitFor(
     () =>
       driver.executeScript(
-        'return document.querySelector("[data-testid=update-channel-select]")?.value === arguments[0]',
-        channel,
+        `
+          const pattern = new RegExp(arguments[0], 'i');
+          const option = Array.from(document.querySelectorAll('[role="option"]')).find((item) =>
+            pattern.test(item.textContent ?? ''),
+          );
+          option?.click();
+          return Boolean(option);
+        `,
+        label.source,
       ),
+    `Update channel option ${channel} did not appear`,
+  );
+  await waitFor(
+    async () => label.test(await selectedLabel()),
     `Update channel did not change to ${channel}`,
   );
-  const actual = await driver.executeScript(
-    'return document.querySelector("[data-testid=update-channel-select]")?.value',
-  );
-  assert.equal(actual, channel);
+}
+
+// Screenshots redraw the page without its style sheets, so check the styles on the live page.
+async function assertStylesApplied(driver, resultsPath) {
+  const styles = await driver.executeScript(() => ({
+    sheets: document.styleSheets.length,
+    font: getComputedStyle(document.body).fontFamily,
+    background: getComputedStyle(document.body).backgroundColor,
+    rootDisplay: getComputedStyle(document.querySelector('[data-testid="app-root"]')).display,
+  }));
+  appendLog(resultsPath, `styles ${JSON.stringify(styles)}`);
+  assert.ok(styles.sheets > 0, 'The app loaded no style sheets');
+  assert.doesNotMatch(styles.font, /^"?(times|-webkit-standard)/i, 'The app styles do not apply');
 }
 
 async function openSettings(driver, resultsPath, screenshotName) {
-  await click(driver, '[data-testid="sidebar-brand-button"]');
+  // The brand opens the settings in a wide window, the button of the rail in a narrow one.
+  await click(driver, '[data-testid="sidebar-brand-button"], [data-testid="rail-settings-button"]');
   try {
     await visibleElement(driver, '[data-testid="settings-window"]');
   } catch (error) {
@@ -950,7 +976,7 @@ async function waitForReleaseNote(driver, version) {
     () =>
       driver.executeScript(
         `
-          const modal = document.querySelector('.app-update-modal');
+          const modal = document.querySelector('[data-testid="app-update-modal"]');
           const notes = modal?.querySelector('[aria-label="Release notes"]');
           return Boolean(
             modal?.textContent?.includes(arguments[0]) &&
@@ -1036,6 +1062,7 @@ async function applyUpdateAutomatically({
     await waitForAvailableVersion(driver, expectedVersion);
   }
   await waitForReleaseNote(driver, expectedVersion);
+  await assertStylesApplied(driver, resultsPath);
   await waitForResultScreen(driver, resultsPath, `${screenshotPrefix}-available`);
   await click(driver, '[data-testid="update-modal-download-button"]');
   await delay(2_000);
@@ -1056,6 +1083,7 @@ async function applyUpdateAutomatically({
     180_000,
   );
   appendLog(resultsPath, `installed channel=${channel} version=${expectedVersion}`);
+  await click(driver, '[data-testid="update-modal-restart"]');
   await delay(5_000);
   const currentDriver = await reconnectDriver(driver, serverUrl, appPath, resultsPath);
   try {
@@ -1164,7 +1192,7 @@ async function runAutomaticTests({
       appendLog(resultsPath, `invalid-signature screen closed before screenshot: ${String(error)}`);
     }
     await waitFor(async () => {
-      const status = await driver.findElement(By.css('.app-update-modal'));
+      const status = await driver.findElement(By.css('[data-testid="app-update-modal"]'));
       return /signature verification|signature|署名の検証/i.test(await status.getText());
     }, 'Updater did not report rejection of the invalid update signature');
     await waitForResultScreen(driver, resultsPath, 'invalid-signature-rejected');
