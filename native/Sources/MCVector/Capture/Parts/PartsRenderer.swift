@@ -147,6 +147,18 @@
                 }
                 return try await capture(
                     window: partWindow(size: host.fittingSize, content: host), to: url, popover: true)
+            case .alert:
+                guard let alert = part.alert?() else { throw PartsError.noImage }
+                // `screencapture -l` of an alert's own window is see-through, but a window's picture
+                // includes its sheet: the alert is shown over a plain window, to be cut out later.
+                let side = part.width + 160
+                let parent = partWindow(size: CGSize(width: side, height: side), content: NSView())
+                parent.isOpaque = true
+                parent.backgroundColor = .windowBackgroundColor
+                parent.makeKeyAndOrderFront(nil)
+                alert.beginSheetModal(for: parent, completionHandler: nil)
+                defer { parent.endSheet(alert.window) }
+                return try await capture(window: parent, to: url)
             }
         }
 

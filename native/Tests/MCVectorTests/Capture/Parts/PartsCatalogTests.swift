@@ -90,10 +90,23 @@
             }
         }
 
+        /// 1.0.1: what its fixes look like; the two questions before quitting are real alerts.
+        @Test func fixPartsAreListed() throws {
+            guard #available(macOS 26, *) else { return }
+            for id in ["settings-restart", "import-server", "server-memory", "ngrok-keychain"] {
+                #expect(PartsCatalog.part(id)?.method == .window, "\(id)")
+            }
+            let alerts = PartsCatalog.all.filter { $0.method == .alert }
+            #expect(alerts.map(\.id) == ["quit-running", "quit-settings"])
+            #expect(alerts.allSatisfy { $0.alert != nil })
+        }
+
         @Test func everyAreaIsCovered() throws {
             guard #available(macOS 26, *) else { return }
             let groups = Set(PartsCatalog.all.map(\.group))
-            #expect(groups == ["AI assistant", "Settings", "Plugins", "Files", "Guides", "Backups"])
+            #expect(
+                groups
+                    == ["AI assistant", "Settings", "Plugins", "Files", "Guides", "Backups", "Servers", "Quitting"])
             #expect(PartsCatalog.part("settings-updates") != nil)
             #expect(PartsCatalog.part("missing") == nil)
         }
