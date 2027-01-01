@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.0.1-beta.1
+
+### Bug Fixes
+- quit without hanging when the window is closed with a running server
+- close an ngrok tunnel without a server when quitting
+- start imported servers from their own JAR, and recognize versions such as 26.1
+- restart servers automatically after a crash
+- treat `stop` typed in the console as a requested stop
+- follow the settings for crash and start notifications
+- apply saved server settings without reopening the app
+- ask before quitting with unsaved server settings
+- make the backup the assistant offers before it installs or removes a plugin
+- limit server memory to 64 GB, the most a server can start with
+- explain when the keychain refuses to save the ngrok token
+- suggest a server name that can be used as it is
+- update the library that cleans plugin descriptions, for a security advisory
+
 ## v1.0.0
 
 The first major release of MC-Vector Native. It gathers everything from seven betas since 0.0.1.
