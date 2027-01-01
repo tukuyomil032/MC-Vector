@@ -192,6 +192,8 @@ fi
 
 start="$(timer_start)"
 log_step 1 1 "Write ${#IDS[@]} part(s) ($LOCALE)"
+# wait_for_parts skips a file that exists, so an older picture would stay.
+for id in "${IDS[@]}"; do rm -f "$OUT_DIR/$id.png"; done
 ids_csv="$(IFS=,; printf '%s' "${IDS[*]}")"
 launch_parts --render-parts "$ids_csv" --parts-out "$OUT_DIR" ${thread_args[@]+"${thread_args[@]}"}
 if ! wait_for_parts; then
