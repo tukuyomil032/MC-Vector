@@ -31,7 +31,7 @@ const addServerSchema = z.object({
   software: z.string().min(1),
   version: z.string().min(1),
   port: z.number().int().min(1).max(65535),
-  memory: z.number().int().min(1),
+  memory: z.number().int().min(1).max(64),
   selectedTemplateId: z.string().optional(),
 });
 

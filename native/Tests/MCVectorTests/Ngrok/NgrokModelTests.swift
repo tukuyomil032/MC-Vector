@@ -215,7 +215,7 @@ struct NgrokModelTests {
 
     @Test func aFailedSaveStaysInTheSheetAndDoesNotStart() async {
         let service = FakeNgrokService()
-        service.setTokenError = CoreError(code: "ngrok.keychain_denied", message: "m", retryable: false)
+        service.setTokenError = CoreError(code: "ngrok.token_access_denied", message: "m", retryable: false)
         let model = NgrokModel(service: service)
         model.changeToken(serverID: "a", port: 25565)
 

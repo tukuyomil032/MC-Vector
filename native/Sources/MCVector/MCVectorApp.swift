@@ -296,12 +296,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // The edits still count as unsaved: the next question can keep the app open.
             guard QuitConfirmation.discardUnsavedEdits() else { return .terminateCancel }
         }
-        guard let runtime, Self.asksToStopServers(running: runtime.activeServerIDs.count) else { return .terminateNow }
-        guard QuitConfirmation.run() else { return .terminateCancel }
+        if app?.hasUnsavedSettings == true {
+            guard QuitConfirmation.discardUnsavedSettings() else { return .terminateCancel }
+        }
+        if let runtime, Self.asksToStopServers(running: runtime.activeServerIDs.count) {
+            guard QuitConfirmation.run() else { return .terminateCancel }
+        }
+        // Also without a running server: the ngrok tunnel can be open on its own.
         isQuitting = true
-        Task { @MainActor in
+        // AppKit waits for the reply in a loop of its own. When the quit came from the main queue, as
+        // it does from the window's close button, nothing else on that queue runs until then: the
+        // work happens off the main actor, and the reply goes to the loop itself.
+        Task.detached {
             try? await CoreClient.shutdownAllServers()
-            sender.reply(toApplicationShouldTerminate: true)
+            RunLoop.main.perform(inModes: [.default, .modalPanel]) {
+                MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) }
+            }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
         }
         return .terminateLater
     }
@@ -311,6 +322,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hasUnsaved || isSaving
     }
 
-    /// Running servers ask, then are stopped before the app quits; none quits at once.
+    /// Running servers ask before they are stopped; without one the app quits unasked.
     nonisolated static func asksToStopServers(running: Int) -> Bool { running > 0 }
 }

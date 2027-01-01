@@ -97,7 +97,7 @@ export default function ImportServerModal({
   };
 
   const portValid = Number.isInteger(port) && port >= 1 && port <= 65535;
-  const memoryValid = Number.isInteger(memory) && memory >= 1;
+  const memoryValid = Number.isInteger(memory) && memory >= 1 && memory <= 64;
   const ready =
     analyzed && importToken !== null && serverName.trim() !== '' && portValid && memoryValid;
 

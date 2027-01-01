@@ -1073,7 +1073,7 @@ export const en: TranslationDictionary = {
     },
     memory: {
       label: 'Memory',
-      invalid: 'Memory must be at least 1 GB.',
+      invalid: 'Memory must be between 1 and 64 GB.',
     },
     choice: {
       title: 'How do you want to add a server?',

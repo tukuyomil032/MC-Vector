@@ -58,6 +58,13 @@ final class ServerRuntime {
     /// Starts that already passed the Java check (the user chose system Java).
     private var javaCheckPassed: Set<String> = []
     private var nextEntryID = 0
+    private var crashRestarts = CrashRestarts()
+    /// Automatic restarts still counting down, per server.
+    private var waitingRestarts: [String: Task<Void, Never>] = [:]
+    /// One second of a restart delay; tests shorten it.
+    @ObservationIgnored var restartDelayUnit: Duration = .seconds(1)
+    /// Posts to Notification Center; tests replace it.
+    @ObservationIgnored var notify: (_ title: String, _ body: String) -> Void
 
     private let feedback: FeedbackCenter
     /// Profiles for names and notification settings; set by the shell.
@@ -69,6 +76,7 @@ final class ServerRuntime {
 
     init(feedback: FeedbackCenter) {
         self.feedback = feedback
+        notify = { feedback.notifyInBackground(title: $0, body: $1) }
     }
 
     /// Starts listening to the core. Call once.
@@ -93,6 +101,13 @@ final class ServerRuntime {
     // MARK: Actions (React use-server-process-actions + use-server-eula-gate)
 
     func start(_ serverID: String) async {
+        guard ServerStatusStyle.canStart(status(of: serverID)) else { return }
+        forgetCrashes(serverID)
+        await launch(serverID)
+    }
+
+    /// The start itself, shared with the automatic restart.
+    private func launch(_ serverID: String) async {
         guard ServerStatusStyle.canStart(status(of: serverID)) else { return }
         guard ensureEula(serverID, then: .start) else { return }
         // Starting from here: the Java check awaits, and a second click must
@@ -256,27 +271,69 @@ final class ServerRuntime {
         logs[line.serverId] = lines
     }
 
-    fileprivate func receive(_ change: StatusChange) {
+    func receive(_ change: StatusChange) {
         switch change.status {
         case .online:
             liveStatus[change.serverId] = "online"
             let serverID = change.serverId
+            waitingRestarts.removeValue(forKey: serverID)?.cancel()
+            crashRestarts.cameOnline(serverID)
+            if let profile = serverProfile(serverID), profile.notifyOnStart {
+                notify(profile.name, L10n.t("server.notification.started"))
+            }
             Task { await refreshMetrics(serverID) }
         case .offline:
             liveStatus[change.serverId] = "offline"
             clearMetrics(change.serverId)
+            wentDown(change)
         case .crashed:
             liveStatus[change.serverId] = "crashed"
             clearMetrics(change.serverId)
             if !change.expected {
-                let name = serverName(change.serverId)
-                feedback.toast(.error, L10n.t("native.server.crashed", ["name": name]))
-                feedback.notifyInBackground(
-                    title: L10n.t("native.server.crashed", ["name": name]),
-                    body: ""
-                )
+                let title = L10n.t("native.server.crashed", ["name": serverName(change.serverId)])
+                feedback.toast(.error, title)
+                if serverProfile(change.serverId)?.notifyOnCrash ?? true { notify(title, "") }
             }
+            wentDown(change)
         }
+    }
+
+    // MARK: Automatic restart
+
+    /// Restarts a server that went down by itself, when its settings ask for it.
+    /// A clean exit nobody asked for counts too, as in the Tauri edition.
+    private func wentDown(_ change: StatusChange) {
+        let serverID = change.serverId
+        guard !change.expected else { return forgetCrashes(serverID) }
+        guard let profile = serverProfile(serverID), let settings = profile.autoRestart else { return }
+        guard case .restart(let attempt) = crashRestarts.crashed(serverID, settings: settings) else {
+            let title = L10n.t("server.toast.autoRestartLimitReached", ["name": profile.name])
+            feedback.toast(.error, title)
+            return
+        }
+        feedback.toast(
+            .warning,
+            L10n.t(
+                "server.toast.autoRestartScheduled",
+                [
+                    "name": profile.name, "seconds": settings.delaySeconds, "attempt": attempt,
+                    "max": settings.maxAttempts,
+                ]))
+        waitingRestarts[serverID]?.cancel()
+        waitingRestarts[serverID] = Task { [weak self, restartDelayUnit] in
+            try? await Task.sleep(for: restartDelayUnit * Int(settings.delaySeconds))
+            guard !Task.isCancelled, let self else { return }
+            waitingRestarts[serverID] = nil
+            // The server may have been deleted, or the setting turned off, meanwhile.
+            guard serverProfile(serverID)?.autoRestart != nil else { return }
+            await launch(serverID)
+        }
+    }
+
+    /// Ends a waiting restart and starts counting anew.
+    private func forgetCrashes(_ serverID: String) {
+        waitingRestarts.removeValue(forKey: serverID)?.cancel()
+        crashRestarts.reset(serverID)
     }
 
     fileprivate func receive(_ sample: StatsSample) {

@@ -130,4 +130,41 @@ extension MCVectorToolsTests {
         #expect(!result.isError)
         #expect(backend.withState { $0.uninstalled } == ["Essentials.jar"])
     }
+
+    /// The approval card's "Back up the server first" covers plugin changes too.
+    @Test(arguments: [
+        ("install_plugin", ["id": MCPValue.string("modrinth:abc")]),
+        ("remove_plugin", ["file_name": MCPValue.string("Essentials.jar")]),
+    ])
+    func aPluginChangeBacksUpFirstWhenTheCardSaysSo(name: String, arguments: [String: MCPValue]) async throws {
+        func run(_ choices: ApprovalChoices?, backupFails: Bool = false) async throws -> (FakeBackend, MCPToolResult) {
+            let backend = FakeBackend()
+            backend.withState {
+                $0.installed = [InstalledPlugin(fileName: "Essentials.jar", enabled: true, origin: nil, update: .local)]
+                $0.prepared = installPreview(artifacts: [])
+                $0.managementFailures = backupFails ? ["create_backup"] : []
+            }
+            let context = makeContext(backend: backend)
+            let raw = MCPValue.object(arguments)
+            if let choices {
+                await context.choices.record(toolName: name, arguments: jsonValue(raw), choices: choices)
+            }
+            return (backend, try await call(MCVectorTools.tools(context: context), name, raw))
+        }
+
+        let (ticked, tickedResult) = try await run(ApprovalChoices(backupFirst: true))
+        #expect(!tickedResult.isError, "\(tickedResult.text)")
+        #expect(ticked.withState { $0.managementCalls } == ["create_backup"])
+
+        for choices in [ApprovalChoices(backupFirst: false), nil] {
+            let (backend, result) = try await run(choices)
+            #expect(!result.isError, "\(result.text)")
+            #expect(backend.withState { $0.managementCalls.isEmpty })
+        }
+
+        // A failed backup leaves the plugins alone.
+        let (failed, failure) = try await run(ApprovalChoices(backupFirst: true), backupFails: true)
+        #expect(failure.isError)
+        #expect(failed.withState { $0.executed.isEmpty && $0.uninstalled.isEmpty })
+    }
 }

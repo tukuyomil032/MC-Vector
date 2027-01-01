@@ -49,7 +49,7 @@
         }
 
         /// Stores a token in the memory store and starts the stand-in tunnel.
-        private static func startStandInTunnel() async {
+        static func startStandInTunnel() async {
             try? await CoreClient.setNgrokToken("2Acapture_token")
             try? await CoreClient.startNgrok(port: 25565, serverID: "server-1")
             for _ in 0..<50 {

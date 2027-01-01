@@ -10,6 +10,7 @@ use std::path::Path;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+use crate::launch_jar::clear_launch_jar;
 use crate::managed_path::is_link_or_reparse_point;
 use crate::recovery_record::{RecoveryOperation, RecoveryRecord, ServerJarReplacementStage};
 use crate::registry::{MinecraftServer, ServerRegistry};
@@ -119,6 +120,7 @@ where
 
     server.version = target_version.to_owned();
     server.software = target_software.to_owned();
+    clear_launch_jar(server);
     match registry.update_server(server) {
         Ok(true) => {}
         Ok(false) => {

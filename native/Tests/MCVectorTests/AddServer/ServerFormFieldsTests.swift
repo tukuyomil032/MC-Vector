@@ -24,13 +24,13 @@ struct ServerFormFieldsTests {
         #expect(ServerNumbers.portError(text) == L10n.t("addServer.port.invalid"))
     }
 
-    @Test(arguments: [("1", 1), ("4", 4), ("1024", 1024), (" 16 ", 16)])
+    @Test(arguments: [("1", 1), ("4", 4), ("64", 64), (" 16 ", 16)])
     func validMemoryIsRead(text: String, gigabytes: UInt32) {
         #expect(ServerNumbers.memoryGB(text) == gigabytes)
         #expect(ServerNumbers.memoryError(text) == nil)
     }
 
-    @Test(arguments: ["0", "1025", "", "-4", "4GB", "2.5"])
+    @Test(arguments: ["0", "65", "", "-4", "4GB", "2.5"])
     func invalidMemoryIsRefused(text: String) {
         #expect(ServerNumbers.memoryGB(text) == nil)
         #expect(ServerNumbers.memoryError(text) == L10n.t("error.server.invalid_memory"))

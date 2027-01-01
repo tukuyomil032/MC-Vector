@@ -6,6 +6,7 @@ use serde_json::Value;
 use zip::ZipArchive;
 
 use super::{load_server, normalized_server_id, UpgradeError, UpgradeErrorKind};
+use crate::launch_jar::launch_jar;
 use crate::managed_path::{
     is_link_or_reparse_point, resolve_managed_request, ManagedPathRequest, ManagedRoot,
 };
@@ -25,7 +26,8 @@ pub struct VersionStatus {
 
 /// Reads version metadata from a registered server's launcher archive.
 pub fn detected_version(server: &MinecraftServer) -> Option<String> {
-    detect_at(&Path::new(&server.path).join("server.jar"))
+    let directory = Path::new(&server.path);
+    detect_at(&directory.join(launch_jar(server, directory)))
 }
 
 pub(super) fn detect_at(path: &Path) -> Option<String> {
@@ -165,7 +167,7 @@ async fn version_status_inner(
     tokio::task::spawn_blocking(move || {
         let sync = operation.is_some();
         let _operation = operation;
-        let detected_version = detect_managed(&data_dir, &server.id);
+        let detected_version = detect_managed(&data_dir, &server);
         if let Some(version) = detected_version
             .as_ref()
             .filter(|version| sync && **version != server.version)
@@ -193,18 +195,15 @@ async fn version_status_inner(
     .map_err(|error| UpgradeError::new(UpgradeErrorKind::Registry, error.to_string()))?
 }
 
-pub(super) fn detect_managed(data_dir: &Path, server_id: &str) -> Option<String> {
-    let path = resolve_managed_request(
-        data_dir,
-        &ManagedPathRequest {
-            root: ManagedRoot::Servers,
-            server_id: Some(server_id.to_owned()),
-            relative_path: "server.jar".to_owned(),
-        },
-        false,
-    )
-    .ok()?;
-    detect_at(&path)
+pub(super) fn detect_managed(data_dir: &Path, server: &MinecraftServer) -> Option<String> {
+    let request = |relative_path: String| ManagedPathRequest {
+        root: ManagedRoot::Servers,
+        server_id: Some(server.id.clone()),
+        relative_path,
+    };
+    let directory = resolve_managed_request(data_dir, &request(String::new()), false).ok()?;
+    let jar = launch_jar(server, &directory);
+    detect_at(&resolve_managed_request(data_dir, &request(jar), false).ok()?)
 }
 
 #[cfg(test)]
@@ -213,6 +212,14 @@ mod tests {
     use crate::error::CoreErrorCode;
     use std::io::Write;
     use zip::write::SimpleFileOptions;
+
+    fn managed(id: &str) -> MinecraftServer {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "name": "Detection fixture", "version": "1.20.4", "software": "Paper",
+            "port": 25565, "memory": 2048, "path": ""
+        }))
+        .unwrap()
+    }
 
     struct Fixture {
         _directory: tempfile::TempDir,
@@ -455,24 +462,42 @@ mod tests {
     }
 
     #[test]
+    fn an_imported_server_is_read_from_its_own_jar() {
+        let fixture = Fixture::new();
+        write_jar(
+            &fixture.server_dir.join("paper-custom.jar"),
+            &[("version.json", br#"{"id":"1.21.4"}"#)],
+        );
+        let mut server = managed("server-id");
+        crate::launch_jar::record_launch_jar(&mut server, "paper-custom.jar".into());
+        assert_eq!(
+            detect_managed(&fixture.data_dir, &server).as_deref(),
+            Some("1.21.4")
+        );
+    }
+
+    #[test]
     fn detect_managed_rejects_unsafe_ids_and_non_managed_files() {
         let fixture = Fixture::new();
         fixture.write_jar(&[("version.json", br#"{"id":"1.21.4"}"#)]);
 
         assert_eq!(
-            detect_managed(&fixture.data_dir, "server-id").as_deref(),
+            detect_managed(&fixture.data_dir, &managed("server-id")).as_deref(),
             Some("1.21.4")
         );
         for unsafe_id in ["../outside", "server-id/child", "..", "server:id"] {
             assert_eq!(
-                detect_managed(&fixture.data_dir, unsafe_id),
+                detect_managed(&fixture.data_dir, &managed(unsafe_id)),
                 None,
                 "{unsafe_id}"
             );
         }
 
         fs::remove_file(fixture.jar_path()).unwrap();
-        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+        assert_eq!(
+            detect_managed(&fixture.data_dir, &managed("server-id")),
+            None
+        );
     }
 
     #[cfg(unix)]
@@ -489,13 +514,19 @@ mod tests {
         );
         fs::remove_dir_all(fixture.server_dir.parent().unwrap()).unwrap();
         symlink(&outside, fixture.server_dir.parent().unwrap()).unwrap();
-        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+        assert_eq!(
+            detect_managed(&fixture.data_dir, &managed("server-id")),
+            None
+        );
 
         fs::remove_file(fixture.server_dir.parent().unwrap()).unwrap();
         fs::create_dir_all(fixture.server_dir.parent().unwrap()).unwrap();
         fs::create_dir(&fixture.server_dir).unwrap();
         symlink(outside.join("server.jar"), fixture.jar_path()).unwrap();
-        assert_eq!(detect_managed(&fixture.data_dir, "server-id"), None);
+        assert_eq!(
+            detect_managed(&fixture.data_dir, &managed("server-id")),
+            None
+        );
     }
 
     #[tokio::test]

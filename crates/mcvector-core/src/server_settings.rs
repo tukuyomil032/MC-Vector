@@ -20,6 +20,7 @@ use crate::managed_path::{
 use crate::operations::{OperationKind, ServerOperationManager};
 use crate::properties::{parse_properties, patch_properties, MAX_PROPERTIES_BYTES};
 use crate::registry::{MinecraftServer, ServerRegistry};
+use crate::server_process::MAX_MEMORY_MB;
 
 /// Java's auto-backup scheduling mode. The wire values match React's form.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -331,6 +332,14 @@ fn settings_from_profile(server: &MinecraftServer) -> Result<ServerSettings, Cor
     })
 }
 
+/// The automatic restart of a crashed server: the restarts in a row before
+/// giving up and the seconds before each one. `None` when it is off.
+pub fn auto_restart(server: &MinecraftServer) -> Option<(u32, u32)> {
+    let attempts = bounded_json_number(server.max_auto_restarts.as_ref(), 3, 0, 20) as u32;
+    let delay = bounded_json_number(server.auto_restart_delay_sec.as_ref(), 5, 1, 300) as u32;
+    (server.auto_restart_on_crash == Some(true) && attempts > 0).then_some((attempts, delay))
+}
+
 fn bounded_json_number(value: Option<&Number>, default: u64, min: u64, max: u64) -> u64 {
     value
         .and_then(Number::as_u64)
@@ -348,11 +357,12 @@ fn validate_settings(
             "Server name is empty, too long, or contains unsupported characters.",
         ));
     }
-    if !(1024..=1_048_576).contains(&settings.memory_mb) && settings.memory_mb != current_memory_mb
+    if !(1024..=u64::from(MAX_MEMORY_MB)).contains(&settings.memory_mb)
+        && settings.memory_mb != current_memory_mb
     {
-        return Err(invalid_memory(
-            "Server memory must be between 1024 and 1048576 MB.",
-        ));
+        return Err(invalid_memory(format!(
+            "Server memory must be between 1024 and {MAX_MEMORY_MB} MB."
+        )));
     }
     if settings.port == 0 {
         return Err(invalid_port("Server port must be between 1 and 65535."));
@@ -664,7 +674,7 @@ fn invalid_port(message: &str) -> CoreError {
     CoreError::new(CoreErrorCode::ServerSettingsInvalidPort, message)
 }
 
-fn invalid_memory(message: &str) -> CoreError {
+fn invalid_memory(message: impl Into<String>) -> CoreError {
     CoreError::new(CoreErrorCode::ServerSettingsInvalidMemory, message)
 }
 
@@ -780,6 +790,29 @@ mod tests {
         )
         .await
         .expect("settings should load")
+    }
+
+    #[test]
+    fn the_automatic_restart_keeps_to_its_limits() {
+        let restart = |fields: serde_json::Value| {
+            let mut server = json!({
+                "id": "a", "name": "A", "version": "1.21.4", "software": "Paper",
+                "port": 25565, "memory": 2048, "path": "/servers/a"
+            });
+            server
+                .as_object_mut()
+                .unwrap()
+                .extend(fields.as_object().unwrap().clone());
+            super::auto_restart(&serde_json::from_value(server).unwrap())
+        };
+        assert_eq!(restart(json!({})), None);
+        assert_eq!(restart(json!({ "autoRestartOnCrash": true })), Some((3, 5)));
+        let limits = json!({
+            "autoRestartOnCrash": true, "maxAutoRestarts": 99, "autoRestartDelaySec": 0
+        });
+        assert_eq!(restart(limits), Some((20, 1)));
+        let never = json!({ "autoRestartOnCrash": true, "maxAutoRestarts": 0 });
+        assert_eq!(restart(never), None);
     }
 
     #[tokio::test]

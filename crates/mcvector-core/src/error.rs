@@ -46,7 +46,7 @@ pub enum CoreErrorCode {
     ServerInvalidName,
     /// The server port is outside 1–65535.
     ServerInvalidPort,
-    /// The server memory is outside 1–1024 GB.
+    /// The server memory is outside 1–64 GB.
     ServerInvalidMemory,
     /// Another server setting (software, version, schedule…) is invalid.
     ServerInvalidRequest,
