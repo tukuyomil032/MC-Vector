@@ -97,6 +97,13 @@
                     check("imported", app.servers.contains { $0.id == created.server.id })
                     let copied = FileManager.default.fileExists(atPath: created.server.path + "/world/level.dat")
                     check("world copied", copied)
+                    // Its jar is paper-1.21.4-123.jar, not server.jar.
+                    try? CoreClient.acceptServerEula(id: created.server.id)
+                    await runtime.start(created.server.id)
+                    try? await Task.sleep(for: .seconds(1))
+                    let started = runtime.status(of: created.server.id)
+                    check("imported server starts", started == "online", started)
+                    await runtime.stop(created.server.id)
                     signal(
                         "[capture] imported \(created.server.software) \(created.server.version) port=\(created.server.port ?? 0) world=\(copied) path=\(created.server.path)"
                     )

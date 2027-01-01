@@ -20,6 +20,7 @@ use crate::java::{
     java_requirement_for_launch, resolve_java_with_requirement, JavaRegistryStore, JavaResolution,
 };
 use crate::java_policy::{validate_java_executable_path, validate_jvm_extra_args};
+use crate::launch_jar::launch_jar;
 use crate::managed_path::{
     is_link_or_reparse_point, resolve_managed_request, ManagedPathRequest, ManagedRoot,
 };
@@ -646,7 +647,6 @@ fn audit_server_action(action: &str, server_id: &str) {
 struct ServerStartConfig {
     server_id: String,
     memory: u32,
-    jar_file: &'static str,
     profile: MinecraftServer,
 }
 
@@ -675,15 +675,9 @@ fn start_config_for_profile(profile: MinecraftServer) -> Result<ServerStartConfi
         .as_u64()
         .and_then(|value| u32::try_from(value).ok())
         .ok_or_else(|| "Server memory setting is invalid".to_string())?;
-    let jar_file = if profile.software.eq_ignore_ascii_case("forge") {
-        "forge-server.jar"
-    } else {
-        "server.jar"
-    };
     Ok(ServerStartConfig {
         server_id,
         memory,
-        jar_file,
         profile,
     })
 }
@@ -787,7 +781,8 @@ async fn start_server_with_guard(
     };
     let validated_server_dir = resolve_managed_request(&app_data_dir, &server_request, false)
         .map_err(|error| format!("Invalid managed server directory: {error}"))?;
-    let validated_jar_file = validate_jar_file_name(config.jar_file)?;
+    let validated_jar_file =
+        validate_jar_file_name(&launch_jar(&config.profile, &validated_server_dir))?;
     if !(MIN_MEMORY_MB..=MAX_MEMORY_MB).contains(&memory) {
         return Err(format!(
             "Memory must be between {}MB and {}MB",
@@ -1451,7 +1446,6 @@ mod tests {
             Some("/managed/java/bin/java")
         );
         assert_eq!(config.memory, 4096);
-        assert_eq!(config.jar_file, "forge-server.jar");
         assert_eq!(config.profile.jvm_args.as_deref(), Some("-XX:+UseG1GC"));
         assert_eq!(config.profile.software, "Forge");
     }

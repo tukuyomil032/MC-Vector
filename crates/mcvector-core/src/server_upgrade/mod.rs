@@ -282,7 +282,7 @@ pub async fn candidates(
     let versions = server_jar::available_versions(software)
         .await
         .map_err(|error| UpgradeError::new(UpgradeErrorKind::Unavailable, error))?;
-    let detected = detect_source_version(data_dir, &server.id).await?;
+    let detected = detect_source_version(data_dir, &server).await?;
     Ok(candidates_from(
         &server,
         software,
@@ -326,11 +326,11 @@ fn candidates_from(
 
 async fn detect_source_version(
     data_dir: &Path,
-    server_id: &str,
+    server: &MinecraftServer,
 ) -> Result<Option<String>, UpgradeError> {
     let data_dir = data_dir.to_owned();
-    let server_id = server_id.to_owned();
-    tokio::task::spawn_blocking(move || detection::detect_managed(&data_dir, &server_id))
+    let server = server.clone();
+    tokio::task::spawn_blocking(move || detection::detect_managed(&data_dir, &server))
         .await
         .map_err(|error| UpgradeError::new(UpgradeErrorKind::InstallFailed, error.to_string()))
 }
@@ -427,7 +427,7 @@ impl ServerJarUpgrader {
         let server_id = normalized_server_id(server_id)?;
         let server = load_server(registry, &server_id).await?;
         let software = select_software(&server, target_software)?;
-        let detected_source_version = detect_source_version(data_dir, &server.id).await?;
+        let detected_source_version = detect_source_version(data_dir, &server).await?;
         let current_version = detected_source_version
             .as_deref()
             .unwrap_or(&server.version)

@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 use crate::download::{CancelFlag, DownloadErrorKind};
 use crate::error::{CoreError, CoreErrorCode};
+use crate::launch_jar::{find_server_jar, record_launch_jar};
 use crate::managed_path::{
     is_link_or_reparse_point, resolve_managed_request, ManagedPathRequest, ManagedRoot,
 };
@@ -530,6 +531,9 @@ pub async fn create_server(
                         format!("Server import task failed: {error}"),
                     )
                 })??;
+            if let Some(jar) = find_server_jar(&directory) {
+                record_launch_jar(&mut server, jar);
+            }
             return Ok(true);
         }
         if !server_jar::supports_automatic_install(&server.software) {
@@ -859,6 +863,38 @@ mod tests {
         assert_eq!(error.code, CoreErrorCode::OperationCancelled);
         assert!(server_folders(&data).is_empty());
         assert!(registry.get_servers().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_imported_server_remembers_its_own_jar() {
+        let (_dir, data) = data_dir();
+        let registry = ServerRegistry::open(&data).unwrap();
+        let mut import = request();
+        import.software = "Fabric".into();
+        import.import_token = Some("token".into());
+        let copy: ImportStep = Box::new(|data, server_id| {
+            let directory = data.join("servers").join(server_id);
+            fs::write(directory.join("server.jar"), b"vanilla").unwrap();
+            fs::write(directory.join("fabric-server-launch.jar"), b"fabric").unwrap();
+            Ok(())
+        });
+        create_server(
+            &data,
+            &registry,
+            &ServerOperationManager::default(),
+            import,
+            Some(copy),
+            &|_| {},
+            None,
+        )
+        .await
+        .unwrap();
+
+        let saved = registry.get_servers().unwrap().remove(0);
+        assert_eq!(
+            crate::launch_jar::launch_jar(&saved, Path::new(&saved.path)),
+            "fabric-server-launch.jar"
+        );
     }
 
     #[test]

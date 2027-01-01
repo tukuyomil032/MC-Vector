@@ -23,6 +23,7 @@ use crate::external_copy::{
     copy_external_entry, preflight_import_tree, read_import_text, ImportBudget, ImportError,
     ImportErrorKind, StagingGuard, MAX_IMPORT_DURATION,
 };
+use crate::launch_jar::choose_server_jar;
 use crate::managed_path::{
     is_link_or_reparse_point, resolve_managed_request, validate_server_id, ManagedPathRequest,
     ManagedRoot,
@@ -39,7 +40,7 @@ pub const MAX_PENDING_IMPORTS: usize = 16;
 pub struct ImportAnalysis {
     pub token: String,
     pub folder_name: String,
-    /// The server jar used for detection (sorted by name; `bundler.jar` excluded).
+    /// The server jar, used for detection and to start the imported server.
     pub jar_name: Option<String>,
     /// `None` when the jar name does not name a known software.
     pub detected_software: Option<String>,
@@ -269,20 +270,11 @@ pub fn analyze_import_folder(source: &Path) -> Result<ImportAnalysis, ImportErro
             ));
         }
         let name = entry.file_name().to_string_lossy().to_string();
-        if metadata.is_file()
-            && name.to_ascii_lowercase().ends_with(".jar")
-            && name != "bundler.jar"
-        {
+        if metadata.is_file() && name.to_ascii_lowercase().ends_with(".jar") {
             jar_names.push(name);
         }
     }
-    // Deterministic choice: a jar that names its software wins, then by name.
-    jar_names.sort();
-    let jar_name = jar_names
-        .iter()
-        .find(|name| detect_import_software(name).is_some())
-        .or_else(|| jar_names.first())
-        .cloned();
+    let jar_name = choose_server_jar(jar_names);
 
     let properties = read_import_text(&source.join("server.properties"));
     let detected_version = jar_name
