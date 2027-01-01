@@ -17,6 +17,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // before the view settles, although each step finishes, so the wait gets more room here.
 configure({ asyncUtilTimeout: 5000 });
 
+// A test needs more time than the waits in it. Vitest does not stop a test that ran out of time: it goes on,
+// presses buttons in the next test's view and makes that one fail, too.
+vi.setConfig({ testTimeout: 30_000 });
+
 const {
   confirmMock,
   backupCommands,
@@ -288,7 +292,7 @@ describe('BackupsView initialization', () => {
     );
     expect(backupCommands.deleteBackup).toHaveBeenCalledOnce();
     expect(toastErrorMock).not.toHaveBeenCalledWith('backups.toast.catalogLoadFailed');
-  }, 10_000);
+  });
 
   it('does not delete or update metadata when backup deletion is canceled', async () => {
     backupCommands.listBackupsWithMetadata.mockResolvedValue([
@@ -723,7 +727,7 @@ describe('BackupsView lifecycle', () => {
       5,
       true,
     );
-  }, 30_000);
+  });
 
   it('does not retry or show success when stopping a running server is declined', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({ status: 'confirmation_required' });
@@ -763,7 +767,7 @@ describe('BackupsView lifecycle', () => {
     );
     expect(backupCommands.applyBackupRetention).not.toHaveBeenCalled();
     expect(confirmMock).not.toHaveBeenCalled();
-  }, 30_000);
+  });
 
   it('reports stop failure without treating the attempt as a created backup', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({
@@ -783,7 +787,7 @@ describe('BackupsView lifecycle', () => {
     );
     expect(toastSuccessMock).not.toHaveBeenCalled();
     expect(backupCommands.applyBackupRetention).not.toHaveBeenCalled();
-  }, 30_000);
+  });
 
   it('reports both missing backup and failed restart without using the created-backup warning', async () => {
     backupCommands.createBackup.mockResolvedValueOnce({
@@ -815,7 +819,7 @@ describe('BackupsView lifecycle', () => {
         restartError: 'process start failed',
       }),
     );
-  }, 30_000);
+  });
 
   it('continues a manual backup through create IPC after a keyed unmount', async () => {
     const nextServer = { ...server, id: 'server-b', path: '/managed/server-b' };
@@ -882,7 +886,7 @@ describe('BackupsView lifecycle', () => {
     });
     expect(useBackupOperationStore.getState().activeManualOperations[server.id]).toBeUndefined();
     expect(useBackupOperationStore.getState().completionRevisions[server.id]).toBe(1);
-  }, 30_000);
+  });
 
   it('shows a remounted server as creating and reloads after its manual operation completes', async () => {
     const createPromise = deferred<{
@@ -959,7 +963,7 @@ describe('BackupsView lifecycle', () => {
       { timeout: 10_000 },
     );
     expect(createButton).not.toBeDisabled();
-  }, 30_000);
+  });
 
   it('finishes the manual operation when create backup fails', async () => {
     backupCommands.createBackup.mockRejectedValue(new Error('create failed'));
