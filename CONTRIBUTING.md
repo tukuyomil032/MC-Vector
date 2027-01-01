@@ -17,11 +17,13 @@ Thanks for your interest in improving MC-Vector. This guide explains how to set 
 
 ## Development setup
 
+This section covers the Tauri edition. For the Native edition, and for how the code is laid out, see [docs/](docs/README.md).
+
 ### Requirements
 
 - Node.js 20.19+ or 22.12+ (Node.js 22 is recommended)
 - Bun 1.4.2
-- Rust 1.77.2 or later
+- Rust 1.89 or later
 - The platform dependencies required by Tauri
 
 ### Install and run
@@ -84,7 +86,7 @@ ref: extract file editor workspace
 docs: document local validation commands
 ```
 
-Prefer one commit per logical task. Do not add a `Co-Authored-By` trailer unless the project maintainer explicitly requests one.
+Prefer one commit per logical task. A `Co-Authored-By` trailer is fine, for people and for AI tools that helped.
 
 Release notes are generated from commits since the previous published release. Use these prefixes so each change lands in the right section:
 
@@ -97,10 +99,6 @@ Release notes are generated from commits since the previous published release. U
 
 Merge commits and release preparation commits are omitted from the generated notes.
 
-## Release process
-
-See [Releasing](docs/development/releasing.md).
-
 ### Coding guidelines
 
 - Keep TypeScript changes compatible with the existing strict configuration.
@@ -110,6 +108,10 @@ See [Releasing](docs/development/releasing.md).
 - Add or update tests for behavior changes and regression fixes.
 - Keep UI changes accessible: provide labels for icon-only controls, visible focus states, and keyboard-accessible actions.
 - Avoid introducing third-party download sources or untrusted installers when an official source is available.
+
+## Release process
+
+See [Releases](docs/RELEASES.md).
 
 ## Validation
 
