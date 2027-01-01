@@ -830,6 +830,12 @@ async fn start_server_with_guard(
         .await?;
 
     let jvm_args = java_command_args(memory, extra_args, &validated_jar_file);
+    // A stop asked of the previous process says nothing about this one.
+    state
+        .expected_stops
+        .lock()
+        .await
+        .remove(&validated_server_id);
 
     // Re-check immediately before spawning to narrow the in-process race
     // between EULA acceptance and process creation.
@@ -1308,6 +1314,14 @@ pub async fn restart_server(
     start_server_with_guard(ctx, state, limiter, operations, config, operation).await
 }
 
+/// The commands that stop a server (`stop`) or a proxy (`end`, `shutdown`).
+fn is_stop_command(command: &str) -> bool {
+    let command = command.strip_prefix('/').unwrap_or(command);
+    ["stop", "end", "shutdown"]
+        .iter()
+        .any(|stop| command.eq_ignore_ascii_case(stop))
+}
+
 /// Sends one console command. Rejects empty, long (over 1024 bytes) and
 /// multi-line commands, and commands sent within 100 ms of the previous one.
 pub async fn send_command(
@@ -1350,11 +1364,23 @@ pub async fn send_command(
         server.command_tx.clone()
     };
 
+    // Stopping from the console is a requested stop, like the Stop button.
+    let stops_server = is_stop_command(normalized_command);
+    if stops_server {
+        state.mark_expected_stop(&validated_server_id).await;
+    }
     if command_tx
         .send(format!("{}\n", normalized_command))
         .await
         .is_err()
     {
+        if stops_server {
+            state
+                .expected_stops
+                .lock()
+                .await
+                .remove(&validated_server_id);
+        }
         let mut last_map = limiter.last_command_at.lock().await;
         last_map.remove(&validated_server_id);
         return Err("Server not found or not running".to_string());
@@ -1402,10 +1428,10 @@ impl ServerManager {
 mod tests {
     use super::read_lossy_line;
     use super::{
-        java_command_args, load_start_config, resolve_java_executable_path,
-        start_config_for_profile, stop_server_with_guard, supervise_server_child, Path,
-        RunningServer, ServerManager, ServerProcessControl, ServerProcessExit, ServerStatus,
-        ServerStatusEvent, MAX_RUNNING_SERVERS,
+        is_stop_command, java_command_args, load_start_config, resolve_java_executable_path,
+        send_command, start_config_for_profile, stop_server_with_guard, supervise_server_child,
+        CommandLimiter, Path, RunningServer, ServerManager, ServerProcessControl,
+        ServerProcessExit, ServerStatus, ServerStatusEvent, MAX_RUNNING_SERVERS,
     };
     use crate::java::{JavaOrigin, JavaResolution, JavaSelection, JavaSelectionReason};
     use crate::java_policy::validate_jvm_extra_args;
@@ -1484,6 +1510,43 @@ mod tests {
             })
             .await;
         assert_eq!(path, "java");
+    }
+
+    #[tokio::test]
+    async fn stopping_from_the_console_counts_as_a_requested_stop() {
+        let state = ServerManager::default();
+        let _exit = state
+            .install_test_running_server_for_stop_recovery("server-1")
+            .await;
+        let (command_tx, mut commands) = mpsc::channel(4);
+        state
+            .servers
+            .lock()
+            .await
+            .get_mut("server-1")
+            .unwrap()
+            .command_tx = command_tx;
+
+        send_command(&state, &CommandLimiter::default(), "server-1", "list")
+            .await
+            .unwrap();
+        assert!(!state.expected_stops.lock().await.contains("server-1"));
+        send_command(&state, &CommandLimiter::default(), "server-1", "/stop")
+            .await
+            .unwrap();
+        assert!(state.expected_stops.lock().await.contains("server-1"));
+        assert_eq!(commands.recv().await.as_deref(), Some("list\n"));
+        assert_eq!(commands.recv().await.as_deref(), Some("/stop\n"));
+    }
+
+    #[test]
+    fn only_whole_stop_commands_stop_a_server() {
+        for command in ["stop", "/stop", "STOP", "end", "shutdown"] {
+            assert!(is_stop_command(command), "{command}");
+        }
+        for command in ["say stop", "stopsound @a", "stop now", "list"] {
+            assert!(!is_stop_command(command), "{command}");
+        }
     }
 
     #[test]
