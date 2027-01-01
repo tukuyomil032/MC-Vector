@@ -10,7 +10,6 @@ const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
 const TAURI_RELEASE_FILE_ORDER = [
   'package.json',
-  'README.md',
   'src-tauri/Cargo.toml',
   'Cargo.lock',
   'src-tauri/tauri.conf.json',
@@ -164,16 +163,6 @@ function updateJsonVersion(relativePath, text, currentVersion, nextVersion) {
   return updated;
 }
 
-function updateReadmeVersion(text, currentVersion, nextVersion) {
-  const badgeVersion = (version) => version.replaceAll('-', '--');
-  return replaceExactly(
-    text,
-    new RegExp(`version-${escapeRegExp(badgeVersion(currentVersion))}-green`, 'g'),
-    `version-${badgeVersion(nextVersion)}-green`,
-    'README.md version badge',
-  );
-}
-
 function updateUserAgent(relativePath, text, currentVersion, nextVersion) {
   const escapedVersion = escapeRegExp(currentVersion);
   const patterns = {
@@ -269,10 +258,6 @@ function computeUpdates(files, currentVersion, nextVersion) {
   updates.set(
     'package.json',
     updateJsonVersion('package.json', files.get('package.json').text, currentVersion, nextVersion),
-  );
-  updates.set(
-    'README.md',
-    updateReadmeVersion(files.get('README.md').text, currentVersion, nextVersion),
   );
 
   for (const relativePath of ['src-tauri/src/commands/download.rs']) {

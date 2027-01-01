@@ -20,8 +20,8 @@ cask 'mc-vector-native' do
 
   caveats <<~EOS
     MC-Vector Native is ad-hoc signed and not notarized by Apple.
-    If macOS Gatekeeper blocks the app on first launch:
-      right-click MC-Vector Native.app → Open → Open anyway.
+    macOS blocks the app the first time you open it. To allow it:
+      open System Settings > Privacy & Security, scroll down, and click Open Anyway.
     The Native and Tauri editions share application data. Uninstalling this Cask keeps that data.
   EOS
 end
