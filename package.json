@@ -5,7 +5,7 @@
   "description": "Minecraft Server Management App",
   "author": "tukuyomi032",
   "workspaces": [
-    "docs"
+    "web"
   ],
   "type": "module",
   "scripts": {

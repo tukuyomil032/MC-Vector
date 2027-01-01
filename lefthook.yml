@@ -8,10 +8,10 @@ pre-commit:
         - 'tests/**/*.{js,jsx,mjs,cjs,ts,tsx}'
         - 'scripts/*.{js,jsx,mjs,cjs,ts,tsx}'
         - 'scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}'
-        - 'docs/src/*.{js,jsx,mjs,cjs,ts,tsx,astro}'
-        - 'docs/src/**/*.{js,jsx,mjs,cjs,ts,tsx,astro}'
-        - 'docs/scripts/*.{js,jsx,mjs,cjs,ts,tsx}'
-        - 'docs/scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}'
+        - 'web/src/*.{js,jsx,mjs,cjs,ts,tsx,astro}'
+        - 'web/src/**/*.{js,jsx,mjs,cjs,ts,tsx,astro}'
+        - 'web/scripts/*.{js,jsx,mjs,cjs,ts,tsx}'
+        - 'web/scripts/**/*.{js,jsx,mjs,cjs,ts,tsx}'
       run: bunx --no-install oxfmt --write {staged_files} && bunx --no-install oxlint --fix {staged_files}
       stage_fixed: true
     rustfmt-check:

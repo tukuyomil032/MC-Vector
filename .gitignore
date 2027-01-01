@@ -1,7 +1,7 @@
 /node_modules
-docs/node_modules
+web/node_modules
 /dist
-docs/dist
+web/dist
 /release
 /dist-electron
 .worktrees/
@@ -165,13 +165,13 @@ result
 result-*
 
 
-docs/.astro
-docs/.vercel
+web/.astro
+web/.vercel
 
 # TypeDoc auto-generated output
-docs/src/content/docs/api/typescript/
+web/src/content/docs/api/typescript/
 # Rustdoc auto-generated output
-docs/public/rustdoc/
+web/public/rustdoc/
 
 test-results/**
 playwright/screenshots/**

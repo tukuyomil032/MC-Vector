@@ -17,8 +17,8 @@
     ".claude/**",
     "spec/**",
     "src-tauri/**",
-    "docs/src/content/docs/**",
-    "docs/public/**",
+    "web/src/content/docs/**",
+    "web/public/**",
     "dist/**",
     "build/**"
   ]
