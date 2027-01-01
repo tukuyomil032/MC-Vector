@@ -179,6 +179,32 @@
         { "id": "logs", "label": "Smooth with huge logs", "kind": "icon-row" },
         { "id": "version", "label": "MC-Vector", "kind": "version-lockup" }
       ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2027-01-01",
+      "template": "mcv-100-a",
+      "image": "native/.build/release-art/1.0.0/bento.png",
+      "outputs": ["bento", "web-1600"],
+      "tiles": [
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" },
+        { "id": "macos", "label": "Runs on macOS 15", "kind": "icon-row" },
+        { "id": "approval", "label": "Asks before it acts", "kind": "wall-float" },
+        { "id": "apple", "label": "Apple Intelligence on your Mac", "kind": "render-float" },
+        { "id": "history", "label": "Conversation history", "kind": "render-peek" },
+        { "id": "haptics", "label": "Trackpad haptics", "kind": "icon" },
+        { "id": "glass", "label": "Liquid Glass", "kind": "render-float" },
+        { "id": "files", "label": "A new Files screen", "kind": "render-peek" },
+        { "id": "tour", "label": "A guided welcome tour", "kind": "full-bleed" },
+        { "id": "editor", "label": "Suggestions while you type", "kind": "render-float" },
+        { "id": "world", "label": "World details", "kind": "wall-float" },
+        { "id": "chat", "label": "An AI assistant for your server", "kind": "wall-float" },
+        { "id": "toolbar", "label": "Editable toolbar", "kind": "render-peek" },
+        { "id": "providers", "label": "Choose your AI", "kind": "icon-row" },
+        { "id": "guide", "label": "Guided first server", "kind": "wall-float" },
+        { "id": "size", "label": "On your Mac", "kind": "icon" },
+        { "id": "proxy", "label": "Proxy networks, drawn out", "kind": "full-bleed" }
+      ]
     }
   ]
 }
