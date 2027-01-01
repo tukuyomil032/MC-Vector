@@ -75,14 +75,16 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
         let context: MCVectorToolContext
 
         @MainActor
-        func tools(host: OnDeviceToolHost) -> [any Tool] {
-            [
+        func tools(host: OnDeviceToolHost, readingOnly: Bool) -> [any Tool] {
+            let tools: [any Tool] = [
                 GetServerStatus(context: context, host: host), ReadRecentLogs(context: context, host: host),
                 ListPlayers(context: context, host: host), ListPlugins(context: context, host: host),
                 ListBackups(context: context, host: host), StartServer(context: context, host: host),
                 StopServer(context: context, host: host), RestartServer(context: context, host: host),
                 CreateBackup(context: context, host: host),
             ]
+            guard readingOnly else { return tools }
+            return tools.filter { MCVectorOnDeviceToolCatalog.definition(named: $0.name)?.mutates == false }
         }
 
         @Generable
@@ -107,7 +109,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[0].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -118,7 +120,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[1].description
             typealias Arguments = LogArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(
+                try await MCVectorOnDeviceTools.run(
                     name, arguments: MCVectorOnDeviceToolArguments.recentLogs(lines: arguments.lines), context: context,
                     host: host)
             }
@@ -131,7 +133,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[2].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -142,7 +144,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[3].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -153,7 +155,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[4].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -164,7 +166,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[5].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -175,7 +177,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[6].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -186,7 +188,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[7].description
             typealias Arguments = EmptyArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
+                try await MCVectorOnDeviceTools.run(name, arguments: .object([:]), context: context, host: host)
             }
         }
 
@@ -197,7 +199,7 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
             let description = MCVectorOnDeviceToolCatalog.definitions[8].description
             typealias Arguments = BackupArguments
             func call(arguments: Arguments) async throws -> String {
-                await MCVectorOnDeviceTools.run(
+                try await MCVectorOnDeviceTools.run(
                     name, arguments: MCVectorOnDeviceToolArguments.createBackup(name: arguments.name), context: context,
                     host: host)
             }
@@ -205,12 +207,12 @@ func mcVectorOnDeviceToolText(_ result: MCPToolResult, toolName: String) -> Stri
 
         private static func run(
             _ name: String, arguments: MCPValue, context: MCVectorToolContext, host: OnDeviceToolHost
-        ) async -> String {
+        ) async throws -> String {
             guard let definition = MCVectorOnDeviceToolCatalog.definition(named: name) else {
                 return "Unknown tool: \(name)"
             }
             let jsonArguments = jsonValue(arguments)
-            return await host.run(name: name, arguments: jsonArguments, mutates: definition.mutates) {
+            return try await host.run(name: name, arguments: jsonArguments, mutates: definition.mutates) {
                 guard let handler = MCVectorTools.tools(context: context).first(where: { $0.name == name })?.handler
                 else {
                     return "Unknown tool: \(name)"

@@ -54,7 +54,7 @@ struct MCVectorOnDeviceToolsTests {
         #expect(mcVectorOnDeviceToolText(MCPToolResult(text: longLine), toolName: "read_recent_logs").count == 2_000)
     }
 
-    @Test func declinedHostNeverRunsTheHandlerBody() async {
+    @Test func declinedHostNeverRunsTheHandlerBody() async throws {
         let called = Mutex(false)
         let holder = OnDeviceHostHolder()
         let host = OnDeviceToolHost(
@@ -67,7 +67,7 @@ struct MCVectorOnDeviceToolsTests {
         holder.host = host
         host.beginTurn()
 
-        let result = await host.run(name: "start_server", arguments: .object([:]), mutates: true) {
+        let result = try await host.run(name: "start_server", arguments: .object([:]), mutates: true) {
             called.withLock { $0 = true }
             return "started"
         }
@@ -81,9 +81,15 @@ struct MCVectorOnDeviceToolsTests {
         @Test func foundationModelsToolListMatchesCatalog() async throws {
             guard #available(macOS 26, *) else { return }
             let host = OnDeviceToolHost(policy: AssistantToolPolicy(), emit: { _ in })
-            let tools = MCVectorOnDeviceTools(context: context()).tools(host: host)
+            let tools = MCVectorOnDeviceTools(context: context()).tools(host: host, readingOnly: false)
             #expect(tools.count == 9)
             #expect(Set(tools.map(\.name)) == Set(MCVectorOnDeviceToolCatalog.definitions.map(\.name)))
+
+            let reading = MCVectorOnDeviceTools(context: context()).tools(host: host, readingOnly: true)
+            #expect(
+                reading.map(\.name) == [
+                    "get_server_status", "read_recent_logs", "list_players", "list_plugins", "list_backups",
+                ])
         }
     #endif
 }

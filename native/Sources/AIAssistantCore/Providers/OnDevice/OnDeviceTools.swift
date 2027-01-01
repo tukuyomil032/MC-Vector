@@ -15,6 +15,7 @@ import Foundation
     }
 
     private var policy: AssistantToolPolicy
+    private let onlyAsks: (String) async -> Bool
     private let emit: (ProviderEvent) -> Void
     private var pendingCalls: [String: String] = [:]
     private var approvals: [String: CheckedContinuation<Bool, Never>] = [:]
@@ -22,15 +23,32 @@ import Foundation
     private var mutationInFlight = false
     private var turnID: UUID?
     private var callCount = 0
+    private var request: String?
+    /// The judgement of this turn's request; a turn is judged once, when it first tries a change.
+    private var judgement: Task<Bool, Never>?
     private(set) var ranTool = false
+    /// What this turn has read.
+    private var readings: [String: String] = [:]
+    /// What the first try of an answer read: the second try gets each of it once, without reading
+    /// it or showing its card again.
+    private var knownReadings: [String: String] = [:]
 
-    init(policy: AssistantToolPolicy, emit: @escaping (ProviderEvent) -> Void) {
+    init(
+        policy: AssistantToolPolicy, onlyAsks: @escaping (String) async -> Bool = { _ in false },
+        emit: @escaping (ProviderEvent) -> Void
+    ) {
         self.policy = policy
+        self.onlyAsks = onlyAsks
         self.emit = emit
     }
 
-    func beginTurn(policy: AssistantToolPolicy? = nil) {
+    /// `request` is the user's message: a turn that only asks something changes nothing.
+    func beginTurn(policy: AssistantToolPolicy? = nil, request: String? = nil) {
         if let policy { self.policy = policy }
+        self.request = request
+        judgement = nil
+        readings = [:]
+        knownReadings = [:]
         turnID = UUID()
         callCount = 0
         ranTool = false
@@ -39,6 +57,13 @@ import Foundation
     func prepareRetry() {
         endTurn()
         turnID = UUID()
+    }
+
+    /// The same question is about to be answered again with the reading tools only.
+    func answerAgain() {
+        prepareRetry()
+        callCount = 0
+        knownReadings = readings
     }
 
     func endTurn() {
@@ -62,15 +87,21 @@ import Foundation
 
     /// Returns the text handed back to the model. A declined or denied call returns a short
     /// explanation instead of running `body`. An error becomes "Failed: <message>".
+    /// Throws `OnDeviceGenerationError.onlyAsked` for a change in answer to a question, before the
+    /// timeline or an approval card shows it.
     public func run(
         name: String, arguments: JSONValue, mutates: Bool,
         body: @escaping @Sendable () async throws -> String
-    ) async -> String {
+    ) async throws -> String {
         let bareName = AssistantToolPolicy.bareToolName(name)
         let declined = "The user declined \(bareName)."
         guard let turnID, !Task.isCancelled else { return declined }
+        let reading = "\(bareName) \(arguments.prettyString)"
+        if !mutates, let text = knownReadings.removeValue(forKey: reading) { return text }
         guard callCount < 3 else { return "Tool limit reached for this turn." }
         callCount += 1
+        if mutates, await isOnlyAQuestion() { throw OnDeviceGenerationError.onlyAsked }
+        guard self.turnID == turnID, !Task.isCancelled else { return declined }
 
         let id = UUID().uuidString
         pendingCalls[id] = bareName
@@ -112,10 +143,19 @@ import Foundation
         pendingCalls.removeValue(forKey: id)
         ranTool = true
         do {
-            return finish(try await body(), .completed)
+            let text = try await body()
+            if !mutates { readings[reading] = text }
+            return finish(text, .completed)
         } catch {
             return finish("Failed: \(error.localizedDescription)", .failed)
         }
+    }
+
+    private func isOnlyAQuestion() async -> Bool {
+        guard let request else { return false }
+        let task = judgement ?? Task { await onlyAsks(request) }
+        judgement = task
+        return await task.value
     }
 
     private func requestApproval(id: String, name: String, arguments: JSONValue) async -> Bool {
@@ -145,6 +185,7 @@ import Foundation
 #if canImport(FoundationModels)
     @available(macOS 26, *)
     public protocol OnDeviceToolProviding: Sendable {
-        @MainActor func tools(host: OnDeviceToolHost) -> [any Tool]
+        /// `readingOnly` leaves out every tool that changes something.
+        @MainActor func tools(host: OnDeviceToolHost, readingOnly: Bool) -> [any Tool]
     }
 #endif
