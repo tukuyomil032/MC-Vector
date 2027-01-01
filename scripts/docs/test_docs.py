@@ -70,6 +70,34 @@ class CheckTests(unittest.TestCase):
             self.problems('# Page\n\n<a id="page"></a>\n'), ["docs/PAGE.md: duplicate id #page"])
 
 
+class TranslationTests(unittest.TestCase):
+    setUp = CheckTests.setUp
+    write = CheckTests.write
+
+    def guides(self, english: str, japanese: str) -> list:
+        self.write("docs/guide/a.md", english)
+        self.write("docs/ja/guide/a.md", japanese)
+        return docs.translation_problems(self.root)
+
+    def test_same_headings_and_images(self) -> None:
+        self.assertEqual(self.guides(
+            "# A\n\n## B\n\n![x](../images/guide/en/x.webp)\n",
+            "# あ\n\n## い\n\n<img src=\"../../images/guide/ja/x.webp\" alt=\"x\">\n"), [])
+
+    def test_different_headings(self) -> None:
+        self.assertEqual(self.guides("# A\n\n## B\n", "# あ\n"),
+                         ["docs/ja/guide/a.md: its headings do not match docs/guide/a.md"])
+
+    def test_picture_of_the_other_language(self) -> None:
+        self.assertEqual(self.guides("# A\n\n![x](../images/guide/en/x.webp)\n",
+                                     "# あ\n\n![x](../../images/guide/en/x.webp)\n"),
+                         ["docs/ja/guide/a.md: its images do not match docs/guide/a.md"])
+
+    def test_missing_translation(self) -> None:
+        self.write("docs/guide/a.md", "# A\n")
+        self.assertEqual(docs.translation_problems(self.root), ["docs/ja/guide/a.md: missing translation"])
+
+
 class GeneratedListTests(unittest.TestCase):
     """The lists that come from this repository's own sources."""
 

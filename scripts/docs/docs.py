@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check the repository's Markdown documents.
 
-Links, heading anchors, images, and the repository paths that the text names.
+Links, heading anchors, images, the repository paths that the text names, and
+whether each guide has the same headings and images in both languages.
 The Markdown parsing comes from GlassKit's scripts/docs/docs.py.
 
     python3 scripts/docs/docs.py check [file ...]
@@ -32,7 +33,7 @@ SOURCE_SUFFIXES = (
 # the app or a build makes, and the example of a file name.
 MADE_LATER = {
     "config.json", "instance-lock.owner.json", "journal.json", "latest.json",
-    "native/Packages", "src-tauri/target/release/bundle", "Foo+Bar.swift", "Foo+BarTests.swift",
+    "native/Packages", "src-tauri/target/release/bundle", "velocity.toml", "Foo+Bar.swift", "Foo+BarTests.swift",
 }
 
 ERRORS = "crates/mcvector-core/src/error.rs"
@@ -366,6 +367,33 @@ def with_generated_list(root: Path, page: str) -> str:
     return f"{before}<!-- generated:{marker} -->\n{make(root)}\n<!-- /generated -->{after}"
 
 
+def _shape(path: Path, language: str) -> Tuple[List[int], List[str]]:
+    """The levels of a guide's headings, and its images without their language."""
+    lines = path.read_text("utf-8").splitlines()
+    images = [target.split("images/", 1)[-1] for is_image, target in _markdown_links(lines) if is_image]
+    return (
+        [level for level, _ in _headings(lines)],
+        [name.replace(f"/{language}/", "/<language>/") for name in images],
+    )
+
+
+def translation_problems(root: Path) -> List[str]:
+    """Guides that are missing in a language, or whose headings or images differ."""
+    english, japanese = root / "docs/guide", root / "docs/ja/guide"
+    problems: List[str] = []
+    for name in sorted({path.name for folder in (english, japanese) for path in folder.glob("*.md")}):
+        missing = [folder for folder in (english, japanese) if not (folder / name).is_file()]
+        if missing:
+            problems.append(f"{(missing[0] / name).relative_to(root).as_posix()}: missing translation")
+            continue
+        (levels, images), (ja_levels, ja_images) = _shape(english / name, "en"), _shape(japanese / name, "ja")
+        if levels != ja_levels:
+            problems.append(f"docs/ja/guide/{name}: its headings do not match docs/guide/{name}")
+        if images != ja_images:
+            problems.append(f"docs/ja/guide/{name}: its images do not match docs/guide/{name}")
+    return problems
+
+
 def check(root: Path, files: Sequence[Path]) -> List[str]:
     root = root.resolve()
     problems: List[str] = []
@@ -414,7 +442,7 @@ def check(root: Path, files: Sequence[Path]) -> List[str]:
         for path in sorted(images.rglob("*")):
             if path.is_file() and not path.name.startswith(".") and path.resolve() not in used_images:
                 problems.append(f"unused image {path.relative_to(root).as_posix()}")
-    return problems
+    return problems + translation_problems(root)
 
 
 def main(argv: Optional[Sequence[str]] = None, root: Path = ROOT) -> int:
