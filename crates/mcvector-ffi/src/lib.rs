@@ -388,10 +388,38 @@ pub struct ServerProfile {
     pub notify_on_high_cpu: bool,
     /// Percent; React's default is 90.
     pub notify_high_cpu_threshold: Option<f64>,
+    /// OS notification when the server crashes; on unless turned off.
+    #[uniffi(default = true)]
+    pub notify_on_crash: bool,
+    /// OS notification when the server comes online.
+    #[uniffi(default = false)]
+    pub notify_on_start: bool,
+    /// How a crashed server starts again; `None` when that is off.
+    #[uniffi(default = None)]
+    pub auto_restart: Option<AutoRestart>,
+}
+
+/// The automatic restart of a server, within the limits of its settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct AutoRestart {
+    /// Restarts in a row before giving up, 1–20.
+    pub max_attempts: u32,
+    /// Seconds to wait before each restart, 1–300.
+    pub delay_seconds: u32,
+}
+
+impl AutoRestart {
+    fn of(server: &MinecraftServer) -> Option<Self> {
+        server_settings::auto_restart(server).map(|(max_attempts, delay_seconds)| Self {
+            max_attempts,
+            delay_seconds,
+        })
+    }
 }
 
 impl From<MinecraftServer> for ServerProfile {
     fn from(server: MinecraftServer) -> Self {
+        let auto_restart = AutoRestart::of(&server);
         Self {
             id: server.id,
             name: server.name,
@@ -410,6 +438,9 @@ impl From<MinecraftServer> for ServerProfile {
                 .notify_high_cpu_threshold
                 .as_ref()
                 .and_then(|value| value.as_f64()),
+            notify_on_crash: server.notify_on_crash.unwrap_or(true),
+            notify_on_start: server.notify_on_start.unwrap_or(false),
+            auto_restart,
         }
     }
 }

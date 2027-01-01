@@ -2486,6 +2486,75 @@ public func FfiConverterTypeAppSettings_lower(_ value: AppSettings) -> RustBuffe
 
 
 /**
+ * The automatic restart of a server, within the limits of its settings.
+ */
+public struct AutoRestart: Equatable, Hashable {
+    /**
+     * Restarts in a row before giving up, 1–20.
+     */
+    public var maxAttempts: UInt32
+    /**
+     * Seconds to wait before each restart, 1–300.
+     */
+    public var delaySeconds: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Restarts in a row before giving up, 1–20.
+         */maxAttempts: UInt32, 
+        /**
+         * Seconds to wait before each restart, 1–300.
+         */delaySeconds: UInt32) {
+        self.maxAttempts = maxAttempts
+        self.delaySeconds = delaySeconds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AutoRestart: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAutoRestart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AutoRestart {
+        return
+            try AutoRestart(
+                maxAttempts: FfiConverterUInt32.read(from: &buf), 
+                delaySeconds: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AutoRestart, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.maxAttempts, into: &buf)
+        FfiConverterUInt32.write(value.delaySeconds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAutoRestart_lift(_ buf: RustBuffer) throws -> AutoRestart {
+    return try FfiConverterTypeAutoRestart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAutoRestart_lower(_ value: AutoRestart) -> RustBuffer {
+    return FfiConverterTypeAutoRestart.lower(value)
+}
+
+
+/**
  * Terminal result for one due automatic backup. Not-due servers are omitted.
  */
 public struct AutomaticBackupTickResult: Equatable, Hashable {
@@ -6852,6 +6921,18 @@ public struct ServerProfile: Equatable, Hashable {
      * Percent; React's default is 90.
      */
     public var notifyHighCpuThreshold: Double?
+    /**
+     * OS notification when the server crashes; on unless turned off.
+     */
+    public var notifyOnCrash: Bool
+    /**
+     * OS notification when the server comes online.
+     */
+    public var notifyOnStart: Bool
+    /**
+     * How a crashed server starts again; `None` when that is off.
+     */
+    public var autoRestart: AutoRestart?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -6867,7 +6948,16 @@ public struct ServerProfile: Equatable, Hashable {
          */notifyOnHighCpu: Bool, 
         /**
          * Percent; React's default is 90.
-         */notifyHighCpuThreshold: Double?) {
+         */notifyHighCpuThreshold: Double?, 
+        /**
+         * OS notification when the server crashes; on unless turned off.
+         */notifyOnCrash: Bool = true, 
+        /**
+         * OS notification when the server comes online.
+         */notifyOnStart: Bool = false, 
+        /**
+         * How a crashed server starts again; `None` when that is off.
+         */autoRestart: AutoRestart? = nil) {
         self.id = id
         self.name = name
         self.profileName = profileName
@@ -6882,6 +6972,9 @@ public struct ServerProfile: Equatable, Hashable {
         self.unavailableReason = unavailableReason
         self.notifyOnHighCpu = notifyOnHighCpu
         self.notifyHighCpuThreshold = notifyHighCpuThreshold
+        self.notifyOnCrash = notifyOnCrash
+        self.notifyOnStart = notifyOnStart
+        self.autoRestart = autoRestart
     }
 
     
@@ -6913,7 +7006,10 @@ public struct FfiConverterTypeServerProfile: FfiConverterRustBuffer {
                 javaPath: FfiConverterOptionString.read(from: &buf), 
                 unavailableReason: FfiConverterOptionString.read(from: &buf), 
                 notifyOnHighCpu: FfiConverterBool.read(from: &buf), 
-                notifyHighCpuThreshold: FfiConverterOptionDouble.read(from: &buf)
+                notifyHighCpuThreshold: FfiConverterOptionDouble.read(from: &buf), 
+                notifyOnCrash: FfiConverterBool.read(from: &buf), 
+                notifyOnStart: FfiConverterBool.read(from: &buf), 
+                autoRestart: FfiConverterOptionTypeAutoRestart.read(from: &buf)
         )
     }
 
@@ -6932,6 +7028,9 @@ public struct FfiConverterTypeServerProfile: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.unavailableReason, into: &buf)
         FfiConverterBool.write(value.notifyOnHighCpu, into: &buf)
         FfiConverterOptionDouble.write(value.notifyHighCpuThreshold, into: &buf)
+        FfiConverterBool.write(value.notifyOnCrash, into: &buf)
+        FfiConverterBool.write(value.notifyOnStart, into: &buf)
+        FfiConverterOptionTypeAutoRestart.write(value.autoRestart, into: &buf)
     }
 }
 
@@ -10609,6 +10708,30 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeAutoRestart: FfiConverterRustBuffer {
+    typealias SwiftType = AutoRestart?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAutoRestart.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAutoRestart.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

@@ -332,6 +332,14 @@ fn settings_from_profile(server: &MinecraftServer) -> Result<ServerSettings, Cor
     })
 }
 
+/// The automatic restart of a crashed server: the restarts in a row before
+/// giving up and the seconds before each one. `None` when it is off.
+pub fn auto_restart(server: &MinecraftServer) -> Option<(u32, u32)> {
+    let attempts = bounded_json_number(server.max_auto_restarts.as_ref(), 3, 0, 20) as u32;
+    let delay = bounded_json_number(server.auto_restart_delay_sec.as_ref(), 5, 1, 300) as u32;
+    (server.auto_restart_on_crash == Some(true) && attempts > 0).then_some((attempts, delay))
+}
+
 fn bounded_json_number(value: Option<&Number>, default: u64, min: u64, max: u64) -> u64 {
     value
         .and_then(Number::as_u64)
@@ -782,6 +790,29 @@ mod tests {
         )
         .await
         .expect("settings should load")
+    }
+
+    #[test]
+    fn the_automatic_restart_keeps_to_its_limits() {
+        let restart = |fields: serde_json::Value| {
+            let mut server = json!({
+                "id": "a", "name": "A", "version": "1.21.4", "software": "Paper",
+                "port": 25565, "memory": 2048, "path": "/servers/a"
+            });
+            server
+                .as_object_mut()
+                .unwrap()
+                .extend(fields.as_object().unwrap().clone());
+            super::auto_restart(&serde_json::from_value(server).unwrap())
+        };
+        assert_eq!(restart(json!({})), None);
+        assert_eq!(restart(json!({ "autoRestartOnCrash": true })), Some((3, 5)));
+        let limits = json!({
+            "autoRestartOnCrash": true, "maxAutoRestarts": 99, "autoRestartDelaySec": 0
+        });
+        assert_eq!(restart(limits), Some((20, 1)));
+        let never = json!({ "autoRestartOnCrash": true, "maxAutoRestarts": 0 });
+        assert_eq!(restart(never), None);
     }
 
     #[tokio::test]

@@ -149,6 +149,7 @@
                 try? await Task.sleep(for: .seconds(1))
                 check("crashed", runtime.status(of: "server-1") == "crashed", runtime.status(of: "server-1"))
                 signal("[capture] after crash: \(runtime.status(of: "server-1"))")
+                await verifyAutoRestart(app: app, runtime: runtime)
                 app.navigate(to: .console)
             case "VERIFY-real-paper":
                 // Downloads Paper, accepts its EULA, runs it with the real Java,
@@ -232,6 +233,31 @@
                 }
             default: break
             }
+        }
+
+        /// server-1 has crashed without the setting. With it on, a crash starts the
+        /// server again, and `stop` typed in the console leaves it stopped.
+        private static func verifyAutoRestart(app: AppState, runtime: ServerRuntime) async {
+            let id = "server-1"
+            guard let saved = try? await CoreClient.serverSettings(serverID: id) else {
+                return check("restart settings", false)
+            }
+            var settings = GeneralSettingsModel.update(from: saved)
+            settings.autoRestartOnCrash = true
+            settings.autoRestartDelaySec = 1
+            _ = try? await CoreClient.updateServerSettings(serverID: id, settings: settings)
+            await app.reloadServers()
+
+            await startStandIn(runtime: runtime, serverID: id)
+            try? await runtime.send("crash", to: id)
+            try? await Task.sleep(for: .milliseconds(500))
+            check("waits before restarting", runtime.status(of: id) == "crashed", runtime.status(of: id))
+            try? await Task.sleep(for: .seconds(2))
+            check("restarted after the crash", runtime.status(of: id) == "online", runtime.status(of: id))
+
+            try? await runtime.send("stop", to: id)
+            try? await Task.sleep(for: .seconds(2))
+            check("a typed stop stays stopped", runtime.status(of: id) == "offline", runtime.status(of: id))
         }
     }
 #endif

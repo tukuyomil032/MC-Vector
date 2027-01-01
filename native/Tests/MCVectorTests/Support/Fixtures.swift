@@ -10,12 +10,14 @@ import MCVectorCore
 enum Fixtures {
     static func server(
         _ id: String, name: String? = nil, software: String = "Paper", version: String = "1.21.10",
-        status: String = "offline", port: Int64? = 25565, memoryMb: UInt64? = 2048, groupName: String? = nil
+        status: String = "offline", port: Int64? = 25565, memoryMb: UInt64? = 2048, groupName: String? = nil,
+        notifyOnCrash: Bool = true, notifyOnStart: Bool = false, autoRestart: AutoRestart? = nil
     ) -> ServerProfile {
         ServerProfile(
             id: id, name: name ?? "Server \(id)", profileName: nil, groupName: groupName, version: version,
             software: software, port: port, memoryMb: memoryMb, path: "/servers/\(id)", status: status,
-            javaPath: nil, unavailableReason: nil, notifyOnHighCpu: false, notifyHighCpuThreshold: nil)
+            javaPath: nil, unavailableReason: nil, notifyOnHighCpu: false, notifyHighCpuThreshold: nil,
+            notifyOnCrash: notifyOnCrash, notifyOnStart: notifyOnStart, autoRestart: autoRestart)
     }
 
     static func row(
