@@ -188,6 +188,9 @@ const SOFTWARE_PATTERNS: [(&str, &str); 13] = [
     ("minecraft_server", "Vanilla"),
 ];
 
+/// The first numbers of year versions (2026 onwards).
+const FIRST_YEAR_VERSIONS: std::ops::Range<u32> = 26..50;
+
 pub fn detect_import_software(jar_name: &str) -> Option<&'static str> {
     let lower = jar_name.to_ascii_lowercase();
     SOFTWARE_PATTERNS
@@ -196,30 +199,44 @@ pub fn detect_import_software(jar_name: &str) -> Option<&'static str> {
         .map(|(_, software)| *software)
 }
 
-/// The first `1.N[.M]` in `value`.
+/// The first Minecraft version in `value`: `1.N[.M]`, or a year version such as
+/// `26.1[.M]`. A number inside a longer one, such as an IP address, is not one.
 pub fn detect_import_version(value: &str) -> Option<String> {
     let bytes = value.as_bytes();
-    for start in 0..bytes.len().saturating_sub(2) {
-        if bytes[start] != b'1' || bytes[start + 1] != b'.' {
+    let number_end = |start: usize| {
+        start
+            + bytes[start..]
+                .iter()
+                .take_while(|byte| byte.is_ascii_digit())
+                .count()
+    };
+    let mut start = 0;
+    while start < bytes.len() {
+        let end = number_end(start);
+        if end == start {
+            start += 1;
             continue;
         }
-        let mut end = start + 2;
-        while end < bytes.len() && bytes[end].is_ascii_digit() {
-            end += 1;
-        }
-        if end > start + 2 {
-            if end < bytes.len() && bytes[end] == b'.' {
-                let second_start = end + 1;
-                let mut second_end = second_start;
-                while second_end < bytes.len() && bytes[second_end].is_ascii_digit() {
-                    second_end += 1;
-                }
-                if second_end > second_start {
-                    end = second_end;
-                }
+        // The whole dotted number, so that a part of it is never taken alone.
+        let mut ends = vec![end];
+        while let Some(&last) = ends.last() {
+            if bytes.get(last) != Some(&b'.') || number_end(last + 1) == last + 1 {
+                break;
             }
-            return Some(value[start..end].to_string());
+            ends.push(number_end(last + 1));
         }
+        let major = value[start..end].parse::<u32>().unwrap_or(0);
+        let is_year = FIRST_YEAR_VERSIONS.contains(&major);
+        if ends.len() >= 2 && (major == 1 || is_year) {
+            let version = &value[start..ends[ends.len().min(3) - 1]];
+            // NeoForge writes Minecraft 26.1 as 26.1.0.
+            let version = version
+                .strip_suffix(".0")
+                .filter(|_| is_year && ends.len() >= 3)
+                .unwrap_or(version);
+            return Some(version.to_owned());
+        }
+        start = ends[ends.len() - 1];
     }
     None
 }
@@ -484,6 +501,33 @@ mod tests {
         let analysis = analyze_import_folder(&root).unwrap();
         assert_eq!(analysis.detected_version.as_deref(), Some("1.20.1"));
         assert_eq!(analysis.detected_port, None);
+    }
+
+    #[test]
+    fn versions_are_read_from_jar_names() {
+        for (name, version) in [
+            ("paper-1.21.4-123.jar", Some("1.21.4")),
+            ("waterfall-1.21-589.jar", Some("1.21")),
+            ("paper-26.1.2.jar", Some("26.1.2")),
+            ("paper-26.4.jar", Some("26.4")),
+            ("purpur-26.4.1-2500.jar", Some("26.4.1")),
+            ("neoforge-26.1.0.5.jar", Some("26.1")),
+            ("forge-1.20.1-47.2.0.jar", Some("1.20.1")),
+            (
+                "fabric-server-mc.1.21.4-loader.0.16.9-launcher.1.0.1.jar",
+                Some("1.21.4"),
+            ),
+            ("minecraft_server.1.16.5.jar", Some("1.16.5")),
+            ("velocity-3.4.0-SNAPSHOT-512.jar", None),
+            ("server.jar", None),
+            ("server-ip=192.168.1.10", None),
+            (
+                "server-ip=192.168.1.10\nmotd=Running 1.20.1",
+                Some("1.20.1"),
+            ),
+        ] {
+            assert_eq!(detect_import_version(name).as_deref(), version, "{name}");
+        }
     }
 
     #[test]
