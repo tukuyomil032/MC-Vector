@@ -1,5 +1,41 @@
 # Changelog
 
+## v1.0.0
+
+The first major release of MC-Vector Native. It gathers everything from seven betas since 0.0.1.
+
+### Features
+- **AI assistant**: ask in your own words, and it looks after settings, plugins, players, backups and the server itself. By default it shows a card and waits for your approval before it changes anything, and each tool can be set to ask, always run or never run.
+- **Choose your AI**: use Claude through Claude Code, ChatGPT through Codex, or Apple Intelligence. Apple Intelligence runs on your Mac with no account and no API key, and needs macOS 26 or later.
+- **Conversation history**: search, pin, rename and reopen earlier conversations, each kept with its server.
+- **Welcome tour**: short films of the real app, with the settings that belong to them. It needs macOS 26 or later and can be replayed from Settings > About.
+- **Guided first server**: the app lights up each step, from an empty list to a running server.
+- **Proxy network guide**: five moving drawings explain what a proxy is and how to set up Velocity with Paper servers.
+- **Plugins**: search results tilt toward the pointer, and installed plugins show their own icons.
+- **Editor**: suggestions and explanations appear on Liquid Glass cards.
+- **Liquid Glass**: more buttons, switches and search fields are glass, and toolbar buttons pull toward each other and ripple into place while you rearrange them.
+- **Haptics**: an optional tap on the trackpad as glass snaps and lets go. Turn it on in Settings > General.
+- **Updates**: the app can look for new versions by itself, and shows what is new after a stable update.
+
+### Bug Fixes
+- The console no longer freezes when its log overflows, and keeps following the latest line.
+- Servers start and stop without waiting for the plugin update check.
+- Closing the window with unsaved edits asks first, and so does saving over a file that was changed elsewhere.
+- Renaming a file selects its name without the extension.
+- One click selects a file right away.
+- A new plugin search no longer mixes in results from the previous one.
+- Switching a plugin on or off keeps its row and its update status.
+- Empty folders are kept when zipping.
+
+### Opening the app for the first time
+MC-Vector Native is not notarized by Apple, so macOS stops it the first time you open it.
+
+1. Open MC-Vector Native, then close the warning.
+2. Go to System Settings > Privacy & Security and scroll down to Security.
+3. Click Open Anyway next to MC-Vector Native, then confirm.
+
+You only need to do this once. The app runs on macOS 15 or later, on Apple silicon and Intel Macs.
+
 ## v0.0.2-beta.7
 
 ### Features
