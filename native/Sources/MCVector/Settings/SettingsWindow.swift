@@ -346,10 +346,11 @@ struct SettingsWindow: View {
         var ok = true
         if let general, general.isDirty {
             if let result = await general.save(feedback: feedback) {
-                if result.settings.port != UInt16(server?.port ?? 0) || result.settings.name != server?.name {
-                    await app.reloadServers(selectFirstIfMissing: false)
-                    if properties?.isDirty == false { await properties?.reloadAgain() }
-                }
+                let changesProperties =
+                    result.settings.port != UInt16(server?.port ?? 0) || result.settings.name != server?.name
+                // Always: the runtime reads the notification and restart settings from the list.
+                await app.reloadServers(selectFirstIfMissing: false)
+                if changesProperties, properties?.isDirty == false { await properties?.reloadAgain() }
             } else {
                 ok = false
             }
