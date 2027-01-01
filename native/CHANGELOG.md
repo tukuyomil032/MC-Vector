@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1-beta.1
+
+### Bug Fixes
+- Tauri release preparation, name example and part pictures (#367)
+- quitting, imported servers, automatic restart and saved settings (#363)
+
+### Maintenance
+- show the app in the README and add a Japanese one (#364)
+- explain every feature in docs and move the site to web (#362)
+
 ## v1.0.0
 
 The first major release of MC-Vector Native. It gathers everything from seven betas since 0.0.1.
