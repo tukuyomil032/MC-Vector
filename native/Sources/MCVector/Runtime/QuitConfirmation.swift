@@ -8,26 +8,32 @@ import AppKit
 enum QuitConfirmation {
     /// True when the user chose Quit.
     static func run() -> Bool {
-        let alert = confirmationAlert(
+        isConfirm(runningServers.runModal())
+    }
+
+    static var runningServers: NSAlert {
+        confirmationAlert(
             message: L10n.t("server.exit.title"),
             informative: L10n.t("server.exit.description"),
             confirm: L10n.t("server.exit.confirm"))
-        return isConfirm(alert.runModal())
     }
 
     /// "Discard unsaved changes?" when the file editor has unsaved edits (FILE-005).
     /// True when the user chose to discard them and quit.
-    static func discardUnsavedEdits() -> Bool { discard("native.files.editor.quitDescription") }
+    static func discardUnsavedEdits() -> Bool {
+        isConfirm(discard("native.files.editor.quitDescription").runModal())
+    }
 
     /// The same question for server settings that were changed but not saved.
-    static func discardUnsavedSettings() -> Bool { discard("native.settings.quitDescription") }
+    static func discardUnsavedSettings() -> Bool { isConfirm(unsavedSettings.runModal()) }
 
-    private static func discard(_ description: String) -> Bool {
-        let alert = confirmationAlert(
+    static var unsavedSettings: NSAlert { discard("native.settings.quitDescription") }
+
+    private static func discard(_ description: String) -> NSAlert {
+        confirmationAlert(
             message: L10n.t("unsavedChanges.title"),
             informative: L10n.t(description),
             confirm: L10n.t("native.files.editor.discardAndQuit"))
-        return isConfirm(alert.runModal())
     }
 
     /// The warning alert: the destructive confirm button first, Cancel second.

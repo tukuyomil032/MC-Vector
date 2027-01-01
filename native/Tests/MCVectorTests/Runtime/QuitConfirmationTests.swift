@@ -22,6 +22,18 @@ struct QuitConfirmationTests {
         #expect(!alert.buttons[1].hasDestructiveAction)
     }
 
+    @Test func eachQuestionSaysWhatQuittingDoes() {
+        let servers = QuitConfirmation.runningServers
+        #expect(servers.messageText == L10n.t("server.exit.title"))
+        #expect(servers.informativeText == L10n.t("server.exit.description"))
+        #expect(servers.buttons.first?.title == L10n.t("server.exit.confirm"))
+
+        let settings = QuitConfirmation.unsavedSettings
+        #expect(settings.messageText == L10n.t("unsavedChanges.title"))
+        #expect(settings.informativeText == L10n.t("native.settings.quitDescription"))
+        #expect(settings.buttons.first?.title == L10n.t("native.files.editor.discardAndQuit"))
+    }
+
     @Test func onlyTheFirstButtonQuits() {
         #expect(QuitConfirmation.isConfirm(.alertFirstButtonReturn))
         #expect(!QuitConfirmation.isConfirm(.alertSecondButtonReturn))
