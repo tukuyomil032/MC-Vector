@@ -17,4 +17,5 @@ After any refactor: run `bun run build` and confirm it succeeds before finishing
 ## Delivery Tracking
 
 - `spec/ADR-000-index.md` — canonical index for the hardening ADR suite, dependency order, evidence levels, and score gates.
-- Repository specifications live under `spec/`; `docs/` is the Astro/Starlight documentation site package.
+- `docs/README.md` maps the guides and the development documents.
+- Repository specifications live under `spec/`; `web/` is the Astro/Starlight documentation site package.
