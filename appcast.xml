@@ -7,6 +7,36 @@
   <language>en</language>
   <atom:link href="https://tukuyomil032.github.io/MC-Vector/appcast.xml" rel="self" type="application/rss+xml" />
   <item>
+    <title>MC-Vector Native 1.0.0</title>
+    <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v1.0.0/MC-Vector_Native_1.0.0.zip</link>
+    <description sparkle:format="markdown">## v1.0.0
+
+### Features
+- **AI assistant**: ask in your own words, and it looks after settings, plugins, players, backups and the server itself. By default it shows a card and waits for your approval before it changes anything, and each tool can be set to ask, always run or never run.
+- **Choose your AI**: use Claude through Claude Code, ChatGPT through Codex, or Apple Intelligence. Apple Intelligence runs on your Mac with no account and no API key, and needs macOS 26 or later.
+- **Conversation history**: search, pin, rename and reopen earlier conversations, each kept with its server.
+- **Welcome tour**: short films of the real app, with the settings that belong to them. It needs macOS 26 or later and can be replayed from Settings &gt; About.
+- **Guided first server**: the app lights up each step, from an empty list to a running server.
+- **Proxy network guide**: five moving drawings explain what a proxy is and how to set up Velocity with Paper servers.
+- **Plugins**: search results tilt toward the pointer, and installed plugins show their own icons.
+- **Editor**: suggestions and explanations appear on Liquid Glass cards.
+- **Liquid Glass**: more buttons, switches and search fields are glass, and toolbar buttons pull toward each other and ripple into place while you rearrange them.
+- **Haptics**: an optional tap on the trackpad as glass snaps and lets go. Turn it on in Settings &gt; General.
+- **Updates**: the app can look for new versions by itself, and shows what is new after a stable update.
+
+### Bug Fixes
+- The console no longer freezes when its log overflows, and keeps following the latest line.
+- Servers start and stop without waiting for the plugin update check.
+- Closing the window with unsaved edits asks first, and so does saving over a file that was changed elsewhere.
+- Renaming a file selects its name without the extension.
+- One click selects a file right away.
+- A new plugin search no longer mixes in results from the previous one.
+- Switching a plugin on or off keeps its row and its update status.
+- Empty folders are kept when zipping.</description>
+    <pubDate>Fri, 01 Jan 2027 03:41:02 GMT</pubDate>
+    <enclosure url="https://github.com/tukuyomil032/MC-Vector/releases/download/native-v1.0.0/MC-Vector_Native_1.0.0.zip" sparkle:version="1205" sparkle:shortVersionString="1.0.0" length="45065756" type="application/octet-stream" sparkle:edSignature="4f0oEoDZldPot8nAN0B+mwq36StV4PNLfevHcDZYVpyztDutl/XH/UcO5SFAiNB2DfrS1UOjkJfUJD6Tuf8+DA==" />
+  </item>
+<item>
     <title>MC-Vector Native 0.0.2-beta.7</title>
     <link>https://github.com/tukuyomil032/MC-Vector/releases/download/native-v0.0.2-beta.7/MC-Vector_Native_0.0.2-beta.7.zip</link>
     <description sparkle:format="markdown">## v0.0.2-beta.7
