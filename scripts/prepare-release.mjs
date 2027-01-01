@@ -8,12 +8,11 @@ import { normalizeVersion, releaseTag, VERSION_PATTERN } from './release-version
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, '..');
-const TAURI_RELEASE_FILE_ORDER = [
+export const TAURI_RELEASE_FILE_ORDER = [
   'package.json',
   'src-tauri/Cargo.toml',
   'Cargo.lock',
   'src-tauri/tauri.conf.json',
-  'src-tauri/src/commands/download.rs',
 ];
 const SWIFT_RELEASE_FILE_ORDER = ['native/version.env'];
 let releaseFileOrder = TAURI_RELEASE_FILE_ORDER;
@@ -163,28 +162,7 @@ function updateJsonVersion(relativePath, text, currentVersion, nextVersion) {
   return updated;
 }
 
-function updateUserAgent(relativePath, text, currentVersion, nextVersion) {
-  const escapedVersion = escapeRegExp(currentVersion);
-  const patterns = {
-    'src-tauri/src/commands/download.rs': new RegExp(
-      `(const USER_AGENT: &str = "MC-Vector/)${escapedVersion}(?= \\()`,
-      'g',
-    ),
-  };
-  const pattern = patterns[relativePath];
-  if (!pattern) {
-    fail(`${relativePath}: User-Agent update is not allowlisted.`);
-  }
-
-  return replaceExactly(
-    text,
-    pattern,
-    (_match, prefix) => `${prefix}${nextVersion}`,
-    `${relativePath} User-Agent literal`,
-  );
-}
-
-function getVersions(files) {
+export function getVersions(files) {
   const packageJson = parseJson('package.json', files.get('package.json').text);
   if (typeof packageJson.version !== 'string' || packageJson.version.length === 0) {
     fail('package.json: version is missing or not a string.');
@@ -253,19 +231,12 @@ function assertTargetIsClean() {
   }
 }
 
-function computeUpdates(files, currentVersion, nextVersion) {
+export function computeUpdates(files, currentVersion, nextVersion) {
   const updates = new Map();
   updates.set(
     'package.json',
     updateJsonVersion('package.json', files.get('package.json').text, currentVersion, nextVersion),
   );
-
-  for (const relativePath of ['src-tauri/src/commands/download.rs']) {
-    updates.set(
-      relativePath,
-      updateUserAgent(relativePath, files.get(relativePath).text, currentVersion, nextVersion),
-    );
-  }
 
   updates.set(
     'src-tauri/Cargo.toml',
@@ -446,7 +417,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}

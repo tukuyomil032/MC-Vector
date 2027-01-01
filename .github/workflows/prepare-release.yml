@@ -71,7 +71,7 @@ jobs:
             if [ "$EDITION" = "swift" ]; then
               printf 'native/version.env\nnative/CHANGELOG.md\n'
             else
-              printf 'CHANGELOG.md\npackage.json\nsrc-tauri/Cargo.toml\nCargo.lock\nsrc-tauri/tauri.conf.json\nsrc-tauri/src/commands/download.rs\n'
+              printf 'CHANGELOG.md\npackage.json\nsrc-tauri/Cargo.toml\nCargo.lock\nsrc-tauri/tauri.conf.json\n'
             fi
             echo 'RELEASE_FILES'
           } >> "$GITHUB_OUTPUT"

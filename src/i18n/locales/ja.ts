@@ -1030,7 +1030,7 @@ export const ja: TranslationDictionary = {
     },
     name: {
       label: 'サーバー名',
-      placeholder: '例: サバイバルサーバー',
+      placeholder: '例: survival',
       required: 'サーバー名を入力してください。',
       invalid: '英数字・ハイフン・アンダースコアのみ使用できます。',
     },
