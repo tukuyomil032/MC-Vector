@@ -32,7 +32,8 @@
       "macOS 15",
       "FilesKit",
       "GlassKit",
-      "Get Info"
+      "Get Info",
+      "Keychain"
     ]
   },
   "hero": { "backdrop": ["aurora"], "wallpaper": null, "recipe": "glass-milky", "focus_y": 0.55 },
@@ -205,6 +206,26 @@
         { "id": "size", "label": "On your Mac", "kind": "icon" },
         { "id": "proxy", "label": "Proxy networks, drawn out", "kind": "full-bleed" }
       ]
+    },
+    {
+      "version": "1.0.1-beta.1",
+      "date": "2027-01-01",
+      "template": "mcv-101b1-a",
+      "tiles": [
+        { "id": "imported", "label": "Imports keep their own JAR", "kind": "render-float" },
+        { "id": "memory", "label": "Up to 64 GB of memory", "kind": "wall-float" },
+        { "id": "version", "label": "MC-Vector", "kind": "version-lockup" },
+        { "id": "notify", "label": "Alerts follow your settings", "kind": "icon-row" },
+        { "id": "restart", "label": "Restarts after a crash", "kind": "wall-float" },
+        { "id": "keychain", "label": "Explains Keychain errors", "kind": "render-beside" },
+        { "id": "backup", "label": "Backs up before plugin changes", "kind": "render-beside" },
+        { "id": "quit", "label": "Quits without hanging", "kind": "wall-float" },
+        { "id": "apply", "label": "Saved settings apply at once", "kind": "icon" },
+        { "id": "safer", "label": "Safer plugin pages", "kind": "icon" },
+        { "id": "unsaved", "label": "Asks about unsaved settings", "kind": "render-float" }
+      ],
+      "image": "native/.build/release-art/1.0.1-beta.1/bento.png",
+      "outputs": ["bento", "web-1600"]
     }
   ]
 }
