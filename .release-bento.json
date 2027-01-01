@@ -194,7 +194,7 @@
         { "id": "history", "label": "Conversation history", "kind": "render-peek" },
         { "id": "haptics", "label": "Trackpad haptics", "kind": "icon" },
         { "id": "glass", "label": "Liquid Glass", "kind": "render-float" },
-        { "id": "files", "label": "A new Files screen", "kind": "render-peek" },
+        { "id": "files", "label": "Files that feel like Finder", "kind": "render-peek" },
         { "id": "tour", "label": "A guided welcome tour", "kind": "full-bleed" },
         { "id": "editor", "label": "Suggestions while you type", "kind": "render-float" },
         { "id": "world", "label": "World details", "kind": "wall-float" },

@@ -48,8 +48,8 @@
         {
           "id": "files",
           "en": {
-            "title": "A brand-new file browser.",
-            "text": "Four views and Quick Look, just as in Finder.",
+            "title": "Files that feel like Finder.",
+            "text": "See what is inside with four views and Quick Look.",
             "video": {
               "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/files-en.mp4",
               "size": 1199615,
@@ -57,8 +57,8 @@
             }
           },
           "ja": {
-            "title": "ファイル画面を、一から新しく。",
-            "text": "4つの表示とクイックルックで、Finderのように使えます。",
+            "title": "Finderのように使えるファイル画面。",
+            "text": "4つの表示とクイックルックで、中身をすぐに見られます。",
             "video": {
               "url": "https://tukuyomil032.github.io/MC-Vector/whats-new/1.0.0/files-ja.mp4",
               "size": 1161892,
