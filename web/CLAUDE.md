@@ -1,10 +1,10 @@
-# docs/CLAUDE.md — Starlight Documentation Site
+# web/CLAUDE.md — Starlight Documentation Site
 
 ## Commands
 
 ```bash
 bun run --filter @mc-vector/docs dev          # Dev server → http://localhost:4321
-bun run --filter @mc-vector/docs build        # Production build → docs/dist/
+bun run --filter @mc-vector/docs build        # Production build → web/dist/
 bun run --filter @mc-vector/docs build:full   # TypeDoc + Astro full build
 bun run --filter @mc-vector/docs preview      # Preview production build
 bun run --filter @mc-vector/docs typedoc      # Regenerate TypeScript API docs

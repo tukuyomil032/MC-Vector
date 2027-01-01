@@ -1,0 +1,22 @@
+---
+name: Check documents
+
+# The documents name files and types of the whole repository, so any change can
+# make one of them wrong. This takes a few seconds and needs no dependencies.
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check links, named files and generated lists
+        run: |
+          python3 scripts/docs/test_docs.py
+          python3 scripts/docs/docs.py check

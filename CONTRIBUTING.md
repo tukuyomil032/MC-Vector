@@ -17,11 +17,13 @@ Thanks for your interest in improving MC-Vector. This guide explains how to set 
 
 ## Development setup
 
+This section covers the Tauri edition. For the Native edition, and for how the code is laid out, see [docs/](docs/README.md).
+
 ### Requirements
 
 - Node.js 20.19+ or 22.12+ (Node.js 22 is recommended)
 - Bun 1.4.2
-- Rust 1.77.2 or later
+- Rust 1.89 or later
 - The platform dependencies required by Tauri
 
 ### Install and run
@@ -84,7 +86,7 @@ ref: extract file editor workspace
 docs: document local validation commands
 ```
 
-Prefer one commit per logical task. Do not add a `Co-Authored-By` trailer unless the project maintainer explicitly requests one.
+Prefer one commit per logical task. A `Co-Authored-By` trailer is fine, for people and for AI tools that helped.
 
 Release notes are generated from commits since the previous published release. Use these prefixes so each change lands in the right section:
 
@@ -97,16 +99,6 @@ Release notes are generated from commits since the previous published release. U
 
 Merge commits and release preparation commits are omitted from the generated notes.
 
-## Release process
-
-To prepare a release, authenticate the [GitHub CLI](https://cli.github.com/) with `gh auth login`, then run `just release` and enter the exact target version as `X.Y.Z`, `X.Y.Z-beta.N`, or a `v`-prefixed version. The command dispatches the **Prepare Release PR** workflow on `main`. The workflow validates version progression and duplicate tags, updates the synchronized version files, generates the next `CHANGELOG.md` entry, and opens a pull request for review.
-
-For a beta release, the changelog entry covers commits since the previous beta in the same version series, or since the latest stable release for `.beta.1`. Beta releases are published as GitHub prereleases. The next stable release uses the latest published stable tag as its changelog base, so its entry includes all changes since that stable release, including changes already listed in beta entries. Beta changelog entries remain in the history.
-
-Review the generated changelog and version changes in the pull request, then merge it. The **Release** workflow builds the installers, creates a GitHub Release, and updates the signed updater feeds. Beta releases update the beta feeds; stable releases update the stable feeds and advance the beta feeds when the stable version is newer. The legacy `latest.json` feed remains stable-only for older app versions.
-
-Users can choose **Stable** or **Beta** in Application Settings. Stable is the default, and the choice persists across updates. An app version without the channel selector needs a one-time manual installation of the first beta; subsequent beta updates use the in-app updater. Switching back to Stable does not downgrade a newer beta installation.
-
 ### Coding guidelines
 
 - Keep TypeScript changes compatible with the existing strict configuration.
@@ -116,6 +108,10 @@ Users can choose **Stable** or **Beta** in Application Settings. Stable is the d
 - Add or update tests for behavior changes and regression fixes.
 - Keep UI changes accessible: provide labels for icon-only controls, visible focus states, and keyboard-accessible actions.
 - Avoid introducing third-party download sources or untrusted installers when an official source is available.
+
+## Release process
+
+See [Releases](docs/RELEASES.md).
 
 ## Validation
 

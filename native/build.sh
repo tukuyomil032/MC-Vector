@@ -76,7 +76,7 @@ on_interrupt() {
   exit 130
 }
 
-# A self-signed code-signing certificate made once per machine (native/README.md).
+# A self-signed code-signing certificate made once per machine (docs/BUILD.md).
 # Signing with it keeps the app's identity across builds, so macOS privacy
 # grants such as Accessibility stay; an ad-hoc signature changes every build.
 DEFAULT_SIGN_IDENTITY="MC-Vector Dev"
@@ -497,7 +497,7 @@ assemble_app() {
     cp "$NATIVE_DIR/Resources/Tour/"*.mp4 "$staged_app/Contents/Resources/Tour/" || return 1
   fi
   if [ "$identity" = "-" ] && [ "$PROFILE" != "release" ]; then
-    log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see native/README.md)."
+    log_warn "Ad-hoc signed: macOS treats every build as a new app, so privacy grants (Accessibility) do not survive a rebuild. Create the \"$DEFAULT_SIGN_IDENTITY\" code-signing certificate (see docs/BUILD.md)."
   fi
   if [ "$PROFILE" = "release" ]; then
     # Before signing: stripping changes the executable.

@@ -5,12 +5,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/src/**'
-      - 'docs/public/**'
-      - 'docs/scripts/**'
-      - 'docs/astro.config.mjs'
-      - 'docs/typedoc.json'
-      - 'docs/package.json'
+      - 'web/src/**'
+      - 'web/public/**'
+      - 'web/scripts/**'
+      - 'web/astro.config.mjs'
+      - 'web/typedoc.json'
+      - 'web/package.json'
       - '.oxlintrc.json'
       - '.oxfmtrc.json'
       - 'lefthook.yml'
@@ -49,7 +49,7 @@ jobs:
       - name: Prepare Vercel output
         run: |
           mkdir -p .vercel/output/static
-          cp -r docs/dist/. .vercel/output/static/
+          cp -r web/dist/. .vercel/output/static/
           printf '{"version":3}' > .vercel/output/config.json
 
       - name: Deploy to Vercel

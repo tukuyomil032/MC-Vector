@@ -13,9 +13,9 @@ on:
       - Cargo.lock
       - .cargo/**
       - tests/**
-      - docs/src/**
-      - docs/scripts/**
-      - docs/package.json
+      - web/src/**
+      - web/scripts/**
+      - web/package.json
       - scripts/**
       - public/**
       - package.json

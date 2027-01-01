@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Download and install MC-Vector on macOS, Windows, or Linux.
+description: Download and install MC-Vector on macOS or Windows.
 sidebar:
   order: 1
 ---
@@ -11,7 +11,7 @@ MC-Vector is available as a cross-platform Tauri edition and a macOS-only Native
 
 | Component    | Requirement                                     |
 | ------------ | ----------------------------------------------- |
-| **OS**       | Tauri: macOS 11+, Windows 10+, Ubuntu 20.04+; Native: macOS 15+ |
+| **OS**       | Tauri: macOS 10.15+, Windows 10+; Native: macOS 15+ |
 | **RAM**      | 512 MB (app) + memory for your Minecraft server |
 | **Disk**     | 100 MB (app) + space for server files           |
 | **Internet** | Required for initial Java/server JAR downloads  |
@@ -30,7 +30,7 @@ brew install --cask tukuyomil032/mc-vector/mc-vector       # Tauri
 brew install --cask tukuyomil032/mc-vector/mc-vector-native # Native SwiftUI
 ```
 
-The Native Cask is available after its first stable release. Both Casks track stable releases.
+Both Casks track stable releases.
 
 ## Install
 
@@ -51,20 +51,6 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
     1. Download the `.exe` installer.
     2. Run the installer and follow the prompts.
     3. Launch MC-Vector from the Start Menu.
-  </TabItem>
-  <TabItem label="Linux">
-    Choose the package format for your distribution:
-
-    - **AppImage** — universal, works on most distros
-    - **.deb** — Debian / Ubuntu
-    - **.rpm** — Fedora / RHEL
-
-    Make the AppImage executable before running:
-    ```bash
-    chmod +x MC-Vector_*.AppImage
-    ./MC-Vector_*.AppImage
-    ```
-
   </TabItem>
 </Tabs>
 

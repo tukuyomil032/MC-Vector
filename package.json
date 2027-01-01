@@ -5,7 +5,7 @@
   "description": "Minecraft Server Management App",
   "author": "tukuyomi032",
   "workspaces": [
-    "docs"
+    "web"
   ],
   "type": "module",
   "scripts": {
@@ -31,6 +31,8 @@
     "rustfmt:check": "cargo fmt --all --manifest-path src-tauri/Cargo.toml -- --check",
     "install:extensions": "node scripts/install-extensions.mjs",
     "prepare": "lefthook install",
+    "docs:check": "python3 scripts/docs/docs.py check",
+    "docs:generate": "python3 scripts/docs/docs.py generate",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
