@@ -602,7 +602,7 @@ public enum MCVectorTools {
         else {
             throw ToolArgumentError("The version must be a Minecraft version such as 1.21.4.")
         }
-        let memoryMB = try arguments.optionalInt("memory_mb", in: 512...131_072) ?? 2048
+        let memoryMB = try arguments.optionalInt("memory_mb", in: 512...65_536) ?? 2048
         let port = try arguments.optionalInt("port", in: 1024...65535) ?? 25565
         return ServerRequest(
             name: name, software: software.name, version: version, memoryGB: max(1, (memoryMB + 1023) / 1024),
@@ -619,7 +619,7 @@ public enum MCVectorTools {
                 "version": string("The Minecraft version, for example 1.21.4."),
                 "memory_mb": integer(
                     "Memory in megabytes, rounded up to whole gigabytes. Defaults to 2048.", minimum: 512,
-                    maximum: 131_072),
+                    maximum: 65_536),
                 "port": integer(
                     "The server port from 1024 to 65535. Defaults to 25565.", minimum: 1024, maximum: 65535),
             ], required: ["name", "software", "version"], context: context, destructive: false

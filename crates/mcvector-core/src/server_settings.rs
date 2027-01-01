@@ -20,6 +20,7 @@ use crate::managed_path::{
 use crate::operations::{OperationKind, ServerOperationManager};
 use crate::properties::{parse_properties, patch_properties, MAX_PROPERTIES_BYTES};
 use crate::registry::{MinecraftServer, ServerRegistry};
+use crate::server_process::MAX_MEMORY_MB;
 
 /// Java's auto-backup scheduling mode. The wire values match React's form.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -348,11 +349,12 @@ fn validate_settings(
             "Server name is empty, too long, or contains unsupported characters.",
         ));
     }
-    if !(1024..=1_048_576).contains(&settings.memory_mb) && settings.memory_mb != current_memory_mb
+    if !(1024..=u64::from(MAX_MEMORY_MB)).contains(&settings.memory_mb)
+        && settings.memory_mb != current_memory_mb
     {
-        return Err(invalid_memory(
-            "Server memory must be between 1024 and 1048576 MB.",
-        ));
+        return Err(invalid_memory(format!(
+            "Server memory must be between 1024 and {MAX_MEMORY_MB} MB."
+        )));
     }
     if settings.port == 0 {
         return Err(invalid_port("Server port must be between 1 and 65535."));
@@ -664,7 +666,7 @@ fn invalid_port(message: &str) -> CoreError {
     CoreError::new(CoreErrorCode::ServerSettingsInvalidPort, message)
 }
 
-fn invalid_memory(message: &str) -> CoreError {
+fn invalid_memory(message: impl Into<String>) -> CoreError {
     CoreError::new(CoreErrorCode::ServerSettingsInvalidMemory, message)
 }
 

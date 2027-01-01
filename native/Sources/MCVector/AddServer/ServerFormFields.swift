@@ -9,13 +9,15 @@ import SwiftUI
 enum ServerNumbers {
     static let defaultPort = "25565"
     static let defaultMemory = "4"
+    /// Gigabytes a server can start with (core `MAX_MEMORY_GB`).
+    static let memoryRange = 1...64
 
     static func port(_ text: String) -> UInt32? {
         UInt32(text.trimmingCharacters(in: .whitespaces)).flatMap { (1...65_535).contains($0) ? $0 : nil }
     }
 
     static func memoryGB(_ text: String) -> UInt32? {
-        UInt32(text.trimmingCharacters(in: .whitespaces)).flatMap { (1...1_024).contains($0) ? $0 : nil }
+        UInt32(text.trimmingCharacters(in: .whitespaces)).flatMap { memoryRange.contains(Int($0)) ? $0 : nil }
     }
 
     static func portError(_ text: String) -> String? {
@@ -39,7 +41,7 @@ struct PortMemorySection: View {
             }
             LabeledContent(L10n.t("addServer.memory.label")) {
                 RollingNumberField(
-                    title: L10n.t("addServer.memory.label"), text: $memoryText, range: 1...1_024,
+                    title: L10n.t("addServer.memory.label"), text: $memoryText, range: ServerNumbers.memoryRange,
                     unit: L10n.t("native.addServer.memoryUnit")
                 )
             }

@@ -31,7 +31,8 @@ use crate::server_stdout::route_stdout_line;
 
 const MAX_RUNNING_SERVERS: usize = 8;
 const MIN_MEMORY_MB: u32 = 256;
-const MAX_MEMORY_MB: u32 = 65_536;
+/// The most memory a server can start with.
+pub const MAX_MEMORY_MB: u32 = 65_536;
 const COMMAND_MIN_INTERVAL: Duration = Duration::from_millis(100);
 const MAX_SERVER_ID_LENGTH: usize = 128;
 const COMMAND_QUEUE_CAPACITY: usize = 256;

@@ -23,6 +23,7 @@ use crate::managed_path::{
 use crate::operations::{OperationKind, ServerOperationManager};
 use crate::registry::{MinecraftServer, ServerRegistry};
 use crate::server_jar::{self, JarInstallError};
+use crate::server_process::MAX_MEMORY_MB;
 
 /// Software a profile may use. The UI offers a subset (see [`SOFTWARE_OPTIONS`]);
 /// the rest stay accepted for imported and older profiles.
@@ -101,7 +102,8 @@ pub const SOFTWARE_OPTIONS: [SoftwareOption; 10] = [
 ];
 
 pub const MAX_PORT: u32 = 65_535;
-pub const MAX_MEMORY_GB: u32 = 1_024;
+/// The most memory a server can start with.
+pub const MAX_MEMORY_GB: u32 = MAX_MEMORY_MB / 1_024;
 
 /// A new server, as the add-server and import forms send it.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -194,7 +196,7 @@ where
 /// See `server_import::ImportManager::import_step`.
 pub type ImportStep = Box<dyn FnOnce(&Path, &str) -> Result<(), CoreError> + Send + 'static>;
 
-fn invalid(code: CoreErrorCode, message: &str) -> CoreError {
+fn invalid(code: CoreErrorCode, message: impl Into<String>) -> CoreError {
     CoreError::new(code, message)
 }
 
@@ -317,7 +319,7 @@ pub fn build_profile(
     if !(1..=MAX_MEMORY_GB).contains(&request.memory_gb) {
         return Err(invalid(
             CoreErrorCode::ServerInvalidMemory,
-            "Server memory must be between 1 and 1024 GB",
+            format!("Server memory must be between 1 and {MAX_MEMORY_GB} GB"),
         ));
     }
 
@@ -669,7 +671,10 @@ mod tests {
             (|r| r.name = "   ".into(), CoreErrorCode::ServerInvalidName),
             (|r| r.port = 65_536, CoreErrorCode::ServerInvalidPort),
             (|r| r.memory_gb = 0, CoreErrorCode::ServerInvalidMemory),
-            (|r| r.memory_gb = 1_025, CoreErrorCode::ServerInvalidMemory),
+            (
+                |r| r.memory_gb = MAX_MEMORY_GB + 1,
+                CoreErrorCode::ServerInvalidMemory,
+            ),
         ];
         for (change, code) in cases {
             let mut invalid = request();

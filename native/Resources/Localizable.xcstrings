@@ -127,13 +127,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memory must be at least 1 GB."
+            "value": "Memory must be between 1 and 64 GB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリは1GB以上を指定してください。"
+            "value": "メモリは1〜64GBの範囲で指定してください。"
           }
         }
       }
@@ -5329,13 +5329,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The memory must be between 1 and 1024 GB."
+            "value": "The memory must be between 1 and 64 GB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリは 1〜1024 GB の範囲で指定してください。"
+            "value": "メモリは 1〜64 GB の範囲で指定してください。"
           }
         }
       }
@@ -5652,13 +5652,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The server memory must be between 1024 and 1048576 MB."
+            "value": "The server memory must be between 1024 and 65536 MB."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "メモリは1024から1048576 MBの範囲で指定してください。"
+            "value": "メモリは1024から65536 MBの範囲で指定してください。"
           }
         }
       }

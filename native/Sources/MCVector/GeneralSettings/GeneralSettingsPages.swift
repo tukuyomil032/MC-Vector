@@ -307,7 +307,7 @@ extension GeneralRows {
         Section {
             SettingsRow(key: "serverSettings.memory") {
                 RollingNumberField(
-                    title: L10n.t("serverSettings.memory"), text: number(\.memoryMb), range: 1024...1_048_576,
+                    title: L10n.t("serverSettings.memory"), text: number(\.memoryMb), range: 1024...65_536,
                     unit: "MB", step: 512
                 )
                 .fixedSize()

@@ -266,8 +266,8 @@
     "ja": "このサーバーを起動する前に、Minecraft の EULA に同意してください。"
   },
   "error.server.invalid_memory": {
-    "en": "The memory must be between 1 and 1024 GB.",
-    "ja": "メモリは 1〜1024 GB の範囲で指定してください。"
+    "en": "The memory must be between 1 and 64 GB.",
+    "ja": "メモリは 1〜64 GB の範囲で指定してください。"
   },
   "error.server.invalid_name": {
     "en": "Use only letters, numbers, - and _ for the server name (up to 128 characters).",
@@ -386,8 +386,8 @@
     "ja": "ngrok トークンを保存または読み取りできませんでした。もう一度お試しください。"
   },
   "error.server_settings.invalid_memory": {
-    "en": "The server memory must be between 1024 and 1048576 MB.",
-    "ja": "メモリは1024から1048576 MBの範囲で指定してください。"
+    "en": "The server memory must be between 1024 and 65536 MB.",
+    "ja": "メモリは1024から65536 MBの範囲で指定してください。"
   },
   "error.server_settings.invalid_name": {
     "en": "Enter a valid, non-empty server name.",
