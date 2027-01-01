@@ -119,3 +119,4 @@ MCVector/Assistant/LiveToolVerifier+Backups.swift  # split of LiveToolVerifier; 
 MCVector/Assistant/LiveToolVerifier+Plugins.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
 MCVector/Assistant/LiveToolVerifier+ServerManagement.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
 MCVector/Assistant/LiveToolVerifier+Helpers.swift  # split of LiveToolVerifier; covered by LiveToolVerifierTests
+AIAssistantCore/Providers/OnDevice/OnDeviceQuestion.swift  # asks Apple's model, whose answer a test cannot fix; what follows from it is tested in OnDeviceToolsTests and FoundationModelsSessionTests

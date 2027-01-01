@@ -31,8 +31,12 @@ struct FoundationModelsSessionTests {
     private struct Model: OnDeviceModel {
         let respond: @MainActor (String, (String) -> Void) async throws -> Void
 
-        func stream(_ prompt: String, snapshot: (String) -> Void) async throws {
-            try await respond(prompt, snapshot)
+        var respondReading: @MainActor (String, (String) -> Void) async throws -> Void = { _, _ in
+            Issue.record("Nothing was answered again")
+        }
+
+        func stream(_ prompt: String, readingOnly: Bool, snapshot: (String) -> Void) async throws {
+            try await (readingOnly ? respondReading : respond)(prompt, snapshot)
         }
     }
 
@@ -173,12 +177,51 @@ struct FoundationModelsSessionTests {
             ])
     }
 
+    /// Turning the change away was not enough: the model went on calling tools for half a minute.
+    @Test func aQuestionIsAnsweredAgainWithTheReadingToolsOnly() async throws {
+        var judged: [String] = []
+        var prompts: [String] = []
+        var configuration = configuration()
+        configuration.toolPolicy = AssistantToolPolicy(permissions: ["stop_server": .auto])
+        let session = FoundationModelsSession(
+            configuration: configuration, availability: { .available },
+            makeModel: { host, _ in
+                Model(
+                    respond: { prompt, snapshot in
+                        prompts.append(prompt)
+                        snapshot("I will stop it")
+                        _ = try await host.run(name: "stop_server", arguments: .null, mutates: true) { "Stopped" }
+                        Issue.record("The server was changed")
+                    },
+                    respondReading: { prompt, snapshot in
+                        prompts.append(prompt)
+                        snapshot("It is stopped")
+                    })
+            },
+            onlyAsks: {
+                judged.append($0)
+                return true
+            })
+        let reply = try await events(session, input: input(context: "Rebuilt history"))
+        #expect(judged == ["Current question"], "Only the user's own message is judged")
+        #expect(prompts == ["Current question", "Current question"])
+        let messages = reply.compactMap { if case .messageCompleted(let id, let text) = $0 { (id, text) } else { nil } }
+        #expect(messages.map(\.1) == ["I will stop it", "It is stopped"])
+        #expect(Set(messages.map(\.0)).count == 2, "The answer does not replace what was shown")
+        guard case .turnCompleted(.completed, nil) = reply.last else {
+            Issue.record("Missing completion")
+            return
+        }
+    }
+
     @Test func overflowAfterToolBodyNeverRetries() async throws {
         var models = 0
         let session = makeSession { host, _ in
             models += 1
             return Model { _, _ in
-                let output = await host.run(name: "get_server_status", arguments: .null, mutates: false) { "Online" }
+                let output = try await host.run(name: "get_server_status", arguments: .null, mutates: false) {
+                    "Online"
+                }
                 #expect(output == "Online")
                 throw OnDeviceGenerationError.contextOverflow
             }
