@@ -6,7 +6,7 @@ authors = ["tukuyomi032"]
 license = "MIT"
 repository = "https://github.com/tukuyomil032/MC-Vector"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90"
 
 [features]
 default = []
@@ -54,7 +54,7 @@ uuid = { version = "1", features = ["v4"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
+tauri-plugin-updater = "2.14.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Limit glib to Linux targets to avoid needing glib dev packages on macOS/Windows runners
