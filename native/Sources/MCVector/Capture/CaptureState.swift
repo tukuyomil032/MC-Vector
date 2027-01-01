@@ -181,6 +181,8 @@
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                     NSApp.terminate(nil)
                 }
+            case "VERIFY-quit-server", "VERIFY-quit-tunnel":
+                await verifyQuit(id, app: app, runtime: runtime)
             case "DASH-offline":
                 app.navigate(to: .dashboard)
             case "PLUGINS-live", "PLUGINS-live-detail", "PLUGINS-live-installed", "PLUGINS-live-readme",
