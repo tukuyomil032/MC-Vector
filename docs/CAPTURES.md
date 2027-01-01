@@ -107,6 +107,14 @@ native/scripts/tour-videos.sh --locale en --whats-new 1.0.0 files
 
 [ONBOARDING.md](ONBOARDING.md#recording-the-videos) says where the films are used.
 
+### Looping pictures
+
+```sh
+native/scripts/film-to-webp.sh native/Resources/Tour/files-en.mp4 docs/images/readme/en/files.webp 3.6 8.7
+```
+
+The READMEs show parts of the films as WebP pictures that play by themselves, because GitHub does not play a video from the repository. The numbers are the start and the end in seconds. The pictures are in `docs/images/readme/<locale>/`.
+
 ## Other measurements
 
 - **`native/scripts/stress.sh <label> <runs> [KEY=VALUE …]`** repeats `STRESS-assistant-toolbar` and prints how each run ended.
