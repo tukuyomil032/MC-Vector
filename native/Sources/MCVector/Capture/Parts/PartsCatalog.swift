@@ -24,6 +24,8 @@
             case toolbarWindow
             /// A window whose content opens a popover; the popover's own window is captured.
             case popover
+            /// An alert, as a sheet over a plain window.
+            case alert
         }
 
         let id: String
@@ -37,6 +39,8 @@
         var backdrop = false
         /// toolbarWindow only: drags a toolbar switch with real mouse events and is captured while held.
         var drag: ToolbarDrag?
+        /// alert only: makes it. `make` is not used then.
+        var alert: (@MainActor () -> NSAlert)?
         let make: (PartsContext) async throws -> AnyView
     }
 
@@ -173,7 +177,7 @@
 
         static let all: [UIPart] =
             assistantParts + historyParts + settingsParts + pluginParts + filesParts
-            + guideParts
+            + guideParts + fixParts
 
         static func part(_ id: String) -> UIPart? { all.first { $0.id == id } }
 
